@@ -299,7 +299,7 @@ class PengajuanMateriModel
                FROM bimbingan_mahasiswa bm
                JOIN dosen d ON d.id = bm.dosen_id
               WHERE bm.mahasiswa_id = :mahasiswa_id
-                AND bm.status <> 'selesai'
+                 AND LOWER(TRIM(bm.status)) = 'aktif'
               ORDER BY bm.id ASC"
         );
         $stmtPembimbing->execute([':mahasiswa_id' => $mahasiswaId]);

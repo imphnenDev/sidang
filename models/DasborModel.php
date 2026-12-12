@@ -335,6 +335,10 @@ class DasborModel
                FROM bimbingan b
                JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                JOIN dosen d ON d.id = j.dosen_id
+               JOIN bimbingan_mahasiswa bm
+                 ON bm.mahasiswa_id = b.mahasiswa_id
+                AND bm.dosen_id = j.dosen_id
+                AND LOWER(TRIM(bm.status)) = 'aktif'
               WHERE b.mahasiswa_id = :mahasiswa_id
                 AND b.status NOT IN ('ditolak', 'dibatalkan', 'selesai')
                 AND (j.tanggal > CURDATE() OR (j.tanggal = CURDATE() AND j.jam_selesai >= CURTIME()))
@@ -392,6 +396,10 @@ class DasborModel
             "SELECT DISTINCT j.tanggal, b.tahap
                FROM bimbingan b
                JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               JOIN bimbingan_mahasiswa bm
+                 ON bm.mahasiswa_id = b.mahasiswa_id
+                AND bm.dosen_id = j.dosen_id
+                AND LOWER(TRIM(bm.status)) = 'aktif'
               WHERE b.mahasiswa_id = :mahasiswa_id
                 AND b.status NOT IN ('ditolak', 'dibatalkan')
               ORDER BY j.tanggal ASC"
