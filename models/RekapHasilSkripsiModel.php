@@ -16,7 +16,8 @@ class RekapHasilSkripsiModel
     {
         $stmt = $this->db->prepare(
             "SELECT m.id, m.nim, m.nama, m.program_studi_id,
-                    ps.nama AS program_studi, kls.nama AS kelas
+                    ps.nama AS program_studi, COALESCE(ps.kode, '') AS program_studi_kode,
+                    kls.nama AS kelas
                FROM mahasiswa m
                LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -136,6 +137,7 @@ class RekapHasilSkripsiModel
                     m.nama,
                     m.nim,
                     COALESCE(prodi.nama, '-') AS program_studi,
+                    COALESCE(prodi.kode, '') AS program_studi_kode,
                     COALESCE(kls.nama, '') AS kelas,
                     COALESCE(NULLIF(pb.judul, ''), t.nama, '-') AS judul_skripsi,
                     pb.sub_judul,
@@ -333,6 +335,97 @@ class RekapHasilSkripsiModel
             'nilai_akhir'      => $ns,
             'grade'            => $grade,
             'dewan'            => $dewanList,
+            'persetujuan_revisi' => $this->getPersetujuanRevisiSkripsi($pesertaSidangId, $sidangId, $mahasiswaId),
+        ];
+    }
+
+    private function getPersetujuanRevisiSkripsi($pesertaSidangId, $sidangId, $mahasiswaId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT pj.peran_penguji,
+                    pj.dosen_id,
+                    rv.status,
+                    rv.updated_at,
+                    rv.created_at
+               FROM penguji_sidang pj
+               LEFT JOIN revisi rv
+                 ON rv.sidang_id = pj.sidang_id
+                AND rv.penguji_sidang_id = pj.id
+                AND rv.peserta_sidang_id = :peserta_sidang_id
+                AND rv.tipe = 'persetujuan_skripsi'
+              WHERE pj.sidang_id = :sidang_id
+                AND pj.peran_penguji IN (
+                    'ketua_penguji', 'anggota_1', 'anggota_2', 'pembimbing',
+                    'penguji_1', 'penguji_2', 'penguji_3'
+                )
+                AND (
+                    pj.peran_penguji <> 'pembimbing'
+                    OR EXISTS (
+                        SELECT 1
+                          FROM bimbingan_mahasiswa bm
+                         WHERE bm.mahasiswa_id = :mahasiswa_id
+                           AND bm.dosen_id = pj.dosen_id
+                           AND bm.id = (
+                               SELECT bm2.id
+                                 FROM bimbingan_mahasiswa bm2
+                                WHERE bm2.mahasiswa_id = bm.mahasiswa_id
+                                  AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                                ORDER BY bm2.id DESC
+                                LIMIT 1
+                           )
+                    )
+                )
+              ORDER BY rv.updated_at DESC, rv.id DESC"
+        );
+        $stmt->execute([
+            ':peserta_sidang_id' => (int) $pesertaSidangId,
+            ':sidang_id'         => (int) $sidangId,
+            ':mahasiswa_id'      => (int) $mahasiswaId,
+        ]);
+
+        $map = [
+            'pembimbing' => ['diterima' => false, 'tanggal' => null],
+            'penguji_1'  => ['diterima' => false, 'tanggal' => null],
+            'penguji_2'  => ['diterima' => false, 'tanggal' => null],
+            'penguji_3'  => ['diterima' => false, 'tanggal' => null],
+        ];
+
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $peran = (string) ($row['peran_penguji'] ?? '');
+            $slot = match ($peran) {
+                'pembimbing'                 => 'pembimbing',
+                'ketua_penguji', 'penguji_1' => 'penguji_1',
+                'anggota_1', 'penguji_2'     => 'penguji_2',
+                'anggota_2', 'penguji_3'     => 'penguji_3',
+                default                      => null,
+            };
+            if ($slot === null) {
+                continue;
+            }
+            if (($row['status'] ?? '') === 'diterima' && !$map[$slot]['diterima']) {
+                $map[$slot] = [
+                    'diterima' => true,
+                    'tanggal'  => $row['updated_at'] ?: ($row['created_at'] ?? null),
+                ];
+            }
+        }
+
+        $allAccepted = $map['pembimbing']['diterima']
+            && $map['penguji_1']['diterima']
+            && $map['penguji_2']['diterima']
+            && $map['penguji_3']['diterima'];
+
+        $latestDate = null;
+        foreach ($map as $item) {
+            if (!empty($item['tanggal']) && ($latestDate === null || strcmp((string) $item['tanggal'], (string) $latestDate) > 0)) {
+                $latestDate = $item['tanggal'];
+            }
+        }
+
+        return [
+            'detail'          => $map,
+            'semua_diterima'  => $allAccepted,
+            'tanggal_terakhir' => $latestDate,
         ];
     }
 

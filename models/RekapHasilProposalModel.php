@@ -16,7 +16,8 @@ class RekapHasilProposalModel
     {
         $stmt = $this->db->prepare(
             "SELECT m.id, m.nim, m.nama, m.program_studi_id,
-                    ps.nama AS program_studi, kls.nama AS kelas
+                    ps.nama AS program_studi, COALESCE(ps.kode, '') AS program_studi_kode,
+                    kls.nama AS kelas
                FROM mahasiswa m
                LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -136,6 +137,7 @@ class RekapHasilProposalModel
                     m.nama,
                     m.nim,
                     COALESCE(prodi.nama, '-') AS program_studi,
+                    COALESCE(prodi.kode, '') AS program_studi_kode,
                     COALESCE(kls.nama, '') AS kelas,
                     COALESCE(NULLIF(pb.judul, ''), t.nama, '-') AS judul_proposal,
                     pb.sub_judul,
