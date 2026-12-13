@@ -9,7 +9,7 @@ $e = $e ?? static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
 $formatNumber = static function ($value) {
-    return rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+    return rtrim(rtrim(number_format((float) $value, 1, '.', ''), '0'), '.');
 };
 
 require_once __DIR__ . '/' . $up . '/layout/header.php';
@@ -114,11 +114,11 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     </div>
                     <div class="student-info-item student-info-project">
                         <span class="student-info-label">Topik</span>
-                        <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: ($pesertaTerpilih['topik'] ?: '-')) ?></span>
+                        <span class="student-info-value"><?= $e($pesertaTerpilih['topik'] ?: '-') ?></span>
                     </div>
                     <div class="student-info-item student-info-project">
-                        <span class="student-info-label">Sub Judul</span>
-                        <span class="student-info-value"><?= $e($pesertaTerpilih['sub_judul'] ?: '-') ?></span>
+                        <span class="student-info-label">Judul</span>
+                        <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: '-') ?></span>
                     </div>
                 </div>
             </div>

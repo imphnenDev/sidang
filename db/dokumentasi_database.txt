@@ -533,8 +533,9 @@ sp_validasi_jadwal_bimbingan(id, dosen_id, tanggal, mulai, selesai, status)
   (jadwal berstatus 'dibatalkan' diabaikan).
 
 sp_validasi_jadwal_sidang(id, tanggal, mulai, selesai, lokasi, status)
-  Error bila lokasi sudah dipakai sidang lain pada jam yang bertumpuk, atau
-  bila salah satu dosen penguji bentrok dengan sidang lain.
+  Tanggal dan lokasi boleh sama selama rentang waktu tidak bertumpuk.
+  Jadwal yang berurutan tepat pada waktu selesai/mulai tidak dianggap
+  bertumpuk. Error juga terjadi bila salah satu dosen penguji bentrok.
 
 sp_validasi_penilaian(sidang_id, peserta_id, kriteria_id, nilai)
   Error bila sidang sudah final, kehadiran peserta belum 'hadir', atau nilai

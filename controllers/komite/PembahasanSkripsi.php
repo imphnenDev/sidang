@@ -6,6 +6,8 @@
 class PembahasanSkripsi
 {
     private $model;
+    private $proposalRecapModel;
+    private $skripsiRecapModel;
     private $load;
 
     // ================================================================
@@ -21,6 +23,8 @@ class PembahasanSkripsi
     {
         $this->load  = new Loader();
         $this->model = $this->load->model($this->modelName);
+        $this->proposalRecapModel = $this->load->model('RekapHasilProposal');
+        $this->skripsiRecapModel = $this->load->model('RekapHasilSkripsi');
 
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
@@ -73,5 +77,62 @@ class PembahasanSkripsi
         ];
         header('Location: ' . BASE_URL . '/' . $this->slug);
         exit;
+    }
+
+    public function recapProposal($id)
+    {
+        $this->renderFinalizedRecap($id, 'proposal');
+    }
+
+    public function recapSkripsi($id)
+    {
+        $this->renderFinalizedRecap($id, 'skripsi');
+    }
+
+    private function renderFinalizedRecap($id, $jenis)
+    {
+        if (!$this->requireKomite()) {
+            return;
+        }
+
+        $mahasiswaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($mahasiswaId === false || $mahasiswaId === null || $mahasiswaId < 1) {
+            http_response_code(404);
+            echo '404 - Rekap tidak ditemukan';
+            return;
+        }
+
+        $model = $jenis === 'proposal' ? $this->proposalRecapModel : $this->skripsiRecapModel;
+        $method = $jenis === 'proposal'
+            ? 'getFinalizedRekapProposalByMahasiswaId'
+            : 'getFinalizedRekapSkripsiByMahasiswaId';
+        $rekap = $model->$method($mahasiswaId);
+        if ($rekap === null) {
+            http_response_code(404);
+            echo '404 - Rekap belum difinalisasi atau tidak ditemukan';
+            return;
+        }
+
+        $this->load->view('views/komite/pembahasanSkripsi/recap.php', [
+            'slug'       => $this->slug,
+            'menuKey'    => 'komite',
+            'jenisRekap' => $jenis,
+            'rekap'      => $rekap,
+        ]);
+    }
+
+    private function requireKomite()
+    {
+        $role = strtolower((string) ($_SESSION['user_tipe'] ?? ''));
+        if (
+            empty($_SESSION['user_id'])
+            || !in_array($role, ['komite', 'superadmin'], true)
+        ) {
+            http_response_code(403);
+            echo '403 - Halaman ini hanya untuk komite';
+            return false;
+        }
+
+        return true;
     }
 }

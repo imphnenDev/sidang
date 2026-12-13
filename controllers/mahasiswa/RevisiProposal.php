@@ -24,7 +24,7 @@ class RevisiProposal
             return;
         }
 
-        $rekap = $this->rekapModel->getRekapProposalByMahasiswaId((int) $mhs['id']);
+        $rekap = $this->rekapModel->getFinalizedRekapProposalByMahasiswaId((int) $mhs['id']);
 
         $revisiAlat    = [];
         $revisiLaporan = [];

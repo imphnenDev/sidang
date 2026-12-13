@@ -529,6 +529,15 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
 
 document.querySelectorAll('.js-assessment-skripsi-form').forEach(function (form) {
     var totalEl = form.querySelector('.js-assessment-skripsi-total');
+    var confirmModal = document.getElementById('confirmSkripsiFinalize');
+
+    if (confirmModal && confirmModal.querySelector('[form="' + form.id + '"]')) {
+        confirmModal.addEventListener('show.bs.modal', function (event) {
+            if (!form.reportValidity()) {
+                event.preventDefault();
+            }
+        });
+    }
 
     form.querySelectorAll('.js-assessment-skripsi-score').forEach(function (input) {
         input.addEventListener('wheel', function () {

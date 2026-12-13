@@ -79,6 +79,15 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                 </thead>
                                 <tbody>
                                     <?php foreach ($rows as $row): ?>
+                                        <?php
+                                        $inputUrl = BASE_URL . '/' . $slug . '/' . (int) $row['id'];
+                                        if (($row['resume_stage'] ?? 'assessment') === 'recap') {
+                                            $inputUrl .= '/recap';
+                                        }
+                                        if (!empty($row['resume_peserta_sidang_id'])) {
+                                            $inputUrl .= '?peserta_sidang_id=' . (int) $row['resume_peserta_sidang_id'];
+                                        }
+                                        ?>
                                         <tr>
                                             <td class="py-3">
                                                 <div class="fw-semibold">ONLINE</div>
@@ -114,7 +123,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                             <td class="py-3 text-center">
                                                 <?php if (!empty($row['input_nilai_bisa'])): ?>
                                                     <a class="btn btn-sidang btn-sm px-3"
-                                                       href="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id']) ?>">
+                                                       href="<?= $e($inputUrl) ?>">
                                                         Input Nilai
                                                     </a>
                                                 <?php else: ?>

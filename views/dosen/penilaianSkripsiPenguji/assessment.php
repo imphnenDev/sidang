@@ -120,11 +120,11 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                         </div>
                         <div class="student-info-item student-info-project">
                             <span class="student-info-label">Topik</span>
-                            <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: ($pesertaTerpilih['topik'] ?: '-')) ?></span>
+                            <span class="student-info-value"><?= $e($pesertaTerpilih['topik'] ?: '-') ?></span>
                         </div>
                         <div class="student-info-item student-info-project">
-                            <span class="student-info-label">Sub Judul</span>
-                            <span class="student-info-value"><?= $e($pesertaTerpilih['sub_judul'] ?: '-') ?></span>
+                            <span class="student-info-label">Judul</span>
+                            <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: '-') ?></span>
                         </div>
                     </div>
                 </div>
@@ -256,6 +256,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                                step="0.01"
                                                                data-jenis="<?= $e($kodeJenis) ?>"
                                                                aria-label="Nilai <?= $e($item['nama']) ?>"
+                                                               required
                                                                <?= $sudahFinal || ($pesertaTerpilih['status_kehadiran'] ?? '') !== 'hadir' ? 'disabled' : '' ?>>
                                                     </td>
                                                 </tr>
@@ -316,7 +317,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                         <?php if (!$sudahFinal): ?>
                             <?php if ($isKetua): ?>
                                 <button type="submit" class="btn btn-sidang">
-                                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Kirim &amp; Kunci Nilai
+                                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Simpan Penilaian
                                 </button>
                             <?php else: ?>
                                 <button type="button" class="btn btn-sidang"
