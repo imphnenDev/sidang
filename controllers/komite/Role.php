@@ -271,8 +271,10 @@ class Role
 
         $visibleRoles = array_values(array_filter(
             $matrix['roles'],
-            static function ($role) use ($currentAccountRoleIds) {
-                return !in_array((int) $role['id'], $currentAccountRoleIds, true);
+            static function ($role) use ($manageableRoleIds, $currentAccountRoleIds) {
+                $roleId = (int) $role['id'];
+                return in_array($roleId, $manageableRoleIds, true)
+                    && !in_array($roleId, $currentAccountRoleIds, true);
             }
         ));
 

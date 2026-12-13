@@ -365,6 +365,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 $hasHigherOrEqualAuthority = (int) $account['authority_level']
                                                     >= $currentAccountAuthorityLevel;
                                                 $isProtectedAccount = $isCurrentAccount || $hasHigherOrEqualAuthority;
+                                                if ($isProtectedAccount) {
+                                                    continue;
+                                                }
                                                 $searchText = strtolower(
                                                     $account['username'] . ' ' . $account['email'] . ' ' . $account['tipe_profil']
                                                 );

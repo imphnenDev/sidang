@@ -19,6 +19,7 @@ if (PHP_SAPI === 'cli-server') {
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/core/Loader.php';
 require_once __DIR__ . '/core/AccessControl.php';
+require_once __DIR__ . '/core/ActivityLogger.php';
 
 // URL parser
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -253,6 +254,16 @@ if (!method_exists($controller, $action)) {
 }
 
 // Execute action
+if ($requiredRole !== '' && $method === 'POST' && !empty($_SESSION['user_id'])) {
+    $loggedPermission = AccessControl::permissionForRequest($method, $action);
+    $targetDesc = $id !== null ? (' (ID: ' . $id . ')') : '';
+    ActivityLogger::log(
+        $loggedPermission,
+        $requiredRole . '/' . $canonicalPage,
+        'Menjalankan aksi ' . $action . ' pada ' . $requiredRole . '/' . $canonicalPage . $targetDesc
+    );
+}
+
 if ($id === null) {
     $controller->$action();
 } else {
