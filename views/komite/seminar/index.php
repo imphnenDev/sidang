@@ -83,7 +83,7 @@ $pageUrl = fn($p) => htmlspecialchars(
     BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $p, 'q' => $search, 'sort' => $sort, 'bulan' => $bulanParam])
 );
 $calUrl = fn($monthValue) => htmlspecialchars(
-    BASE_URL . '/' . $slug . '?' . http_build_query(['bulan' => $monthValue, 'q' => $search, 'sort' => $sort])
+    BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $currentPage, 'bulan' => $monthValue, 'q' => $search, 'sort' => $sort])
 );
 
 $firstKey     = array_key_first($columns);
@@ -356,12 +356,12 @@ if (is_file($formFile)) {
 
                 <div class="row g-3">
                     <div class="col-12 col-lg-8">
-                        <div class="border rounded p-3">
+                        <div class="border rounded p-3" data-cal-container="komite-seminar">
                             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <a href="<?= $calUrl($prevMonth) ?>" class="text-decoration-none" style="color: var(--primary);" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
-                                    <span class="fw-bold"><?= htmlspecialchars($judulBulan) ?></span>
-                                    <a href="<?= $calUrl($nextMonth) ?>" class="text-decoration-none" style="color: var(--primary);" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="<?= $calUrl($prevMonth) ?>" class="cal-nav-btn" data-cal-nav aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
+                                    <span class="cal-month-title"><?= htmlspecialchars($judulBulan) ?></span>
+                                    <a href="<?= $calUrl($nextMonth) ?>" class="cal-nav-btn" data-cal-nav aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                                 </div>
                                 <div class="d-flex flex-column small" style="font-size: 11px;">
                                     <span><span class="dot proposal"></span> <strong>Seminar Proposal</strong> <?php if (!empty($periode['proposal'])): ?><span class="text-muted">(<?= htmlspecialchars($periode['proposal']) ?>)</span><?php endif; ?></span>
@@ -384,21 +384,28 @@ if (is_file($formFile)) {
                                         $isSunday = $day->format('N') === '7';
                                         $isToday = $dateString === $today;
                                         $dayEvents = $eventsByDate[$dateString] ?? [];
-                                        $classes = trim(($otherMonth ? 'is-other ' : '') . ($isSunday ? 'is-sun ' : '') . ($isToday ? 'is-today' : ''));
+                                        $eventCount = count($dayEvents);
+                                        $hasOverflow = $eventCount > 3;
+                                        $classes = trim(
+                                            ($otherMonth ? 'is-other ' : '')
+                                            . ($isSunday ? 'is-sun ' : '')
+                                            . ($isToday ? 'is-today ' : '')
+                                            . ($eventCount > 0 ? 'is-clickable' : '')
+                                        );
                                     ?>
-                                        <div class="cal-cell <?= $classes ?>">
+                                        <div class="cal-cell <?= $classes ?>" data-cal-date="<?= htmlspecialchars($dateString) ?>">
                                             <div class="cal-num">
-                                                <span><?= $day->format('j') ?></span>
+                                                <span class="cal-num-val"><?= $day->format('j') ?></span>
                                                 <?php if ($isToday): ?><span class="cal-today-badge">HARI INI</span><?php endif; ?>
                                             </div>
-                                            <?php foreach (array_slice($dayEvents, 0, 2) as $event): ?>
-                                                <span class="cal-ev <?= htmlspecialchars($event['jenis'] ?? 'proposal') ?>"
+                                            <?php foreach ($dayEvents as $evIndex => $event): ?>
+                                                <span class="cal-ev <?= htmlspecialchars($event['jenis'] ?? 'proposal') ?><?= ($hasOverflow && $evIndex >= 2) ? ' cal-ev-overflow' : '' ?>"
                                                       title="<?= htmlspecialchars(($event['jam'] ?? '') . ' ' . ($event['nama'] ?? '')) ?>">
                                                     <?= htmlspecialchars(($event['jam'] ?? '') . ' ' . ($event['nama'] ?? '')) ?>
                                                 </span>
                                             <?php endforeach; ?>
-                                            <?php if (count($dayEvents) > 2): ?>
-                                                <span class="text-muted" style="font-size: 10px;">+<?= count($dayEvents) - 2 ?> lainnya</span>
+                                            <?php if ($hasOverflow): ?>
+                                                <button type="button" class="cal-more" data-cal-more="1">+<?= $eventCount - 2 ?> lainnya</button>
                                             <?php endif; ?>
                                         </div>
                                     <?php endfor; ?>

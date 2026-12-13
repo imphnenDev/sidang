@@ -369,10 +369,10 @@ if (is_file($formFile)) {
                         <div class="col-12 col-lg-8">
                             <div class="border rounded p-3">
                                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                                    <div class="d-flex align-items-center gap-3">
-                                        <button type="button" class="btn btn-link p-0 text-decoration-none" style="color: var(--primary);" id="calPrev" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></button>
-                                        <span class="fw-bold" id="calTitle"></span>
-                                        <button type="button" class="btn btn-link p-0 text-decoration-none" style="color: var(--primary);" id="calNext" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></button>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="cal-nav-btn" id="calPrev" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></button>
+                                        <span class="cal-month-title" id="calTitle"></span>
+                                        <button type="button" class="cal-nav-btn" id="calNext" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></button>
                                     </div>
                                     <div class="d-flex align-items-center gap-1 small">
                                         <i class="bi bi-palette-fill" style="color: var(--primary);"></i>
@@ -605,13 +605,13 @@ if (is_file($formFile)) {
                     var out = d.getMonth() !== view.getMonth();
 
                     var cell = el('div', 'cal-cell');
+                    cell.setAttribute('data-cal-date', key);
                     if (out) cell.classList.add('is-other');
                     if (d.getDay() === 0) cell.classList.add('is-sun');
                     if (key === today) cell.classList.add('is-today');
 
-                    var num = el('div');
-                    num.className = 'cal-num';
-                    num.appendChild(el('span', '', String(d.getDate())));
+                    var num = el('div', 'cal-num');
+                    num.appendChild(el('span', 'cal-num-val', String(d.getDate())));
                     if (key === today) num.appendChild(el('span', 'cal-today-badge', 'HARI INI'));
                     cell.appendChild(num);
 
@@ -624,22 +624,35 @@ if (is_file($formFile)) {
                         if (starts || ends) {
                             dayEvents.push({
                                 label: (starts && ends ? 'Mulai & selesai - ' : starts ? 'Mulai - ' : 'Selesai - ') + k.nama_kegiatan,
-                                color: activityColors[idx]
+                                color: activityColors[idx],
+                                row: k
                             });
                         }
                     });
 
-                    dayEvents.slice(0, 2).forEach(function (event) {
-                        var ev = el('span', 'cal-ev', event.label);
+                    if (dayEvents.length > 0) {
+                        cell.classList.add('is-clickable');
+                    }
+
+                    var hasOverflow = dayEvents.length > 3;
+                    dayEvents.forEach(function (event, evIndex) {
+                        var ev = el('button', 'cal-ev' + (hasOverflow && evIndex >= 2 ? ' cal-ev-overflow' : ''), event.label);
+                        ev.type = 'button';
                         ev.title = event.label;
                         ev.style.backgroundColor = event.color.background;
                         ev.style.borderColor = event.color.border;
+                        ev.style.borderLeftColor = event.color.border;
                         ev.style.color = event.color.text;
+                        ev.dataset.mode = 'detail';
+                        ev.dataset.row = JSON.stringify(event.row);
+                        ev.dataset.bsToggle = 'modal';
+                        ev.dataset.bsTarget = '#<?= $modalFormId ?>';
                         cell.appendChild(ev);
                     });
-                    if (dayEvents.length > 2) {
-                        var more = el('span', 'text-muted', '+' + (dayEvents.length - 2) + ' lainnya');
-                        more.style.fontSize = '10px';
+                    if (hasOverflow) {
+                        var more = el('button', 'cal-more', '+' + (dayEvents.length - 2) + ' lainnya');
+                        more.type = 'button';
+                        more.setAttribute('data-cal-more', '1');
                         cell.appendChild(more);
                     }
 

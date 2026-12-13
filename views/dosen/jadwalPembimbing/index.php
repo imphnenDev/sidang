@@ -45,7 +45,7 @@ $dateLabel = static function ($date) {
     $time = strtotime($date);
     return $time ? date('d/m/Y', $time) : (string) $date;
 };
-$dayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+$dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 $initialSlotsJson = json_encode(
     $oldSlots,
     JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
@@ -72,23 +72,6 @@ $initialSlotsJson = json_encode(
     .jb-calendar-head h2,.jb-upcoming h2 { color:var(--primary,#004684);font-size:18px;font-weight:700;margin:0; }
     .jb-calendar-controls { display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;justify-content:flex-end; }
     .jb-month-control { display:flex;align-items:center;gap:.8rem; }
-    .jb-month-control a { display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--primary,#004684);background:var(--bg-input,#F8FAFC);text-decoration:none; }
-    .jb-month-control strong { color:var(--color-text,#1E293B);min-width:130px;text-align:center; }
-    .jb-weekdays,.jb-days { display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); }
-    .jb-weekdays div { text-align:center;color:var(--primary,#004684);font-size:12px;font-weight:700;padding:8px 0; }
-    .jb-weekdays div:last-child { color:var(--danger,#DC3545); }
-    .jb-day { min-height:112px;padding:.45rem;border-top:1px solid var(--color-border,#E2E8F0);border-right:1px solid var(--color-border,#E2E8F0);overflow:hidden; }
-    .jb-day:nth-child(7n) { border-right:0; }
-    .jb-day-number { display:flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;margin-bottom:.3rem; }
-    .jb-day.outside { background:var(--bg-input,#F8FAFC); }
-    .jb-day.outside .jb-day-number { color:var(--color-text-desc,#64748B); }
-    .jb-day:nth-child(7n):not(.outside):not(.today) .jb-day-number { color:var(--danger,#DC3545); }
-    .jb-day.today .jb-day-number { background:var(--primary,#004684);color:#fff;font-weight:700; }
-    .jb-event { display:block;width:100%;text-align:left;border:1px solid var(--color-secondary,#E8F1FA);border-left:3px solid var(--primary,#004684);border-radius:8px;padding:.32rem .4rem;margin:.22rem 0;background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684);font-size:12px;line-height:1.25;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-    .jb-event.proposal { border-left-color:var(--color-tertiary,#00A6A6);background:#E8F8F7;color:#087F8C; }
-    .jb-event.skripsi { border-left-color:#F59E0B;background:#FFF7E8;color:#B45309; }
-    .jb-event.sidang { border-left-color:var(--primary,#004684);background:#EAF3FD;color:var(--primary,#004684); }
-    .jb-event.penuh,.jb-event.dibatalkan { border-color:#FCA5A5;background:#FEE2E2;color:#B91C1C; }
     .jb-category-dropdown { max-width:100%;position:relative;width:165px; }
     .jb-category-toggle { align-items:center;background-color:#fff;background-image:none;border-color:var(--primary,#004684);border-radius:8px;color:var(--color-text,#1E293B);display:flex;font-size:12px;gap:.4rem;height:34px;min-height:34px;padding:.25rem .5rem;text-align:left;width:100%; }
     .jb-category-toggle:focus { border-color:var(--primary,#004684);box-shadow:0 0 0 .2rem rgba(0,70,132,.18); }
@@ -194,8 +177,6 @@ $initialSlotsJson = json_encode(
     }
     @media(max-width:650px) {
         .jb-stats { grid-template-columns:1fr;gap:.65rem; }
-        .jb-day { min-height:78px;padding:.25rem; }
-        .jb-event { font-size:.65rem;padding:.25rem; }
         .jb-heading { flex-direction:column; }
         .jb-period { align-self:flex-start; }
         .jb-toolbar { align-items:flex-start;flex-direction:column; }
@@ -260,14 +241,14 @@ $initialSlotsJson = json_encode(
     </div>
 
     <div class="jb-layout">
-        <section class="jb-card jb-calendar">
+        <section class="jb-card jb-calendar" data-cal-container="dosen-pembimbing">
             <div class="jb-calendar-head">
                 <h2>Kalender Bimbingan &amp; Sidang</h2>
                 <div class="jb-calendar-controls">
                     <div class="jb-month-control">
-                        <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
-                        <strong><?= $e($monthLabel) ?></strong>
-                        <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
+                        <a class="cal-nav-btn" data-cal-nav href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
+                        <strong class="cal-month-title"><?= $e($monthLabel) ?></strong>
+                        <a class="cal-nav-btn" data-cal-nav href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                     </div>
                     <div class="dropdown jb-category-dropdown">
                         <input type="hidden" id="jbCategoryFilter" value="all">
@@ -304,56 +285,79 @@ $initialSlotsJson = json_encode(
                     </div>
                 </div>
             </div>
-            <div class="jb-weekdays">
-                <?php foreach ($dayNames as $dayName): ?>
-                    <div><?= $e($dayName) ?></div>
-                <?php endforeach; ?>
-            </div>
-            <div class="jb-days">
-                <?php foreach ($calendarDays as $day): ?>
-                    <div class="jb-day <?= $day['is_current_month'] ? '' : 'outside' ?> <?= $day['is_today'] ? 'today' : '' ?>">
-                        <div class="jb-day-number"><?= (int) $day['day'] ?></div>
-                        <?php foreach ($day['slots'] as $slot): ?>
-                            <?php
+            <div class="table-responsive">
+                <div class="cal-grid" style="min-width: 520px;">
+                    <?php foreach ($dayNames as $index => $dayName): ?>
+                        <div class="cal-head <?= $index === 6 ? 'is-sun' : '' ?>"><?= $e($dayName) ?></div>
+                    <?php endforeach; ?>
+
+                    <?php foreach ($calendarDays as $dayIndex => $day): ?>
+                        <?php
+                        $dayItems = [];
+                        foreach ($day['slots'] as $slot) {
                             $bookings = array_values(array_filter(
                                 $slot['pemesanan'],
                                 static fn($booking) => !in_array($booking['status'], ['ditolak', 'dibatalkan'], true)
                             ));
-                            ?>
-                            <?php if ($bookings): ?>
-                                <?php foreach ($bookings as $booking): ?>
-                                    <button type="button"
-                                        class="jb-event <?= $e($booking['tahap']) ?> <?= $e($slot['status_class']) ?>"
-                                        data-stage="<?= $e($booking['tahap']) ?>"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#detailSlot<?= (int) $slot['id'] ?>"
-                                        title="<?= $e($slot['jam_mulai'] . ' - ' . $slot['jam_selesai'] . ' · ' . $booking['nama']) ?>">
-                                        <?= $e($slot['jam_mulai']) ?> <?= $e($booking['nama']) ?>
-                                    </button>
-                                <?php endforeach; ?>
-                            <?php else: ?>
+                            if ($bookings) {
+                                foreach ($bookings as $booking) {
+                                    $dayItems[] = [
+                                        'class' => 'cal-ev ' . $booking['tahap'] . ($booking['tahap'] === 'skripsi' ? ' tone-amber' : '') . ' ' . $slot['status_class'],
+                                        'stage' => $booking['tahap'],
+                                        'target' => '#detailSlot' . (int) $slot['id'],
+                                        'title' => $slot['jam_mulai'] . ' - ' . $slot['jam_selesai'] . ' · ' . $booking['nama'],
+                                        'label' => $slot['jam_mulai'] . ' ' . $booking['nama'],
+                                    ];
+                                }
+                            } else {
+                                $dayItems[] = [
+                                    'class' => 'cal-ev ' . $slot['status_class'],
+                                    'stage' => 'all',
+                                    'target' => '#detailSlot' . (int) $slot['id'],
+                                    'title' => $slot['jam_mulai'] . ' - ' . $slot['jam_selesai'],
+                                    'label' => $slot['jam_mulai'] . ' · ' . (int) $slot['jumlah_terisi'] . '/' . (int) $slot['kuota'],
+                                ];
+                            }
+                        }
+                        foreach ($day['sidang_events'] as $event) {
+                            $dayItems[] = [
+                                'class' => 'cal-ev sidang ' . $event['jenis_class'] . ($event['status'] === 'dibatalkan' ? ' dibatalkan' : ''),
+                                'stage' => 'sidang',
+                                'target' => '#sidangDetail' . (int) $event['id'],
+                                'title' => $event['jam_mulai'] . ' · ' . $event['jenis_label'] . ' · ' . implode(', ', array_column($event['peserta'], 'nama')),
+                                'label' => $event['jam_mulai'] . ' · ' . $event['jenis_label'],
+                            ];
+                        }
+                        $itemCount = count($dayItems);
+                        $hasOverflow = $itemCount > 3;
+                        $isSun = (($dayIndex + 1) % 7) === 0;
+                        $cellClasses = ['cal-cell'];
+                        if (!$day['is_current_month']) $cellClasses[] = 'is-other';
+                        if ($isSun) $cellClasses[] = 'is-sun';
+                        if ($day['is_today']) $cellClasses[] = 'is-today';
+                        if ($itemCount > 0) $cellClasses[] = 'is-clickable';
+                        ?>
+                        <div class="<?= implode(' ', $cellClasses) ?>" data-cal-date="<?= $e($day['date']) ?>">
+                            <div class="cal-num">
+                                <span class="cal-num-val"><?= (int) $day['day'] ?></span>
+                                <?php if ($day['is_today']): ?><span class="cal-today-badge">HARI INI</span><?php endif; ?>
+                            </div>
+                            <?php foreach ($dayItems as $itemIndex => $item): ?>
                                 <button type="button"
-                                    class="jb-event <?= $e($slot['status_class']) ?>"
-                                    data-stage="all"
+                                    class="<?= $e(trim($item['class'])) ?><?= ($hasOverflow && $itemIndex >= 2) ? ' cal-ev-overflow' : '' ?>"
+                                    data-stage="<?= $e($item['stage']) ?>"
                                     data-bs-toggle="modal"
-                                    data-bs-target="#detailSlot<?= (int) $slot['id'] ?>"
-                                    title="<?= $e($slot['jam_mulai'] . ' - ' . $slot['jam_selesai']) ?>">
-                                    <?= $e($slot['jam_mulai']) ?> · <?= (int) $slot['jumlah_terisi'] ?>/<?= (int) $slot['kuota'] ?>
+                                    data-bs-target="<?= $e($item['target']) ?>"
+                                    title="<?= $e($item['title']) ?>">
+                                    <?= $e($item['label']) ?>
                                 </button>
+                            <?php endforeach; ?>
+                            <?php if ($hasOverflow): ?>
+                                <button type="button" class="cal-more" data-cal-more="1">+<?= $itemCount - 2 ?> lainnya</button>
                             <?php endif; ?>
-                        <?php endforeach; ?>
-                        <?php foreach ($day['sidang_events'] as $event): ?>
-                            <button type="button"
-                                class="jb-event sidang <?= $e($event['jenis_class']) ?> <?= $event['status'] === 'dibatalkan' ? 'dibatalkan' : '' ?>"
-                                data-stage="sidang"
-                                data-bs-toggle="modal"
-                                data-bs-target="#sidangDetail<?= (int) $event['id'] ?>"
-                                title="<?= $e($event['jam_mulai'] . ' · ' . $event['jenis_label'] . ' · ' . implode(', ', array_column($event['peserta'], 'nama'))) ?>">
-                                <?= $e($event['jam_mulai']) ?> · <?= $e($event['jenis_label']) ?>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </section>
 
@@ -499,6 +503,7 @@ $initialSlotsJson = json_encode(
     </div>
 </template>
 
+<div data-cal-modals="dosen-pembimbing">
 <?php foreach ($modalSlots as $slot): ?>
     <?php
     $detailTitle = 'Detail Jadwal Bimbingan';
@@ -614,6 +619,7 @@ $initialSlotsJson = json_encode(
 <?php endforeach; ?>
 
 <?php require __DIR__ . '/../partials/sidangDetailModals.php'; ?>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -1050,32 +1056,48 @@ document.addEventListener('DOMContentLoaded', function () {
         formError.classList.add('d-none');
     });
 
-    const categoryFilter = document.getElementById('jbCategoryFilter');
-    if (categoryFilter) {
-        const categoryOptions = document.querySelectorAll('.jb-category-option');
-        const categoryLabel = document.querySelector('.jb-category-label');
-        const applyCategoryFilter = function (category) {
-            categoryFilter.value = category;
-            categoryOptions.forEach(function (option) {
-                const isSelected = option.dataset.value === category;
-                option.classList.toggle('is-selected', isSelected);
-                option.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-                if (isSelected) categoryLabel.textContent = option.querySelector('span').textContent.trim();
-            });
+    let activeCategory = 'all';
+    const applyCategoryFilter = function (category) {
+        activeCategory = category || 'all';
+        const calSection = document.querySelector('[data-cal-container="dosen-pembimbing"]');
+        if (!calSection) return;
 
-            document.querySelectorAll('.jb-event[data-stage]').forEach(function (item) {
-                item.classList.toggle('d-none', category !== 'all'
-                    && item.dataset.stage !== 'all'
-                    && item.dataset.stage !== category);
-            });
-        };
+        const categoryFilter = calSection.querySelector('#jbCategoryFilter');
+        const categoryOptions = calSection.querySelectorAll('.jb-category-option');
+        const categoryLabel = calSection.querySelector('.jb-category-label');
 
+        if (categoryFilter) categoryFilter.value = activeCategory;
         categoryOptions.forEach(function (option) {
-            option.addEventListener('click', function () {
-                applyCategoryFilter(option.dataset.value);
-            });
+            const isSelected = option.dataset.value === activeCategory;
+            option.classList.toggle('is-selected', isSelected);
+            option.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            if (isSelected && categoryLabel) {
+                categoryLabel.textContent = option.querySelector('span').textContent.trim();
+            }
         });
-    }
+
+        calSection.querySelectorAll('.cal-ev[data-stage]').forEach(function (item) {
+            item.classList.toggle('d-none', activeCategory !== 'all'
+                && item.dataset.stage !== 'all'
+                && item.dataset.stage !== activeCategory);
+        });
+
+        if (window.AppCalendar) {
+            window.AppCalendar.applyCellLimit(calSection);
+        }
+    };
+
+    document.addEventListener('click', function (event) {
+        const option = event.target.closest('.jb-category-option');
+        if (!option) return;
+        applyCategoryFilter(option.dataset.value);
+    });
+
+    document.addEventListener('calendar:updated', function (event) {
+        if (event.detail && event.detail.id === 'dosen-pembimbing') {
+            applyCategoryFilter(activeCategory);
+        }
+    });
 
     quotaValue.textContent = String(quota);
     renderSlots();
