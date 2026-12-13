@@ -26,8 +26,7 @@ final class SeedSuperadminAndLogAktivitas extends AbstractMigration
         $username = 'superadmin';
         $email    = 'superadmin@sidang.pnj.ac.id';
         $existingAkun = $this->fetchRow(
-            'SELECT id FROM akun WHERE username = ? OR email = ? LIMIT 1',
-            [$username, $email]
+            "SELECT id FROM akun WHERE username = 'superadmin' OR email = 'superadmin@sidang.pnj.ac.id' LIMIT 1"
         );
 
         if ($existingAkun === false) {
@@ -37,7 +36,7 @@ final class SeedSuperadminAndLogAktivitas extends AbstractMigration
                  VALUES (?, ?, ?, ?, ?, ?)',
                 [$username, $email, $passwordHash, 'superadmin', 'aktif', 0]
             );
-            $akunId = (int) $this->fetchRow('SELECT id FROM akun WHERE username = ? LIMIT 1', [$username])['id'];
+            $akunId = (int) $this->fetchRow("SELECT id FROM akun WHERE username = 'superadmin' LIMIT 1")['id'];
         } else {
             $akunId = (int) $existingAkun['id'];
             $this->execute(
@@ -48,8 +47,7 @@ final class SeedSuperadminAndLogAktivitas extends AbstractMigration
 
         // Hubungkan akun superadmin dengan role superadmin di akun_role
         $existingAkunRole = $this->fetchRow(
-            'SELECT id FROM akun_role WHERE akun_id = ? AND role_id = ? LIMIT 1',
-            [$akunId, $roleId]
+            'SELECT id FROM akun_role WHERE akun_id = ' . (int) $akunId . ' AND role_id = ' . (int) $roleId . ' LIMIT 1'
         );
         if ($existingAkunRole === false) {
             $this->execute(
