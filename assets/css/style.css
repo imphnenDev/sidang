@@ -411,85 +411,103 @@ body {
 }
 
 /* Badge status tabel */
-.badge-aktif { 
-    background: #DCFCE7 !important; 
-    color: #15803D !important; 
-    border: 1px solid #86EFAC;
-    font-size: 0.75rem !important;
-    font-weight: 600;
+.badge-aktif,
+.badge-nonaktif,
+.badge-terjadwal,
+.badge-draft,
+.badge-berlangsung,
+.badge-berjalan,
+.badge-selesai,
+.mhs-status-badge,
+.rhs-page .rhs-badge-valid,
+.rhs-page .rhs-badge-wait,
+.pm-acc-status .badge,
+.badge.bg-secondary-subtle.text-secondary,
+.badge.bg-warning-subtle.text-warning-emphasis {
     display: inline-flex;
     align-items: center;
     width: fit-content;
     gap: 0.35rem;
     padding: 0.35em 0.85em !important;
-    border-radius: 20px;
-}
-
-.badge-nonaktif { 
-    background: #FEE2E2 !important; 
-    color: #B91C1C !important; 
-    border: 1px solid #FCA5A5;
+    border: 1px solid currentColor;
+    border-radius: 999px !important;
     font-size: 0.75rem !important;
     font-weight: 600;
-    display: inline-flex;
-    align-items: center;    
-    width: fit-content;
-    gap: 0.35rem;
-    padding: 0.35em 0.85em !important;
-    border-radius: 20px;
+    line-height: 1.2;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.badge-aktif::before,
+.badge-nonaktif::before,
+.badge-terjadwal::before,
+.badge-draft::before,
+.badge-berlangsung::before,
+.badge-berjalan::before,
+.badge-selesai::before,
+.mhs-status-badge::before,
+.rhs-page .rhs-badge-valid::before,
+.rhs-page .rhs-badge-wait::before,
+.pm-acc-status .badge::before,
+.badge.bg-secondary-subtle.text-secondary::before,
+.badge.bg-warning-subtle.text-warning-emphasis::before {
+    content: "";
+    display: inline-block;
+    flex: 0 0 0.4rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.badge-aktif > .bi-circle-fill,
+.badge-nonaktif > .bi-circle-fill {
+    display: none;
+}
+
+.badge-aktif {
+    background: #DCFCE7 !important;
+    color: #15803D !important;
+    border-color: #86EFAC !important;
+}
+
+.badge-nonaktif {
+    background: #FEE2E2 !important;
+    color: #B91C1C !important;
+    border-color: #FCA5A5 !important;
 }
 
 .badge-keg {
     display: inline-flex;
     align-items: center;
     gap: .35rem;
-    
     padding: .5em .75em;
     line-height: 1;
 }
 
-.badge-terjadwal   { 
-    background: #FEF3C7; 
-    color: #B45309;         
+.badge-terjadwal {
+    background: #FEF3C7 !important;
+    color: #B45309 !important;
+    border-color: #FCD34D !important;
 }
-.badge-draft   { 
-    background: #FEF3C7; 
-    color: #B45309; 
-    border: 1px solid #d27834;
-    font-size: 0.75rem !important;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    gap: 0.35rem;
-    padding: 0.35em 0.85em !important;
-    border-radius: 20px;    
+
+.badge-draft {
+    background: #FEF3C7 !important;
+    color: #B45309 !important;
+    border-color: #d27834 !important;
 }
-.badge-berlangsung, .badge-berjalan { 
-    background: #E0ECF8 !important; 
-    color: #0B4F8A !important; 
-    border: 1px solid #B9D5F2;
-    font-size: 0.75rem !important;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    gap: 0.35rem;
-    padding: 0.35em 0.85em !important;
-    border-radius: 20px;
+
+.badge-berlangsung,
+.badge-berjalan {
+    background: #E0ECF8 !important;
+    color: #0B4F8A !important;
+    border-color: #B9D5F2 !important;
 }
-.badge-selesai     { 
-    background: #D1FAE5 !important; 
-    color: #047857 !important;     
-    border: 1px solid #86EFAC;
-    font-size: 0.75rem !important;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    gap: 0.35rem;
-    padding: 0.35em 0.85em !important;
-    border-radius: 20px;
+
+.badge-selesai {
+    background: #D1FAE5 !important;
+    color: #047857 !important;
+    border-color: #86EFAC !important;
 }
 
 .rubrik-modal-dialog {
@@ -1526,8 +1544,7 @@ button.cal-modal-item:hover {
 .mhs-status-badge {
     background-color: var(--primary);
     color: #ffffff;
-    font-size: 0.72rem;
-    padding: 0.35em 0.65em;
+    border-color: var(--primary);
 }
 
 .mhs-thesis {
