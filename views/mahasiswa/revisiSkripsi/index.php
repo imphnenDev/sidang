@@ -4,6 +4,7 @@ $slug      = $slug ?? 'mahasiswa/revisi-skripsi';
 $menuKey   = $menuKey ?? 'mahasiswa';
 $pageTitle = 'Revisi Sidang Skripsi';
 
+require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 require_once __DIR__ . '/../../layout/header.php';
 
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -16,33 +17,6 @@ $dokumenStatus = $dokumenStatus ?? [
     'rekapitulasi_nilai' => ['lengkap' => false, 'kurang' => ['Data belum lengkap']],
     'surat_keputusan'    => ['lengkap' => false, 'kurang' => ['Data belum lengkap']],
     'tanda_bukti_revisi' => ['lengkap' => false, 'kurang' => ['Data belum lengkap']],
-];
-
-$dokumenList = [
-    [
-        'key'   => 'berita_acara',
-        'label' => 'Berita Acara Sidang',
-        'param' => 'berita-acara',
-        'icon'  => 'bi-file-earmark-text',
-    ],
-    [
-        'key'   => 'rekapitulasi_nilai',
-        'label' => 'Rekapitulasi Nilai',
-        'param' => 'rekapitulasi-nilai',
-        'icon'  => 'bi-table',
-    ],
-    [
-        'key'   => 'surat_keputusan',
-        'label' => 'Surat Keputusan',
-        'param' => 'surat-keputusan',
-        'icon'  => 'bi-award',
-    ],
-    [
-        'key'   => 'tanda_bukti_revisi',
-        'label' => 'Tanda Bukti Revisi',
-        'param' => 'tanda-bukti-revisi',
-        'icon'  => 'bi-patch-check',
-    ],
 ];
 
 $renderRevisiList = static function (array $items, string $emptyText) use ($e) {
@@ -121,35 +95,11 @@ $renderRevisiList = static function (array $items, string $emptyText) use ($e) {
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <?php foreach ($dokumenList as $doc): ?>
-                <?php
-                    $st      = $dokumenStatus[$doc['key']] ?? ['lengkap' => false, 'kurang' => []];
-                    $lengkap = !empty($st['lengkap']);
-                    $tooltip = $lengkap
-                        ? 'Download / Cetak ' . $doc['label']
-                        : 'Data belum lengkap: ' . implode(', ', $st['kurang'] ?? []);
-                ?>
-                <?php if ($lengkap): ?>
-                    <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=' . $doc['param']) ?>"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       title="<?= $e($tooltip) ?>"
-                       class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
-                       style="background-color: #004684; font-size: 0.85rem;">
-                        <i class="bi <?= $e($doc['icon']) ?>"></i>
-                        <span><?= $e($doc['label']) ?></span>
-                    </a>
-                <?php else: ?>
-                    <button type="button"
-                            title="<?= $e($tooltip) ?>"
-                            class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
-                            style="background-color: #004684; font-size: 0.85rem; cursor: not-allowed;"
-                            disabled>
-                        <i class="bi <?= $e($doc['icon']) ?>"></i>
-                        <span><?= $e($doc['label']) ?></span>
-                    </button>
-                <?php endif; ?>
-            <?php endforeach; ?>
+            <?= DokumenSidangHelper::renderDownloadButtons(
+                DokumenSidangHelper::getSkripsiDokumenList(),
+                $dokumenStatus,
+                BASE_URL . '/' . $slug
+            ) ?>
         </div>
     </div>
 

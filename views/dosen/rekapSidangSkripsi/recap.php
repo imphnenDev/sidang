@@ -43,9 +43,19 @@ if (!empty($tanggalSidang)) {
     }
     $batasRevisi = $tanggal->format('j') . ' ' . $bulan[(int) $tanggal->format('n')] . ' ' . $tanggal->format('Y');
 }
+require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 $mahasiswa = $header;
 $showBeritaAcara = false;
 $showMahasiswaData = true;
 $pageTitle = 'Rekap Hasil Sidang Skripsi';
+$pesertaId = (int) ($pesertaId ?? ($header['peserta_sidang_id'] ?? 0));
+$dokumenStatus = $dokumenStatus ?? DokumenSidangHelper::evaluateSkripsiDokumen($rekap);
+$dokumenDownloadHtml = $pesertaId > 0
+    ? DokumenSidangHelper::renderDownloadButtons(
+        DokumenSidangHelper::getSkripsiDokumenList(),
+        $dokumenStatus,
+        BASE_URL . '/' . $slug . '/' . $pesertaId
+    )
+    : '';
 
 require __DIR__ . '/../../mahasiswa/rekapHasilSkripsi/index.php';

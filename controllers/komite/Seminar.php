@@ -1,8 +1,11 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class Seminar
 {
     private $model;
+    private $rekapProposalModel;
     private $load;
 
     private const PER_PAGE = 10;
@@ -12,6 +15,7 @@ class Seminar
     {
         $this->load = new Loader();
         $this->model = $this->load->model('ManajemenSeminar');
+        $this->rekapProposalModel = $this->load->model('RekapHasilProposal');
 
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
@@ -35,6 +39,11 @@ class Seminar
             self::PER_PAGE,
             ($currentPage - 1) * self::PER_PAGE
         );
+
+        foreach ($rows as &$row) {
+            $row['dokumen_peserta'] = $this->buildDokumenPeserta((int) ($row['id'] ?? 0));
+        }
+        unset($row);
 
         $month = (string) ($_GET['bulan'] ?? date('Y-m'));
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
@@ -78,6 +87,79 @@ class Seminar
             'periode' => $this->model->getPeriode(),
             'month' => $month,
         ]);
+    }
+
+    public function detail($id)
+    {
+        $pesertaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($pesertaId === false || $pesertaId === null || $pesertaId < 1) {
+            http_response_code(404);
+            echo '404 - Data seminar proposal tidak ditemukan';
+            return;
+        }
+
+        $rekap = $this->rekapProposalModel->getRekapProposalByPesertaSidangId($pesertaId, false);
+        if ($rekap === null) {
+            http_response_code(404);
+            echo '404 - Data seminar proposal tidak ditemukan';
+            return;
+        }
+
+        $dokumenStatus = DokumenSidangHelper::evaluateProposalDokumen($rekap);
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        foreach (DokumenSidangHelper::getProposalDokumenList() as $doc) {
+            if ($doc['param'] === $cetak) {
+                if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
+                    $this->load->view($doc['view'], [
+                        'slug'      => 'komite/seminar',
+                        'menuKey'   => 'komite',
+                        'mahasiswa' => $rekap['header'] ?? [],
+                        'rekap'     => $rekap,
+                        'backUrl'   => BASE_URL . '/komite/seminar',
+                    ]);
+                    return;
+                }
+                break;
+            }
+        }
+
+        $this->redirect();
+    }
+
+    private function buildDokumenPeserta(int $sidangId): array
+    {
+        if ($sidangId < 1) {
+            return [];
+        }
+
+        $pesertaList = $this->rekapProposalModel->getPesertaBySidangId($sidangId);
+        $dokumenList = DokumenSidangHelper::getProposalDokumenList();
+        $result = [];
+
+        foreach ($pesertaList as $p) {
+            $pesertaId = (int) ($p['peserta_sidang_id'] ?? 0);
+            $rekap = $this->rekapProposalModel->getRekapProposalByPesertaSidangId($pesertaId, false);
+            $statusMap = DokumenSidangHelper::evaluateProposalDokumen($rekap);
+
+            $docs = [];
+            foreach ($dokumenList as $doc) {
+                $st = $statusMap[$doc['key']] ?? ['lengkap' => false, 'kurang' => []];
+                $docs[] = [
+                    'label'   => $doc['label'],
+                    'lengkap' => !empty($st['lengkap']),
+                    'kurang'  => $st['kurang'] ?? [],
+                    'url'     => BASE_URL . '/komite/seminar/' . $pesertaId . '?cetak=' . rawurlencode($doc['param']),
+                ];
+            }
+
+            $result[] = [
+                'nama'    => $p['nama'] ?? '-',
+                'nim'     => $p['nim'] ?? '-',
+                'dokumen' => $docs,
+            ];
+        }
+
+        return $result;
     }
 
     public function store()

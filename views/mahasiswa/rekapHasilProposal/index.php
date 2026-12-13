@@ -125,33 +125,39 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
             </p>
         </div>
-        <?php
-            $baLengkap = isset($beritaAcaraStatus)
-                ? !empty($beritaAcaraStatus['lengkap'])
-                : ($rekap !== null);
-            $baTooltip = $baLengkap
-                ? 'Download / Cetak Berita Acara Proposal'
-                : 'Data belum lengkap: ' . implode(', ', $beritaAcaraStatus['kurang'] ?? ['Hasil seminar proposal belum lengkap']);
-        ?>
-        <?php if (!empty($showBeritaAcara) && $baLengkap): ?>
-            <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=berita-acara') ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               title="<?= $e($baTooltip) ?>"
-               class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
-               style="background-color: #004684; font-size: 0.85rem;">
-                <i class="bi bi-file-earmark-text"></i>
-                <span>Berita Acara</span>
-            </a>
+        <?php if (!empty($dokumenDownloadHtml)): ?>
+            <div class="d-flex flex-wrap gap-2">
+                <?= $dokumenDownloadHtml ?>
+            </div>
         <?php elseif (!empty($showBeritaAcara)): ?>
-            <button type="button"
-                    title="<?= $e($baTooltip) ?>"
-                    class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
-                    style="background-color: #004684; font-size: 0.85rem; cursor: not-allowed;"
-                    disabled>
-                <i class="bi bi-file-earmark-text"></i>
-                <span>Berita Acara</span>
-            </button>
+            <?php
+                $baLengkap = isset($beritaAcaraStatus)
+                    ? !empty($beritaAcaraStatus['lengkap'])
+                    : ($rekap !== null);
+                $baTooltip = $baLengkap
+                    ? 'Download / Cetak Berita Acara Proposal'
+                    : 'Data belum lengkap: ' . implode(', ', $beritaAcaraStatus['kurang'] ?? ['Hasil seminar proposal belum lengkap']);
+            ?>
+            <?php if ($baLengkap): ?>
+                <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=berita-acara') ?>"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   title="<?= $e($baTooltip) ?>"
+                   class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
+                   style="background-color: #004684; font-size: 0.85rem;">
+                    <i class="bi bi-download"></i>
+                    <span>Download Berita Acara</span>
+                </a>
+            <?php else: ?>
+                <button type="button"
+                        title="<?= $e($baTooltip) ?>"
+                        class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
+                        style="background-color: #004684; font-size: 0.85rem; cursor: not-allowed;"
+                        disabled>
+                    <i class="bi bi-download"></i>
+                    <span>Download Berita Acara</span>
+                </button>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 

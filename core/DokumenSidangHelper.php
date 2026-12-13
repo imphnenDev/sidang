@@ -445,4 +445,120 @@ class DokumenSidangHelper
 
         return ['lengkap' => empty($kurang), 'kurang' => $kurang];
     }
+
+    public static function getProposalDokumenList(): array
+    {
+        return [
+            [
+                'key'   => 'penilaian_proposal',
+                'label' => 'Penilaian Proposal Skripsi',
+                'param' => 'penilaian-proposal',
+                'view'  => 'views/mahasiswa/dokumen/penilaian_proposal.php',
+            ],
+            [
+                'key'   => 'berita_acara',
+                'label' => 'Berita Acara Proposal',
+                'param' => 'berita-acara',
+                'view'  => 'views/mahasiswa/dokumen/berita_acara_proposal.php',
+            ],
+        ];
+    }
+
+    public static function getSkripsiDokumenList(): array
+    {
+        return [
+            [
+                'key'   => 'berita_acara',
+                'label' => 'Berita Acara Sidang',
+                'param' => 'berita-acara',
+                'view'  => 'views/mahasiswa/dokumen/berita_acara_skripsi.php',
+            ],
+            [
+                'key'   => 'rekapitulasi_nilai',
+                'label' => 'Rekapitulasi Nilai',
+                'param' => 'rekapitulasi-nilai',
+                'view'  => 'views/mahasiswa/dokumen/rekapitulasi_nilai_skripsi.php',
+            ],
+            [
+                'key'   => 'surat_keputusan',
+                'label' => 'Surat Keputusan',
+                'param' => 'surat-keputusan',
+                'view'  => 'views/mahasiswa/dokumen/surat_keputusan_skripsi.php',
+            ],
+            [
+                'key'   => 'tanda_bukti_revisi',
+                'label' => 'Tanda Bukti Revisi',
+                'param' => 'tanda-bukti-revisi',
+                'view'  => 'views/mahasiswa/dokumen/tanda_bukti_revisi_skripsi.php',
+            ],
+        ];
+    }
+
+    public static function evaluateProposalDokumen(?array $rekap, array $mahasiswa = []): array
+    {
+        $mhs = !empty($mahasiswa) ? $mahasiswa : ($rekap['header'] ?? []);
+        return [
+            'penilaian_proposal' => self::cekKelengkapanPenilaianProposal($rekap, $mhs),
+            'berita_acara'       => self::cekKelengkapanBeritaAcaraProposal($rekap, $mhs),
+        ];
+    }
+
+    public static function evaluateSkripsiDokumen(?array $rekap, array $mahasiswa = []): array
+    {
+        $mhs = !empty($mahasiswa) ? $mahasiswa : ($rekap['header'] ?? []);
+        return [
+            'berita_acara'       => self::cekKelengkapanBeritaAcaraSkripsi($rekap, $mhs),
+            'rekapitulasi_nilai' => self::cekKelengkapanRekapNilaiSkripsi($rekap, $mhs),
+            'surat_keputusan'    => self::cekKelengkapanSuratKeputusanSkripsi($rekap, $mhs),
+            'tanda_bukti_revisi' => self::cekKelengkapanTandaBuktiRevisiSkripsi($rekap, $mhs),
+        ];
+    }
+
+    /**
+     * Render tombol download dokumen yang seragam untuk semua role.
+     * Tombol terlihat jelas dapat di-download (ikon download + label Download ...),
+     * dan otomatis disabled dengan tooltip kekurangan jika data belum lengkap.
+     */
+    public static function renderDownloadButtons(array $dokumenList, array $dokumenStatus, string $baseUrl, bool $small = false): string
+    {
+        $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $sizeClass = $small ? 'btn-sm px-2 py-1' : 'px-3 py-2';
+        $fontSize  = $small ? '0.8rem' : '0.85rem';
+        $sep       = str_contains($baseUrl, '?') ? '&' : '?';
+
+        $html = '';
+        foreach ($dokumenList as $doc) {
+            $key     = $doc['key'];
+            $label   = $doc['label'];
+            $param   = $doc['param'];
+            $st      = $dokumenStatus[$key] ?? ['lengkap' => false, 'kurang' => ['Data belum lengkap']];
+            $lengkap = !empty($st['lengkap']);
+            $tooltip = $lengkap
+                ? 'Download / Cetak ' . $label
+                : 'Data belum lengkap: ' . implode(', ', $st['kurang'] ?? []);
+
+            if ($lengkap) {
+                $href = $baseUrl . $sep . 'cetak=' . rawurlencode($param);
+                $html .= '<a href="' . $e($href) . '"'
+                    . ' target="_blank" rel="noopener noreferrer"'
+                    . ' title="' . $e($tooltip) . '"'
+                    . ' class="btn text-white fw-semibold ' . $sizeClass . ' rounded-3 d-inline-flex align-items-center gap-2"'
+                    . ' style="background-color: #004684; font-size: ' . $fontSize . ';">'
+                    . '<i class="bi bi-download"></i>'
+                    . '<span>Download ' . $e($label) . '</span>'
+                    . '</a>';
+            } else {
+                $html .= '<button type="button"'
+                    . ' title="' . $e($tooltip) . '"'
+                    . ' class="btn text-white fw-semibold ' . $sizeClass . ' rounded-3 d-inline-flex align-items-center gap-2 opacity-50"'
+                    . ' style="background-color: #004684; font-size: ' . $fontSize . '; cursor: not-allowed;"'
+                    . ' disabled>'
+                    . '<i class="bi bi-download"></i>'
+                    . '<span>Download ' . $e($label) . '</span>'
+                    . '</button>';
+            }
+        }
+
+        return $html;
+    }
 }

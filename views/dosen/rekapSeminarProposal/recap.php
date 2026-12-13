@@ -14,9 +14,19 @@ $tanggalTimestamp = !empty($header['tanggal']) ? strtotime($header['tanggal']) :
 $tanggalFormatted = $tanggalTimestamp
     ? date('j', $tanggalTimestamp) . ' ' . $bulan[(int) date('n', $tanggalTimestamp)] . ' ' . date('Y', $tanggalTimestamp)
     : '-';
+require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 $mahasiswa = $header;
 $showBeritaAcara = false;
 $showMahasiswaData = true;
 $pageTitle = 'Rekap Hasil Seminar Proposal';
+$pesertaId = (int) ($pesertaId ?? ($header['peserta_sidang_id'] ?? 0));
+$dokumenStatus = $dokumenStatus ?? DokumenSidangHelper::evaluateProposalDokumen($rekap);
+$dokumenDownloadHtml = $pesertaId > 0
+    ? DokumenSidangHelper::renderDownloadButtons(
+        DokumenSidangHelper::getProposalDokumenList(),
+        $dokumenStatus,
+        BASE_URL . '/' . $slug . '/' . $pesertaId
+    )
+    : '';
 
 require __DIR__ . '/../../mahasiswa/rekapHasilProposal/index.php';

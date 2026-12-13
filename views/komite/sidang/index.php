@@ -249,6 +249,7 @@ if (is_file($formFile)) {
                                         'penguji1' => $row['penguji1_id'] ?? '',
                                         'penguji2' => $row['penguji2_id'] ?? '',
                                         'penguji3' => $row['penguji3_id'] ?? '',
+                                        'dokumen_peserta' => $row['dokumen_peserta'] ?? [],
                                     ];
                                     ?>
                                     <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">

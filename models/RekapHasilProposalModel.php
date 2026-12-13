@@ -44,7 +44,7 @@ class RekapHasilProposalModel
         return $this->buildRekapProposal((int) $mahasiswaId, null, null, null, true);
     }
 
-    public function getRekapProposalByPesertaSidangIdForDosen($pesertaSidangId, $dosenId, $dosenRole)
+    public function getRekapProposalByPesertaSidangIdForDosen($pesertaSidangId, $dosenId, $dosenRole, $requireFinalized = true)
     {
         if (!in_array($dosenRole, ['penguji', 'pembimbing'], true)) {
             throw new InvalidArgumentException('Peran dosen untuk rekap proposal tidak valid.');
@@ -53,10 +53,34 @@ class RekapHasilProposalModel
         return $this->buildRekapProposal(
             null,
             (int) $pesertaSidangId,
-            (int) $dosenId,
+            $dosenId === null ? null : (int) $dosenId,
             $dosenRole,
-            true
+            (bool) $requireFinalized
         );
+    }
+
+    public function getRekapProposalByPesertaSidangId($pesertaSidangId, $requireFinalized = false)
+    {
+        return $this->buildRekapProposal(
+            null,
+            (int) $pesertaSidangId,
+            null,
+            null,
+            (bool) $requireFinalized
+        );
+    }
+
+    public function getPesertaBySidangId($sidangId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT ps.id AS peserta_sidang_id, ps.mahasiswa_id, m.nama, m.nim
+               FROM peserta_sidang ps
+               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+              WHERE ps.sidang_id = :sidang_id
+              ORDER BY ps.id ASC"
+        );
+        $stmt->execute([':sidang_id' => (int) $sidangId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function buildRekapProposal(

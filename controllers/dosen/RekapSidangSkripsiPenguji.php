@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class RekapSidangSkripsiPenguji
 {
     private $load;
@@ -94,11 +96,34 @@ class RekapSidangSkripsiPenguji
             return;
         }
 
+        $dokumenStatus = DokumenSidangHelper::evaluateSkripsiDokumen($detail);
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        if ($cetak !== '') {
+            foreach (DokumenSidangHelper::getSkripsiDokumenList() as $doc) {
+                if ($doc['param'] === $cetak) {
+                    if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
+                        $this->load->view($doc['view'], [
+                            'slug'      => $this->slug,
+                            'menuKey'   => 'dosen',
+                            'mahasiswa' => $detail['header'] ?? [],
+                            'rekap'     => $detail,
+                            'backUrl'   => BASE_URL . '/' . $this->slug . '/' . $pesertaId,
+                        ]);
+                        return;
+                    }
+                    header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
+                    exit();
+                }
+            }
+        }
+
         $this->load->view('views/dosen/rekapSidangSkripsiPenguji/recap.php', [
-            'slug'       => $this->slug,
-            'menuKey'    => 'dosen',
-            'pageTitle'  => 'Rekap Hasil Sidang Skripsi',
-            'rekap'      => $detail,
+            'slug'          => $this->slug,
+            'menuKey'       => 'dosen',
+            'pageTitle'     => 'Rekap Hasil Sidang Skripsi',
+            'rekap'         => $detail,
+            'pesertaId'     => $pesertaId,
+            'dokumenStatus' => $dokumenStatus,
         ]);
     }
 

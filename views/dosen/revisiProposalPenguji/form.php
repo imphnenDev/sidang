@@ -2,6 +2,7 @@
 // views/dosen/revisiProposalPenguji/form.php
 // Modal Detail Revisi Proposal (Penguji) + Modal Konfirmasi Terima Revisi.
 
+require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 $modalId = $modalFormId ?? 'modalFormRevisiProposalPenguji';
 $slug    = $slug ?? 'dosen/revisi-proposal-penguji';
 $rows    = $rows ?? [];
@@ -162,6 +163,19 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- ---------- Dokumen Seminar Proposal ---------- -->
+                    <div class="card border bg-white shadow-sm rounded-3 p-4 mt-3">
+                        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Dokumen Seminar Proposal</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <?= DokumenSidangHelper::renderDownloadButtons(
+                                DokumenSidangHelper::getProposalDokumenList(),
+                                $item['dokumen_status'] ?? [],
+                                BASE_URL . '/' . $slug . '/' . (int) $item['id'],
+                                true
+                            ) ?>
                         </div>
                     </div>
 
