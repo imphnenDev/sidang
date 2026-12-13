@@ -67,6 +67,39 @@ class RevisiSkripsiPenguji
         ]);
     }
 
+    public function accept($id)
+    {
+        $dosenId = $this->resolveDosenId();
+        if ($dosenId === false) {
+            return;
+        }
+
+        $pesertaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($pesertaId === false || $pesertaId === null || $pesertaId < 1 || $dosenId === null) {
+            $this->redirect('danger', 'Data atau akses revisi skripsi tidak valid.');
+        }
+
+        try {
+            $result = $this->model->terimaRevisiPenguji($pesertaId, $dosenId);
+            $this->redirect(
+                $result ? 'success' : 'warning',
+                $result
+                    ? 'Persetujuan revisi skripsi berhasil disimpan.'
+                    : 'Revisi tidak tersedia, sudah diterima, atau Anda bukan penguji yang berwenang.'
+            );
+        } catch (Throwable $e) {
+            error_log($e);
+            $this->redirect('danger', 'Gagal menerima revisi skripsi. Silakan coba kembali.');
+        }
+    }
+
+    private function redirect($type, $message)
+    {
+        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+        header('Location: ' . BASE_URL . '/' . $this->slug);
+        exit;
+    }
+
     /**
      * Kembalikan int dosen_id jika login sebagai dosen,
      * null jika sedang mode pengembangan tanpa sesi login,

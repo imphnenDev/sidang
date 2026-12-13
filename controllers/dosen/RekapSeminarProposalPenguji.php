@@ -4,6 +4,7 @@ class RekapSeminarProposalPenguji
 {
     private $load;
     private $model;
+    private $rekapModel;
 
     private $listViewPath = 'views/dosen/rekapSeminarProposalPenguji/index.php';
     private $slug         = 'dosen/rekap-seminar-proposal-penguji';
@@ -26,6 +27,7 @@ class RekapSeminarProposalPenguji
 
         $this->load  = new Loader();
         $this->model = $this->load->model('RekapSeminarDosen');
+        $this->rekapModel = $this->load->model('RekapHasilProposal');
     }
 
     public function index()
@@ -81,18 +83,22 @@ class RekapSeminarProposalPenguji
             return;
         }
 
-        $detail = $this->model->getByIdPenguji($pesertaId, $dosenId);
+        $detail = $this->rekapModel->getRekapProposalByPesertaSidangIdForDosen(
+            $pesertaId,
+            $dosenId,
+            'penguji'
+        );
         if ($detail === null) {
             http_response_code(404);
             echo '404 - Rekap nilai seminar proposal tidak ditemukan';
             return;
         }
 
-        // Placeholder sementara untuk halaman detail Rekap Nilai
-        $this->load->view('views/errors/under-construction.php', [
+        $this->load->view('views/dosen/rekapSeminarProposalPenguji/recap.php', [
             'slug'       => $this->slug,
             'menuKey'    => 'dosen',
-            'breadcrumb' => 'Rekap Nilai',
+            'pageTitle'  => 'Rekap Hasil Seminar Proposal',
+            'rekap'      => $detail,
         ]);
     }
 
@@ -104,7 +110,9 @@ class RekapSeminarProposalPenguji
     private function resolveDosenId()
     {
         if (empty($_SESSION['user_id'])) {
-            return null;
+            http_response_code(403);
+            echo '403 - Halaman ini hanya untuk dosen';
+            return false;
         }
 
         if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'dosen') {

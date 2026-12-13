@@ -80,11 +80,43 @@ class PenilaianSkripsiPenguji
 
         if ($assessment === null) {
             http_response_code(404);
-        } elseif ($assessment['peserta']) {
+        } elseif (empty($assessment['sidang']['waktu_finalisasi'])) {
+            if (!$assessment['peserta']) {
+                header('Location: ' . BASE_URL . '/' . $this->slug);
+                exit();
+            }
+
+            $peran = $assessment['sidang']['peran_penguji'];
             $requestedPesertaId = filter_var($_GET['peserta_sidang_id'] ?? null, FILTER_VALIDATE_INT);
-            if ($requestedPesertaId !== false && $requestedPesertaId > 0) {
+            $hasRequestedPeserta = $requestedPesertaId !== false && $requestedPesertaId > 0;
+            $stage = $_SESSION['penilaian_skripsi_tahap'][(int) $sidangId] ?? null;
+            if (
+                !$hasRequestedPeserta
+                && $peran === 'ketua_penguji'
+                && is_array($stage)
+                && ($stage['tahap'] ?? null) === 'recap'
+                && !empty($stage['peserta_sidang_id'])
+            ) {
+                $this->redirectToRecap((int) $sidangId, (int) $stage['peserta_sidang_id']);
+            }
+
+            $pesertaDitemukan = !$hasRequestedPeserta;
+            if ($hasRequestedPeserta) {
                 foreach ($assessment['peserta'] as $peserta) {
                     if ((int) $peserta['peserta_sidang_id'] === (int) $requestedPesertaId) {
+                        $assessment['peserta_terpilih'] = $peserta;
+                        $pesertaDitemukan = true;
+                        break;
+                    }
+                }
+            } elseif (
+                $peran === 'ketua_penguji'
+                && is_array($stage)
+                && ($stage['tahap'] ?? null) === 'assessment'
+                && !empty($stage['peserta_sidang_id'])
+            ) {
+                foreach ($assessment['peserta'] as $peserta) {
+                    if ((int) $peserta['peserta_sidang_id'] === (int) $stage['peserta_sidang_id']) {
                         $assessment['peserta_terpilih'] = $peserta;
                         break;
                     }
@@ -92,11 +124,10 @@ class PenilaianSkripsiPenguji
             }
 
             $pesertaTerpilih = $assessment['peserta_terpilih'];
-            if (
-                $pesertaTerpilih
-                && $pesertaTerpilih['nilai_akhir'] !== null
-                && empty($assessment['sidang']['waktu_finalisasi'])
-            ) {
+            if (!$pesertaDitemukan || !$pesertaTerpilih) {
+                http_response_code(404);
+                $assessment = null;
+            } elseif ($pesertaTerpilih['nilai_akhir'] !== null) {
                 $nextPesertaId = $this->model->getNextParticipantId(
                     (int) $assessment['sidang']['id'],
                     (int) $pesertaTerpilih['peserta_sidang_id']
@@ -108,7 +139,14 @@ class PenilaianSkripsiPenguji
                         $assessment['sidang']['peran_penguji'] === 'ketua_penguji'
                     );
                 }
+                header('Location: ' . BASE_URL . '/' . $this->slug);
+                exit();
+            } elseif ($peran === 'ketua_penguji') {
+                $this->rememberStage((int) $sidangId, (int) $pesertaTerpilih['peserta_sidang_id'], 'assessment');
             }
+        } else {
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit();
         }
 
         $flash = $_SESSION['flash'] ?? null;
@@ -148,6 +186,11 @@ class PenilaianSkripsiPenguji
             http_response_code(404);
         } elseif ($assessment['peserta_terpilih']) {
             $pesertaTerpilih = $assessment['peserta_terpilih'];
+            $this->rememberStage(
+                (int) $assessment['sidang']['id'],
+                (int) $pesertaTerpilih['peserta_sidang_id'],
+                'recap'
+            );
             if (
                 $pesertaTerpilih['sudah_final']
                 && empty($assessment['sidang']['waktu_finalisasi'])
@@ -386,6 +429,16 @@ class PenilaianSkripsiPenguji
 
         $saved = false;
         $penilaianTerkunci = false;
+        foreach ($_POST['nilai'] as $value) {
+            if (!is_scalar($value) || trim((string) $value) === '') {
+                $_SESSION['flash'] = [
+                    'type' => 'warning',
+                    'message' => 'Lengkapi seluruh nilai sebelum menyimpan penilaian.',
+                ];
+                $this->redirectToAssessment($sidangId, $pesertaId);
+            }
+        }
+
         try {
             $saved = $this->model->saveAssessment(
                 $sidangId,
@@ -397,17 +450,18 @@ class PenilaianSkripsiPenguji
             );
             if ($saved) {
                 $penilaianTerkunci = $peran === 'ketua_penguji'
-                    ? $this->model->isAssessmentLocked($sidangId, $pesertaId, $dosenId)
-                    : $this->model->confirmRoleCompletion($sidangId, $pesertaId, $dosenId);
+                    || $this->model->confirmRoleCompletion($sidangId, $pesertaId, $dosenId);
             }
             $_SESSION['flash'] = [
-                'type' => !$saved || !$penilaianTerkunci
+                'type' => !$saved || (!$penilaianTerkunci && $peran !== 'ketua_penguji')
                     ? 'warning'
                     : 'success',
                 'message' => $saved
-                    ? ($penilaianTerkunci
+                    ? ($peran === 'ketua_penguji'
+                        ? 'Penilaian berhasil disimpan.'
+                        : ($penilaianTerkunci
                         ? 'Penilaian dan catatan revisi berhasil dikirim dan terkunci.'
-                        : 'Penilaian tersimpan, tetapi belum terkunci. Lengkapi seluruh nilai terlebih dahulu.')
+                        : 'Penilaian tersimpan, tetapi belum terkunci. Lengkapi seluruh nilai terlebih dahulu.'))
                     : 'Penilaian tidak dapat disimpan. Periksa kembali data yang diisi.',
             ];
         } catch (\Throwable $exception) {
@@ -434,6 +488,7 @@ class PenilaianSkripsiPenguji
 
     private function redirectToRecap($sidangId, $pesertaId)
     {
+        $this->rememberStage((int) $sidangId, (int) $pesertaId, 'recap');
         header(
             'Location: ' . BASE_URL . '/' . $this->slug . '/' . (int) $sidangId
             . '/recap?peserta_sidang_id=' . (int) $pesertaId
@@ -452,11 +507,20 @@ class PenilaianSkripsiPenguji
 
     private function redirectToAssessment($sidangId, $pesertaId)
     {
+        $this->rememberStage((int) $sidangId, (int) $pesertaId, 'assessment');
         header(
             'Location: ' . BASE_URL . '/' . $this->slug . '/' . (int) $sidangId
             . '?peserta_sidang_id=' . (int) $pesertaId
         );
         exit();
+    }
+
+    private function rememberStage($sidangId, $pesertaId, $stage)
+    {
+        $_SESSION['penilaian_skripsi_tahap'][(int) $sidangId] = [
+            'tahap' => $stage,
+            'peserta_sidang_id' => (int) $pesertaId,
+        ];
     }
 
     private function requireDosenId()

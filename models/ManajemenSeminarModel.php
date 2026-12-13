@@ -350,6 +350,12 @@ class ManajemenSeminarModel
                   WHERE sidang_id = :sidang_id
                     AND id NOT IN (
                         SELECT penguji_sidang_id FROM penilaian_sidang WHERE sidang_id = :sidang_id2
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1
+                          FROM penilaian_skripsi_terkunci pst
+                         WHERE pst.penguji_sidang_id = penguji_sidang.id
+                           AND pst.sidang_id = penguji_sidang.sidang_id
                     )"
             );
             $stmtClean->execute([
@@ -358,12 +364,24 @@ class ManajemenSeminarModel
             ]);
 
             $stmtRows = $this->db->prepare(
-                "SELECT id, peran_penguji FROM penguji_sidang WHERE sidang_id = :sidang_id"
+                "SELECT pj.id, pj.peran_penguji, pj.dosen_id,
+                        EXISTS (
+                            SELECT 1
+                              FROM penilaian_skripsi_terkunci pst
+                             WHERE pst.penguji_sidang_id = pj.id
+                               AND pst.sidang_id = pj.sidang_id
+                        ) AS has_locked_scores
+                   FROM penguji_sidang pj
+                  WHERE pj.sidang_id = :sidang_id"
             );
             $stmtRows->execute([':sidang_id' => $sidangId]);
             $existingByPeran = [];
             foreach ($stmtRows->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                $existingByPeran[$r['peran_penguji']] = (int) $r['id'];
+                $existingByPeran[$r['peran_penguji']] = [
+                    'id' => (int) $r['id'],
+                    'dosen_id' => (int) $r['dosen_id'],
+                    'has_locked_scores' => (bool) $r['has_locked_scores'],
+                ];
             }
 
             $stmtUpdPenguji = $this->db->prepare("UPDATE penguji_sidang SET dosen_id = :dosen_id WHERE id = :id");
@@ -373,9 +391,19 @@ class ManajemenSeminarModel
 
             foreach ($pengujiMap as $peran => $dosenId) {
                 if (isset($existingByPeran[$peran])) {
+                    $existing = $existingByPeran[$peran];
+                    if ($existing['has_locked_scores'] && $existing['dosen_id'] !== $dosenId) {
+                        throw new RuntimeException(
+                            'Dosen penguji tidak dapat diubah karena penilaiannya sudah dikunci.'
+                        );
+                    }
+                    if ($existing['dosen_id'] === $dosenId) {
+                        continue;
+                    }
+
                     $stmtUpdPenguji->execute([
                         ':dosen_id' => $dosenId,
-                        ':id'       => $existingByPeran[$peran],
+                        ':id'       => $existing['id'],
                     ]);
                 } else {
                     $stmtInsPenguji->execute([
@@ -462,6 +490,19 @@ class ManajemenSeminarModel
             }
             if ($existing['waktu_finalisasi'] !== null) {
                 throw new RuntimeException('Seminar sudah difinalisasi dan tidak dapat dihapus.');
+            }
+
+            $stmtLocked = $this->db->prepare(
+                'SELECT 1
+                   FROM penilaian_skripsi_terkunci
+                  WHERE sidang_id = ?
+                  LIMIT 1'
+            );
+            $stmtLocked->execute([$sidangId]);
+            if ($stmtLocked->fetchColumn() !== false) {
+                throw new RuntimeException(
+                    'Seminar tidak dapat dihapus karena masih memiliki penilaian yang terkunci.'
+                );
             }
 
             $this->db->prepare("DELETE FROM penguji_sidang WHERE sidang_id = ?")->execute([$sidangId]);
@@ -580,6 +621,7 @@ class ManajemenSeminarModel
                     s.jenis_sidang AS jenis
                FROM sidang s
               WHERE s.jenis_sidang = 'proposal'
+                 AND s.waktu_finalisasi IS NULL
                 AND s.tanggal BETWEEN ? AND ?
            ORDER BY s.tanggal, s.jam_mulai"
         );
@@ -650,8 +692,13 @@ class ManajemenSeminarModel
                LEFT JOIN penguji_sidang pj3 ON pj3.sidang_id = s.id AND pj3.peran_penguji = 'anggota_2'
                LEFT JOIN dosen d3 ON d3.id = pj3.dosen_id
               WHERE s.jenis_sidang = 'proposal'
+                AND s.waktu_finalisasi IS NULL
                 AND s.tanggal = (
-                    SELECT MIN(tanggal) FROM sidang WHERE jenis_sidang = 'proposal' AND tanggal >= CURDATE()
+                    SELECT MIN(tanggal)
+                      FROM sidang
+                     WHERE jenis_sidang = 'proposal'
+                       AND waktu_finalisasi IS NULL
+                       AND tanggal >= CURDATE()
                 )
            ORDER BY s.jam_mulai"
         );
@@ -720,6 +767,7 @@ class ManajemenSeminarModel
                   LEFT JOIN dosen d3 ON d3.id = pj3.dosen_id";
         $where = " WHERE s.jenis_sidang = 'proposal'
                      AND pds.jenis_sidang = 'proposal'
+                     AND s.waktu_finalisasi IS NULL
                      AND p.status = 'diterima'";
 
         return [$from, $this->appendSearch($where, $search), $this->searchParams($search)];

@@ -85,6 +85,9 @@ class RevisiProposalDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                   AND s.status <> 'dibatalkan'
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL
                   AND (
                       ps.hasil IN ('lulus_revisi', 'lulus')
                       OR s.status IN ('berlangsung', 'selesai')
@@ -258,6 +261,9 @@ class RevisiProposalDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                   AND s.status <> 'dibatalkan'
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL
                   AND (
                       ps.hasil IN ('lulus_revisi', 'lulus')
                       OR s.status IN ('berlangsung', 'selesai')
@@ -309,8 +315,9 @@ class RevisiProposalDosenModel
         return [$sql, $params];
     }
 
-    private function selectColumnsPenguji()
+    private function selectColumnsPenguji($dosenId)
     {
+        $dosenId = (int) $dosenId;
         return "SELECT ps.id,
                        ps.sidang_id,
                        ps.kelompok_id,
@@ -339,6 +346,12 @@ class RevisiProposalDosenModel
                        COALESCE(NULLIF(pb.sub_judul, ''), '') AS sub_judul,
                        COALESCE(NULLIF(pb.abstrak, ''), '') AS abstrak,
                        COALESCE(NULLIF(pb.studi_kasus, ''), '') AS studi_kasus,
+                       EXISTS (
+                           SELECT 1 FROM penguji_sidang pj_accept
+                            WHERE pj_accept.sidang_id = ps.sidang_id
+                              AND pj_accept.dosen_id = {$dosenId}
+                              AND pj_accept.peran_penguji = 'ketua_penguji'
+                       ) AS can_accept,
                        " . $this->statusRevisiCase('menunggu');
     }
 
@@ -360,7 +373,7 @@ class RevisiProposalDosenModel
         [$fromWhere, $params] = $this->fromWherePenguji($dosenId, $search);
         $orderBy = $this->pengujiSorts[$sort] ?? $this->pengujiSorts['status_menunggu'];
 
-        $sql = $this->selectColumnsPenguji()
+        $sql = $this->selectColumnsPenguji($dosenId)
              . $fromWhere
              . " ORDER BY {$orderBy}"
              . " LIMIT :limit OFFSET :offset";
@@ -390,7 +403,7 @@ class RevisiProposalDosenModel
     {
         [$fromWhere, $params] = $this->fromWherePenguji($dosenId, '');
 
-        $stmt = $this->db->prepare($this->selectColumnsPenguji() . $fromWhere . ' AND ps.id = :id LIMIT 1');
+        $stmt = $this->db->prepare($this->selectColumnsPenguji($dosenId) . $fromWhere . ' AND ps.id = :id LIMIT 1');
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
         }
@@ -414,8 +427,11 @@ class RevisiProposalDosenModel
 
     public function terimaRevisiPenguji($pesertaSidangId, $dosenId = null)
     {
+        if ($dosenId === null || (int) $dosenId < 1) {
+            return false;
+        }
         $row = $this->getByIdPenguji($pesertaSidangId, $dosenId);
-        if ($row === null || ($row['status_revisi'] ?? '') === 'selesai') {
+        if ($row === null || empty($row['can_accept']) || ($row['status_revisi'] ?? '') === 'selesai') {
             return false;
         }
 
@@ -504,7 +520,12 @@ class RevisiProposalDosenModel
                FROM revisi r
                JOIN penguji_sidang pj ON pj.id = r.penguji_sidang_id
                JOIN dosen d ON d.id = pj.dosen_id
+               JOIN peserta_sidang ps ON ps.id = r.peserta_sidang_id AND ps.sidang_id = r.sidang_id
+               JOIN sidang s ON s.id = r.sidang_id
               WHERE r.peserta_sidang_id = :peserta_id
+                AND s.waktu_finalisasi IS NOT NULL
+                AND ps.nilai_akhir IS NOT NULL
+                AND ps.hasil IS NOT NULL
                 AND TRIM(COALESCE(r.catatan, '')) <> ''
               ORDER BY r.id ASC"
         );

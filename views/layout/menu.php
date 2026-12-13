@@ -67,8 +67,7 @@ return [
 
     // --------------------------------------------------------- MAHASISWA
     'mahasiswa' => [
-        ['label' => 'Dasbor',           'icon' => 'bi-grid',              'url' => 'mahasiswa', 'exact' => true],
-        ['label' => 'Profil',           'icon' => 'bi-person',            'url' => 'mahasiswa/profile'],
+        ['label' => 'Dasbor',           'icon' => 'bi-grid',              'url' => 'mahasiswa', 'exact' => true],        
         ['label' => 'Jadwal',           'icon' => 'bi-calendar3',         'url' => 'mahasiswa/jadwal'],
         ['label' => 'Pengajuan Materi', 'icon' => 'bi-file-earmark-text', 'url' => 'mahasiswa/pengajuan-materi'],
 

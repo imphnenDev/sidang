@@ -96,11 +96,11 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                             </div>
                             <div class="student-info-item student-info-project">
                                 <span class="student-info-label">Topik</span>
-                                <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: ($pesertaTerpilih['topik'] ?: '-')) ?></span>
+                                <span class="student-info-value"><?= $e($pesertaTerpilih['topik'] ?: '-') ?></span>
                             </div>
                             <div class="student-info-item student-info-project">
-                                <span class="student-info-label">Sub Judul</span>
-                                <span class="student-info-value"><?= $e($pesertaTerpilih['sub_judul'] ?: '-') ?></span>
+                                <span class="student-info-label">Judul</span>
+                                <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: '-') ?></span>
                             </div>
                         </div>
                     </div>

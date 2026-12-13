@@ -214,9 +214,10 @@ if (is_file($formFile)) {
 
                                             <td class="py-2 text-center">
                                                 <?php if (!empty($row['has_rekap_proposal'])): ?>
-                                                    <button type="button" class="btn btn-sidang btn-sm px-2">
+                                                    <a href="<?= htmlspecialchars(BASE_URL . '/' . $slug . '/' . (int) $row['mahasiswa_id'] . '/recap-proposal') ?>"
+                                                       class="btn btn-sidang btn-sm px-2">
                                                         <i class="bi bi-file-earmark-text"></i> Rekap
-                                                    </button>
+                                                    </a>
                                                 <?php else: ?>
                                                     <span class="text-muted">-</span>
                                                 <?php endif; ?>
@@ -224,9 +225,10 @@ if (is_file($formFile)) {
 
                                             <td class="py-2 text-center">
                                                 <?php if (!empty($row['has_rekap_skripsi'])): ?>
-                                                    <button type="button" class="btn btn-sidang btn-sm px-2">
+                                                    <a href="<?= htmlspecialchars(BASE_URL . '/' . $slug . '/' . (int) $row['mahasiswa_id'] . '/recap-skripsi') ?>"
+                                                       class="btn btn-sidang btn-sm px-2">
                                                         <i class="bi bi-file-earmark-text"></i> Rekap
-                                                    </button>
+                                                    </a>
                                                 <?php else: ?>
                                                     <span class="text-muted">-</span>
                                                 <?php endif; ?>
