@@ -60,6 +60,11 @@ $renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
         <small class="d-block text-secondary">
             <?= $e(trim(($pilihan['program_studi'] ?? '') . ' • ' . ($pilihan['kelas'] ?? ''), ' •')) ?>
         </small>
+        <?php if (!empty($pilihan['dosen_nama'])): ?>
+            <small class="d-block text-warning">
+                Pembimbing saat ini: <?= $e($pilihan['dosen_nama']) ?>
+            </small>
+        <?php endif; ?>
     </button>
     <?php
 };
@@ -209,9 +214,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                                  role="listbox"
                                  style="z-index:1060;max-height:16rem;overflow-y:auto;">
                                 <?php foreach ($pilihanMahasiswa as $pilihan): ?>
-                                    <?php if ($pilihan['dosen_id'] === null): ?>
-                                        <?php $renderPilihan($pilihan); ?>
-                                    <?php endif; ?>
+                                    <?php $renderPilihan($pilihan); ?>
                                 <?php endforeach; ?>
                                 <div class="list-group-item small text-secondary d-none js-student-empty">
                                     Tidak ada pilihan yang cocok.
@@ -220,7 +223,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                         </div>
                         <small class="form-text text-secondary mt-1">
                             <i class="bi bi-info-circle me-1"></i>
-                            Hanya mahasiswa dari pendaftaran yang telah diterima dan belum memiliki pembimbing yang tersedia.
+                            Pilih mahasiswa dari pendaftaran yang telah diterima. Jika sudah memiliki pembimbing, menyimpan akan memindahkannya ke dosen ini.
                         </small>
                     </section>
 
@@ -445,9 +448,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                                      role="listbox"
                                      style="z-index:1060;max-height:16rem;overflow-y:auto;">
                                     <?php foreach ($pilihanMahasiswa as $pilihan): ?>
-                                        <?php if ($pilihan['dosen_id'] === null || $pilihan['dosen_id'] === $dosenId): ?>
-                                            <?php $renderPilihan($pilihan); ?>
-                                        <?php endif; ?>
+                                        <?php $renderPilihan($pilihan); ?>
                                     <?php endforeach; ?>
                                     <div class="list-group-item small text-secondary d-none js-student-empty">
                                         Tidak ada pilihan yang cocok.
@@ -456,7 +457,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                             </div>
                             <small class="form-text text-secondary mt-1">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Mahasiswa yang sudah memiliki pembimbing lain tidak dapat dipilih.
+                                Pilih mahasiswa yang diterima; jika sudah memiliki pembimbing, menyimpan perubahan akan memindahkannya ke dosen ini.
                             </small>
                         </section>
 

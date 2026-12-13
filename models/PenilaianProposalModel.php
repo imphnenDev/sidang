@@ -891,13 +891,13 @@ class PenilaianProposalModel
 
         $sekarang = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
         if ($sekarang < $mulai) {
-            return ['Terjadwal', 'badge-terjadwal', false];
+            return ['Terjadwal', 'badge-terjadwal', true];
         }
         if ($sekarang < $selesai) {
             return ['Berlangsung', 'badge-berlangsung', true];
         }
 
-        return ['Selesai', 'badge-selesai', false];
+        return ['Selesai', 'badge-selesai', true];
     }
 
     public function confirmAttendance($sidangId, $pesertaSidangId, $dosenId, $statusKehadiran)

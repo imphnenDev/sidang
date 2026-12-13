@@ -83,6 +83,7 @@ class ManajemenBimbinganModel
             SELECT
                 eligible.mahasiswa_id,
                 bm.dosen_id,
+                d.nama AS dosen_nama,
                 m.nama AS mahasiswa,
                 m.nim,
                 ps.nama AS program_studi,
@@ -101,7 +102,14 @@ class ManajemenBimbinganModel
             LEFT JOIN kelas kls ON kls.id = m.kelas_id
             LEFT JOIN kelompok kel ON kel.id = eligible.kelompok_id
             LEFT JOIN bimbingan_mahasiswa bm
-              ON bm.mahasiswa_id = m.id AND bm.status <> 'selesai'
+              ON bm.id = (
+                  SELECT bm2.id
+                  FROM bimbingan_mahasiswa bm2
+                  WHERE bm2.mahasiswa_id = m.id AND bm2.status <> 'selesai'
+                  ORDER BY bm2.id DESC
+                  LIMIT 1
+              )
+            LEFT JOIN dosen d ON d.id = bm.dosen_id
             ORDER BY m.nama ASC, m.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
@@ -131,16 +139,24 @@ class ManajemenBimbinganModel
                 return false;
             }
 
-            if (count($this->getMahasiswaTersedia($mahasiswaIds)) !== count($mahasiswaIds)) {
+            $this->lockMahasiswa($mahasiswaIds);
+            if (count($this->getMahasiswaDisetujui($mahasiswaIds)) !== count($mahasiswaIds)) {
                 $this->conn->rollBack();
                 return false;
             }
-
+            $stmtAssignments = $this->getActiveAssignments($mahasiswaIds);
             $stmt = $this->conn->prepare(
                 "INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status)
                  VALUES (?, ?, 'diajukan')"
             );
             foreach ($mahasiswaIds as $mahasiswaId) {
+                foreach ($stmtAssignments[$mahasiswaId] ?? [] as $assignment) {
+                    if ((int) $assignment['dosen_id'] === (int) $dosenId) {
+                        $this->conn->rollBack();
+                        return false;
+                    }
+                }
+                $this->selesaikanPenugasanLain($mahasiswaId, (int) $dosenId);
                 $stmt->execute([$mahasiswaId, (int) $dosenId]);
             }
 
@@ -175,14 +191,30 @@ class ManajemenBimbinganModel
                 ORDER BY mahasiswa_id
             ");
             $stmt->execute([(int) $dosenId]);
-            $mahasiswaSaatIni = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            $mahasiswaSaatIniAwal = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            if (!$mahasiswaSaatIniAwal) {
+                $this->conn->rollBack();
+                return false;
+            }
+
+            $mahasiswaTerkait = array_values(array_unique(array_merge($mahasiswaSaatIniAwal, $mahasiswaIds)));
+            $this->lockMahasiswa($mahasiswaTerkait);
+            $stmtAssignments = $this->getActiveAssignments($mahasiswaTerkait);
+            $mahasiswaSaatIni = [];
+            foreach ($stmtAssignments as $mahasiswaId => $assignments) {
+                foreach ($assignments as $assignment) {
+                    if ((int) $assignment['dosen_id'] === (int) $dosenId) {
+                        $mahasiswaSaatIni[] = (int) $mahasiswaId;
+                        break;
+                    }
+                }
+            }
             if (!$mahasiswaSaatIni) {
                 $this->conn->rollBack();
                 return false;
             }
 
-            $mahasiswaBaru = array_values(array_diff($mahasiswaIds, $mahasiswaSaatIni));
-            if ($mahasiswaBaru && count($this->getMahasiswaTersedia($mahasiswaBaru)) !== count($mahasiswaBaru)) {
+            if (count($this->getMahasiswaDisetujui($mahasiswaIds)) !== count($mahasiswaIds)) {
                 $this->conn->rollBack();
                 return false;
             }
@@ -199,13 +231,18 @@ class ManajemenBimbinganModel
                 $stmt->execute(array_merge([(int) $dosenId], $mahasiswaDilepas));
             }
 
+            $mahasiswaBaru = array_values(array_diff($mahasiswaIds, $mahasiswaSaatIni));
+            foreach (array_intersect($mahasiswaIds, $mahasiswaSaatIni) as $mahasiswaId) {
+                $this->selesaikanPenugasanLain($mahasiswaId, (int) $dosenId);
+            }
             if ($mahasiswaBaru) {
-                $stmt = $this->conn->prepare(
+                $stmtInsert = $this->conn->prepare(
                     "INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status)
                      VALUES (?, ?, 'diajukan')"
                 );
                 foreach ($mahasiswaBaru as $mahasiswaId) {
-                    $stmt->execute([$mahasiswaId, (int) $dosenId]);
+                    $this->selesaikanPenugasanLain($mahasiswaId, (int) $dosenId);
+                    $stmtInsert->execute([$mahasiswaId, (int) $dosenId]);
                 }
             }
 
@@ -257,30 +294,73 @@ class ManajemenBimbinganModel
         return (bool) $stmt->fetchColumn();
     }
 
-    private function getMahasiswaTersedia(array $mahasiswaIds)
+    private function getMahasiswaDisetujui(array $mahasiswaIds)
     {
         if (!$mahasiswaIds) {
             return [];
         }
 
         $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
-        $sql = "
+        $stmt = $this->conn->prepare("
             SELECT DISTINCT pp.mahasiswa_id
             FROM pendaftaran_pembahasan pp
             JOIN pendaftaran p ON p.id = pp.pendaftaran_id
             WHERE p.status = 'diterima'
               AND pp.mahasiswa_id IN ({$placeholders})
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM bimbingan_mahasiswa bm
-                  WHERE bm.mahasiswa_id = pp.mahasiswa_id
-                    AND bm.status <> 'selesai'
-              )
-        ";
-        $stmt = $this->conn->prepare($sql);
+        ");
         $stmt->execute($mahasiswaIds);
 
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    private function lockMahasiswa(array $mahasiswaIds)
+    {
+        if (!$mahasiswaIds) {
+            return;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
+        $stmt = $this->conn->prepare("
+            SELECT id FROM mahasiswa
+            WHERE id IN ({$placeholders})
+            ORDER BY id
+            FOR UPDATE
+        ");
+        $stmt->execute($mahasiswaIds);
+    }
+
+    private function getActiveAssignments(array $mahasiswaIds)
+    {
+        if (!$mahasiswaIds) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
+        $stmt = $this->conn->prepare("
+            SELECT id, mahasiswa_id, dosen_id
+            FROM bimbingan_mahasiswa
+            WHERE mahasiswa_id IN ({$placeholders}) AND status <> 'selesai'
+            ORDER BY mahasiswa_id, id
+            FOR UPDATE
+        ");
+        $stmt->execute($mahasiswaIds);
+
+        $assignments = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $assignments[(int) $row['mahasiswa_id']][] = $row;
+        }
+
+        return $assignments;
+    }
+
+    private function selesaikanPenugasanLain($mahasiswaId, $dosenId)
+    {
+        $stmt = $this->conn->prepare("
+            UPDATE bimbingan_mahasiswa
+            SET status = 'selesai'
+            WHERE mahasiswa_id = ? AND dosen_id <> ? AND status <> 'selesai'
+        ");
+        $stmt->execute([(int) $mahasiswaId, (int) $dosenId]);
     }
 
     private function normalizeIds(array $ids)

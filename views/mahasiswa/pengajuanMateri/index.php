@@ -611,13 +611,18 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
 
                     <?php foreach ($viewDosen as $dNama): ?>
                         <div class="mb-3">
-                            <div class="pm-label">Pilihan Dosen Pembimbing</div>
+                            <div class="pm-label">Pilihan Dosen Pembimbing (belum ditetapkan Komite)</div>
                             <div class="pm-readonly-box d-flex justify-content-between align-items-center">
                                 <span><?= $e($dNama) ?></span>
                                 <i class="bi bi-chevron-down text-muted small"></i>
                             </div>
                         </div>
                     <?php endforeach; ?>
+                    <?php if ($step === 'status'): ?>
+                        <div class="small text-muted mb-3">
+                            Pilihan ini adalah preferensi saat pengajuan, bukan penugasan. Pembimbing ditetapkan Komite setelah materi diterima.
+                        </div>
+                    <?php endif; ?>
 
                     <div>
                         <div class="pm-label">Nama Anggota</div>

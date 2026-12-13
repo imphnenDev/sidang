@@ -339,11 +339,14 @@ class ManajemenSkripsiModel
                 $stmt->execute([$now, $kelompokId]);
 
                 $stmt = $this->conn->prepare("
-                    UPDATE anggota_kelompok
-                    SET status_konfirmasi = 'disetujui', waktu_konfirmasi = ?
-                    WHERE kelompok_id = ?
+                    SELECT COUNT(*)
+                    FROM anggota_kelompok
+                    WHERE kelompok_id = ? AND status_konfirmasi = 'menunggu'
                 ");
-                $stmt->execute([$now, $kelompokId]);
+                $stmt->execute([$kelompokId]);
+                if ((int) $stmt->fetchColumn() > 0) {
+                    throw new RuntimeException('Pendaftaran belum dapat diterima karena masih menunggu konfirmasi anggota.');
+                }
             }
 
             $stmt = $this->conn->prepare("
@@ -406,7 +409,9 @@ class ManajemenSkripsiModel
             return true;
 
         } catch (\Throwable $e) {
-            $this->conn->rollBack();
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
             throw $e;
         }
     }

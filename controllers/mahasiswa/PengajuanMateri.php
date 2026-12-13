@@ -535,7 +535,7 @@ class PengajuanMateri
         $hasPembimbingApproval = false;
         foreach ($pembimbing as $assignment) {
             $status = strtolower(trim((string) ($assignment['status'] ?? '')));
-            if ($status !== '' && !in_array($status, ['diajukan', 'selesai'], true)) {
+            if ($status === 'aktif') {
                 $hasPembimbingApproval = true;
                 break;
             }
