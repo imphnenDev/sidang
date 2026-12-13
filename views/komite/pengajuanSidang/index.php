@@ -20,10 +20,10 @@ $columns = [
 ];
 
 $widths = [
-    'mahasiswa' => 22,
+    'mahasiswa' => 20,
     'dosen'     => 20,
-    'tanggal'   => 14,
-    'judul'     => 22,
+    'tanggal'   => 10,
+    'judul'     => 20,
 ];
 
 // teks kecil di bawah isi sel:  kolom => [kunci data, awalan]

@@ -5,17 +5,13 @@ $formatAngka = static function ($val) {
     if ($val === null || $val === '') {
         return '-';
     }
-    $num = (float) $val;
-    if (abs($num - round($num)) < 0.005) {
-        return (string) (int) round($num);
-    }
-    return rtrim(rtrim(number_format($num, 2, '.', ''), '0'), '.');
+    return rtrim(rtrim(number_format((float) $val, 1, '.', ''), '0'), '.');
 };
 
 $header           = $rekap['header'] ?? [];
 $kriteria         = $rekap['kriteria'] ?? [];
-$hasAnyScore      = !empty($rekap['has_any_score']);
-$nilaiTotal       = $rekap['nilai_total'] ?? 0;
+$hasTotal         = !empty($rekap['has_total']);
+$nilaiTotal       = $rekap['nilai_total'] ?? null;
 $dewan            = $rekap['dewan'] ?? [];
 $statusInfo       = $statusInfo ?? ['label' => '-', 'tone' => 'neutral'];
 $tanggalFormatted = $tanggalFormatted ?? '-';
@@ -145,7 +141,7 @@ $tanggalFormatted = $tanggalFormatted ?? '-';
             <tfoot>
                 <tr class="table-light">
                     <th colspan="5" class="text-end">NILAI TOTAL</th>
-                    <th class="text-center"><?= $hasAnyScore ? $e($formatAngka($nilaiTotal)) : '-' ?></th>
+                    <th class="text-center"><?= $hasTotal ? $e($formatAngka($nilaiTotal)) : '-' ?></th>
                 </tr>
             </tfoot>
         </table>
@@ -160,9 +156,6 @@ $tanggalFormatted = $tanggalFormatted ?? '-';
                     <div class="border rounded p-2 h-100 d-flex flex-column justify-content-between">
                         <div class="text-muted mb-3"><?= $e($d['role']) ?></div>
                         <div>
-                            <div class="small text-success fw-semibold mb-1">
-                                <?= !empty($d['validated']) ? 'Tervalidasi Digital' : 'Menunggu Validasi' ?>
-                            </div>
                             <div class="fw-bold"><?= $e($d['nama']) ?></div>
                         </div>
                     </div>

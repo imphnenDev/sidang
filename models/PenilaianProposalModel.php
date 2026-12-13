@@ -623,7 +623,7 @@ class PenilaianProposalModel
 
         $hasilTersimpan = [
             'lulus' => ['label' => 'Diterima', 'class' => 'is-accepted', 'can_finalize' => true],
-            'lulus_revisi' => ['label' => 'Revisi', 'class' => 'is-revision', 'can_finalize' => true],
+            'lulus_revisi' => ['label' => 'Diterima dengan revisi', 'class' => 'is-revision', 'can_finalize' => true],
             'tidak_lulus' => ['label' => 'Ditolak', 'class' => 'is-rejected', 'can_finalize' => true],
         ];
         if (is_string($hasil) && isset($hasilTersimpan[$hasil])) {

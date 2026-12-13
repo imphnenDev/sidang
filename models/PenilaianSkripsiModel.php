@@ -45,9 +45,15 @@ class PenilaianSkripsiModel
             : '';
         $stmt = $this->db->prepare(
             "SELECT s.id, s.versi_kriteria_id, s.tanggal, s.jam_mulai, s.jam_selesai,
-                    s.lokasi, s.status, s.waktu_finalisasi,
+                    COALESCE(CONCAT(r.nama, ' (Gd. ', g.kode, ')'), s.lokasi) AS lokasi,
+                    s.status, s.waktu_finalisasi,
                     pj.id AS penguji_sidang_id, pj.peran_penguji, d.nama AS nama_penguji, d.nip
                FROM sidang s
+               LEFT JOIN ruangan r
+                      ON r.id = CASE WHEN s.lokasi REGEXP '^[0-9]+$'
+                                     THEN CAST(s.lokasi AS UNSIGNED)
+                                     ELSE NULL END
+               LEFT JOIN gedung g ON g.id = r.gedung_id
                JOIN penguji_sidang pj ON pj.sidang_id = s.id
                JOIN dosen d ON d.id = pj.dosen_id
               WHERE s.id = :sidang_id
@@ -242,7 +248,8 @@ class PenilaianSkripsiModel
         foreach ($peserta as &$row) {
             $pesertaId = (int) $row['peserta_sidang_id'];
             $row['nilai_kriteria'] = $nilaiByPeserta[$pesertaId] ?? [];
-            $row['penilaian_terkunci'] = isset($terkunciByPeserta[$pesertaId]);
+            $row['penilaian_terkunci'] = isset($terkunciByPeserta[$pesertaId])
+                && !($role !== 'pembimbing' && $sidang['peran_penguji'] === 'ketua_penguji');
             if ($role !== 'pembimbing') {
                 $row['catatan_revisi'] = [
                     'alat' => $revisiByPeserta[$pesertaId]['alat'] ?? '',
@@ -375,7 +382,8 @@ class PenilaianSkripsiModel
                 ':peserta_sidang_id' => (int) $pesertaSidangId,
                 ':penguji_sidang_id' => (int) $sidang['penguji_sidang_id'],
             ]);
-            if ($stmt->fetchColumn() !== false) {
+            $sudahDikirim = $stmt->fetchColumn() !== false;
+            if ($sudahDikirim && $sidang['peran_penguji'] !== 'ketua_penguji') {
                 $this->db->rollBack();
                 return false;
             }
@@ -413,8 +421,8 @@ class PenilaianSkripsiModel
 
                 $input = trim((string) $input);
                 if ($input === '') {
-                    $nilaiTersimpan[$idKriteria] = null;
-                    continue;
+                    $this->db->rollBack();
+                    return false;
                 }
                 if (
                     !preg_match('/^\d+(?:\.\d{1,2})?$/D', $input)
@@ -531,7 +539,7 @@ class PenilaianSkripsiModel
                 }
             }
 
-            if (count(array_filter($nilaiTersimpan, static function ($value) {
+            if (!$sudahDikirim && count(array_filter($nilaiTersimpan, static function ($value) {
                 return $value !== null;
             })) === count($kriteria)) {
                 $stmt = $this->db->prepare(
@@ -562,9 +570,16 @@ class PenilaianSkripsiModel
     {
         $stmt = $this->db->prepare(
             "SELECT s.id, s.kelompok_id, s.mahasiswa_id, s.versi_kriteria_id, s.tanggal,
-                    s.jam_mulai, s.jam_selesai, s.lokasi, s.status,
+                    s.jam_mulai, s.jam_selesai,
+                    COALESCE(CONCAT(r.nama, ' (Gd. ', g.kode, ')'), s.lokasi) AS lokasi,
+                    s.status,
                     s.waktu_finalisasi, s.difinalisasi_oleh_akun_id
                FROM sidang s
+               LEFT JOIN ruangan r
+                      ON r.id = CASE WHEN s.lokasi REGEXP '^[0-9]+$'
+                                     THEN CAST(s.lokasi AS UNSIGNED)
+                                     ELSE NULL END
+               LEFT JOIN gedung g ON g.id = r.gedung_id
                JOIN penguji_sidang pj ON pj.sidang_id = s.id
               WHERE s.id = :sidang_id
                 AND s.jenis_sidang = 'skripsi'
@@ -634,10 +649,17 @@ class PenilaianSkripsiModel
                 $pesertaId,
                 (int) $sidang['versi_kriteria_id']
             );
+            foreach ($nilaiPeran['nilai_peran'] as &$nilaiPeranRole) {
+                if ($nilaiPeranRole !== null) {
+                    $nilaiPeranRole = round((float) $nilaiPeranRole, 1);
+                }
+            }
+            unset($nilaiPeranRole);
             $row['nilai_peran'] = $nilaiPeran['nilai_peran'];
             $row['kesiapan_peran'] = $nilaiPeran['kesiapan_peran'];
             $row['penilaian_lengkap'] = $nilaiPeran['lengkap'];
             $row['revisi'] = $this->getRevisiByPeserta($sidangId, $pesertaId);
+            $row['ada_catatan_revisi'] = $this->hasRevisionNotes($sidangId, $pesertaId);
 
             $nilaiKetua = $row['nilai_peran']['ketua_penguji'];
             $nilaiAnggota1 = $row['nilai_peran']['anggota_1'];
@@ -648,19 +670,23 @@ class PenilaianSkripsiModel
                 : null;
             $row['nb'] = $nilaiPembimbing;
             $nilaiHitung = $row['nrp'] !== null && $row['nb'] !== null
-                ? round(($row['nb'] + (2 * $row['nrp'])) / 3, 2)
+                ? round(($row['nb'] + (2 * $row['nrp'])) / 3, 1)
                 : null;
             $row['nilai_skripsi'] = $row['nilai_akhir'] !== null
-                ? round((float) $row['nilai_akhir'], 2)
+                ? round((float) $row['nilai_akhir'], 1)
                 : $nilaiHitung;
             $row['mutu'] = $this->resolveGradeSkripsi($row['nilai_skripsi']);
             $row['sudah_final'] = $row['nilai_akhir'] !== null;
             $row['status_pilihan'] = $row['sudah_final']
                 ? $row['hasil']
                 : ($statusDrafts[$pesertaId] ?? $row['hasil']);
+            if (!$row['sudah_final'] && $row['ada_catatan_revisi'] && $row['status_pilihan'] === 'lulus') {
+                $row['status_pilihan'] = null;
+            }
             $row['bisa_finalisasi'] = $row['status_kehadiran'] === 'hadir'
                 && $row['penilaian_lengkap']
                 && isset($this->hasilSkripsi()[$row['status_pilihan'] ?? ''])
+                && !($row['ada_catatan_revisi'] && $row['status_pilihan'] === 'lulus')
                 && !$row['sudah_final']
                 && empty($sidang['waktu_finalisasi']);
 
@@ -734,7 +760,7 @@ class PenilaianSkripsiModel
                 )"
             : '';
         $stmt = $this->db->prepare(
-            "SELECT 1
+            "SELECT pj.peran_penguji
                FROM sidang s
                JOIN peserta_sidang ps ON ps.sidang_id = s.id
                JOIN penguji_sidang pj ON pj.sidang_id = s.id
@@ -755,7 +781,10 @@ class PenilaianSkripsiModel
             ':dosen_id' => (int) $dosenId,
         ]);
 
-        return $stmt->fetchColumn() !== false;
+        $peran = $stmt->fetchColumn();
+
+        return $peran !== false
+            && !($role !== 'pembimbing' && $peran === 'ketua_penguji');
     }
 
     public function canSetStatusSkripsi($sidangId, $pesertaSidangId, $dosenId, $hasil)
@@ -786,7 +815,8 @@ class PenilaianSkripsiModel
 
         return $peserta !== false
             && $peserta['nilai_akhir'] === null
-            && $peserta['status_kehadiran'] === 'hadir';
+            && $peserta['status_kehadiran'] === 'hadir'
+            && !($hasil === 'lulus' && $this->hasRevisionNotes($sidangId, $pesertaSidangId));
     }
 
     public function confirmRoleCompletion($sidangId, $pesertaSidangId, $dosenId, $role = 'penguji')
@@ -899,6 +929,10 @@ class PenilaianSkripsiModel
                 $hasil = $peserta['hasil'];
             }
             if (!isset($this->hasilSkripsi()[$hasil])) {
+                $this->db->rollBack();
+                return false;
+            }
+            if ($hasil === 'lulus' && $this->hasRevisionNotes($sidangId, $pesertaSidangId)) {
                 $this->db->rollBack();
                 return false;
             }
@@ -1261,6 +1295,24 @@ class PenilaianSkripsiModel
         return $revisi;
     }
 
+    private function hasRevisionNotes($sidangId, $pesertaSidangId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1
+               FROM revisi
+              WHERE sidang_id = :sidang_id
+                AND peserta_sidang_id = :peserta_sidang_id
+                AND TRIM(COALESCE(catatan, '')) <> ''
+              LIMIT 1"
+        );
+        $stmt->execute([
+            ':sidang_id' => (int) $sidangId,
+            ':peserta_sidang_id' => (int) $pesertaSidangId,
+        ]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     private function hasilSkripsi()
     {
         return [
@@ -1332,8 +1384,15 @@ class PenilaianSkripsiModel
         [$where, $params] = $this->buildWhere($dosenId, $search, $role);
         $orderBy = $this->sorts[$sort] ?? $this->sorts['tanggal_asc'];
         $stmt = $this->db->prepare(
-            "SELECT s.id, s.lokasi, s.tanggal, s.jam_mulai, s.jam_selesai, s.status
+            "SELECT s.id,
+                    COALESCE(CONCAT(r.nama, ' (Gd. ', g.kode, ')'), s.lokasi) AS lokasi,
+                    s.tanggal, s.jam_mulai, s.jam_selesai, s.status
                FROM sidang s
+               LEFT JOIN ruangan r
+                      ON r.id = CASE WHEN s.lokasi REGEXP '^[0-9]+$'
+                                     THEN CAST(s.lokasi AS UNSIGNED)
+                                     ELSE NULL END
+               LEFT JOIN gedung g ON g.id = r.gedung_id
                {$where}
               ORDER BY {$orderBy}
               LIMIT :limit OFFSET :offset"
@@ -1453,6 +1512,15 @@ class PenilaianSkripsiModel
                 : '';
             $where .= " AND (
                             s.lokasi LIKE :q_lokasi
+                OR EXISTS (
+                    SELECT 1
+                      FROM ruangan r
+                      LEFT JOIN gedung g ON g.id = r.gedung_id
+                     WHERE r.id = CASE WHEN s.lokasi REGEXP '^[0-9]+$'
+                                       THEN CAST(s.lokasi AS UNSIGNED)
+                                       ELSE NULL END
+                       AND (r.nama LIKE :q_ruangan OR g.kode LIKE :q_gedung)
+                )
                             OR EXISTS (
                                 SELECT 1
                                   FROM peserta_sidang ps
@@ -1473,6 +1541,8 @@ class PenilaianSkripsiModel
             $like = '%' . $search . '%';
             $params += [
                 ':q_lokasi' => $like,
+                ':q_ruangan' => $like,
+                ':q_gedung' => $like,
                 ':q_nama' => $like,
                 ':q_nim' => $like,
                 ':q_kelompok' => $like,

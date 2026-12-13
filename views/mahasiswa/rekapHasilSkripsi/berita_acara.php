@@ -5,7 +5,7 @@ $formatSkor = static function ($val) {
     if ($val === null || $val === '') {
         return '-';
     }
-    return number_format((float) $val, 1, '.', '');
+    return rtrim(rtrim(number_format((float) $val, 1, '.', ''), '0'), '.');
 };
 
 $header           = $rekap['header'] ?? [];

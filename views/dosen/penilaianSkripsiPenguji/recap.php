@@ -8,12 +8,12 @@ $flash = $flash ?? null;
 $e = $e ?? static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
-$formatNumber = static function ($value, $decimals = 2) {
+$formatNumber = static function ($value, $decimals = 1) {
     if ($value === null || $value === '') {
         return '—';
     }
 
-    return number_format((float) $value, $decimals, '.', '');
+    return rtrim(rtrim(number_format((float) $value, $decimals, '.', ''), '0'), '.');
 };
 
 require_once __DIR__ . '/' . $up . '/layout/header.php';
@@ -108,12 +108,12 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     <div class="student-info-item student-info-project">
                         <span class="student-info-label">Topik</span>
                         <span class="student-info-value">
-                            <?= $e($pesertaTerpilih['judul'] ?: ($pesertaTerpilih['topik'] ?: '-')) ?>
+                            <?= $e($pesertaTerpilih['topik'] ?: '-') ?>
                         </span>
                     </div>
                     <div class="student-info-item student-info-project">
-                        <span class="student-info-label">Sub Judul</span>
-                        <span class="student-info-value"><?= $e($pesertaTerpilih['sub_judul'] ?: '-') ?></span>
+                        <span class="student-info-label">Judul</span>
+                        <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: '-') ?></span>
                     </div>
                 </div>
             </div>
@@ -222,7 +222,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     <strong class="text-primary">
                         NILAI SKRIPSI = (<?= $e($formatNumber($pesertaTerpilih['nb'], 1)) ?>
                         + 2 × <?= $e($formatNumber($pesertaTerpilih['nrp'], 1)) ?>) / 3
-                        = <?= $e($formatNumber($pesertaTerpilih['nilai_skripsi'], 2)) ?>
+                        = <?= $e($formatNumber($pesertaTerpilih['nilai_skripsi'], 1)) ?>
                     </strong>
                     <span class="small text-secondary">Rumus NS = (NB + 2 × NRP) / 3</span>
                 </div>
@@ -230,7 +230,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     <div class="col-md-4">
                         <div class="assessment-sheet text-center h-100">
                             <span class="small text-secondary d-block">NILAI AKHIR SKRIPSI (NS)</span>
-                            <strong class="fs-3"><?= $e($formatNumber($pesertaTerpilih['nilai_skripsi'], 2)) ?></strong>
+                            <strong class="fs-3"><?= $e($formatNumber($pesertaTerpilih['nilai_skripsi'], 1)) ?></strong>
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -320,15 +320,24 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     <button type="button" class="btn btn-sidang" disabled aria-disabled="true">
                         <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Finalisasi Nilai
                     </button>
-                    <span class="small text-warning-emphasis">
-                        <?php if (empty($pesertaTerpilih['penilaian_lengkap'])): ?>
-                            Tombol aktif setelah ketua penguji, anggota penguji, dan pembimbing mengirim nilai.
-                        <?php else: ?>
-                            Pilih status skripsi sebelum melakukan finalisasi.
-                        <?php endif; ?>
-                    </span>
                 <?php endif; ?>
             </div>
+            <?php if (
+                !$sudahFinal
+                && !$sidangSudahFinal
+                && $pesertaTerpilih['status_kehadiran'] === 'hadir'
+                && !$canFinalizeParticipant
+            ): ?>
+                <p class="small text-warning-emphasis mt-2 mb-0">
+                    <?php if (empty($pesertaTerpilih['penilaian_lengkap'])): ?>
+                        Tombol aktif setelah ketua penguji, anggota penguji, dan pembimbing mengirim nilai.
+                    <?php elseif ($pesertaTerpilih['ada_catatan_revisi'] && $pesertaTerpilih['status_pilihan'] === 'lulus'): ?>
+                        Status Lulus tidak dapat dipilih karena terdapat catatan revisi.
+                    <?php else: ?>
+                        Pilih status skripsi sebelum melakukan finalisasi.
+                    <?php endif; ?>
+                </p>
+            <?php endif; ?>
         </section>
 
         <?php if (
@@ -352,7 +361,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                 <label class="form-label fw-semibold" for="statusSkripsi">Pilih status</label>
                                 <select class="form-select input-sidang" id="statusSkripsi" name="hasil" required>
                                     <option value="">Pilih Status</option>
-                                    <option value="lulus" <?= $pesertaTerpilih['status_pilihan'] === 'lulus' ? 'selected' : '' ?>>
+                                    <option value="lulus"
+                                        <?= !empty($pesertaTerpilih['ada_catatan_revisi']) ? 'disabled' : '' ?>
+                                        <?= $pesertaTerpilih['status_pilihan'] === 'lulus' ? 'selected' : '' ?>>
                                         Lulus
                                     </option>
                                     <option value="lulus_revisi" <?= $pesertaTerpilih['status_pilihan'] === 'lulus_revisi' ? 'selected' : '' ?>>
@@ -362,6 +373,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                         Tidak Lulus
                                     </option>
                                 </select>
+                                <?php if (!empty($pesertaTerpilih['ada_catatan_revisi'])): ?>
+                                    <div class="form-text">Status Lulus tidak tersedia karena terdapat catatan revisi.</div>
+                                <?php endif; ?>
                             </div>
                             <div class="modal-footer">
                                 <button type="submit" class="btn btn-sidang px-4">Simpan Status</button>

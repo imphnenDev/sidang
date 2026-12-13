@@ -2,7 +2,9 @@
 $up        = '../..';
 $slug      = $slug ?? 'mahasiswa/rekap-hasil-skripsi';
 $menuKey   = $menuKey ?? 'mahasiswa';
-$pageTitle = 'Rekap Hasil Sidang Skripsi';
+$pageTitle = $pageTitle ?? 'Rekap Hasil Sidang Skripsi';
+$showBeritaAcara = $showBeritaAcara ?? true;
+$showMahasiswaData = $showMahasiswaData ?? false;
 
 require_once __DIR__ . '/../../layout/header.php';
 
@@ -12,7 +14,7 @@ $formatSkor = static function ($val) {
     if ($val === null || $val === '') {
         return '-';
     }
-    return number_format((float) $val, 1, '.', '');
+    return rtrim(rtrim(number_format((float) $val, 1, '.', ''), '0'), '.');
 };
 
 $mahasiswa        = $mahasiswa ?? ['nama' => '-', 'nim' => '-'];
@@ -144,13 +146,13 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
         <div>
             <h3 class="fw-bold mb-1" style="font-size: 1.5rem; color: #0f172a; letter-spacing: -0.01em;">
-                Rekap Hasil Sidang Skripsi
+                <?= $e($pageTitle) ?>
             </h3>
             <p class="text-muted mb-0" style="font-size: 0.875rem;">
                 Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
             </p>
         </div>
-        <?php if ($rekap !== null): ?>
+        <?php if (!empty($showBeritaAcara) && $rekap !== null): ?>
             <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=berita-acara') ?>"
                target="_blank"
                rel="noopener noreferrer"
@@ -159,7 +161,7 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 <i class="bi bi-file-earmark-text"></i>
                 <span>Berita Acara</span>
             </a>
-        <?php else: ?>
+        <?php elseif (!empty($showBeritaAcara)): ?>
             <button type="button"
                     class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
                     style="background-color: #004684; font-size: 0.85rem;"
@@ -169,6 +171,41 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
             </button>
         <?php endif; ?>
     </div>
+
+    <?php if ($showMahasiswaData && $rekap !== null): ?>
+        <?php $dataMahasiswa = $rekap['header'] ?? []; ?>
+        <div class="student-summary">
+            <h6 class="assessment-section-title">
+                <i class="bi bi-person me-2" aria-hidden="true"></i>Data Mahasiswa
+            </h6>
+            <div class="student-info-grid">
+                <div class="student-info-item">
+                    <span class="student-info-label">Nama Mahasiswa</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['nama'] ?? '-') ?></span>
+                </div>
+                <div class="student-info-item">
+                    <span class="student-info-label">NIM</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['nim'] ?? '-') ?></span>
+                </div>
+                <div class="student-info-item">
+                    <span class="student-info-label">Program Studi</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['program_studi'] ?? '-') ?></span>
+                </div>
+                <div class="student-info-item">
+                    <span class="student-info-label">Kelas</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['kelas'] ?: '-') ?></span>
+                </div>
+                <div class="student-info-item student-info-project">
+                    <span class="student-info-label">Topik</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['topik_nama'] ?: '-') ?></span>
+                </div>
+                <div class="student-info-item student-info-project">
+                    <span class="student-info-label">Judul</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['judul_skripsi'] ?: '-') ?></span>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <?php if ($rekap === null): ?>
         <!-- Empty State -->

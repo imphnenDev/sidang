@@ -35,10 +35,89 @@ class RekapHasilSkripsiModel
      */
     public function getRekapSkripsiByMahasiswaId($mahasiswaId)
     {
-        $mahasiswaId = (int) $mahasiswaId;
+        return $this->buildRekapSkripsi((int) $mahasiswaId, null, null, null, false);
+    }
+
+    public function getFinalizedRekapSkripsiByMahasiswaId($mahasiswaId)
+    {
+        return $this->buildRekapSkripsi((int) $mahasiswaId, null, null, null, true);
+    }
+
+    public function getRekapSkripsiByPesertaSidangIdForDosen($pesertaSidangId, $dosenId, $dosenRole)
+    {
+        if (!in_array($dosenRole, ['penguji', 'pembimbing'], true)) {
+            throw new InvalidArgumentException('Peran dosen untuk rekap skripsi tidak valid.');
+        }
+
+        return $this->buildRekapSkripsi(
+            null,
+            (int) $pesertaSidangId,
+            (int) $dosenId,
+            $dosenRole,
+            true
+        );
+    }
+
+    private function buildRekapSkripsi(
+        $mahasiswaId,
+        $pesertaSidangId,
+        $dosenId,
+        $dosenRole,
+        $requireFinalized
+    ) {
+        $where = [
+            "s.jenis_sidang IN ('skripsi', 'sidang_skripsi')",
+            "s.status <> 'dibatalkan'",
+        ];
+        $params = [];
+
+        if ($mahasiswaId !== null) {
+            $where[] = 'ps.mahasiswa_id = :mahasiswa_id';
+            $params[':mahasiswa_id'] = (int) $mahasiswaId;
+        }
+        if ($pesertaSidangId !== null) {
+            $where[] = 'ps.id = :peserta_sidang_id';
+            $params[':peserta_sidang_id'] = (int) $pesertaSidangId;
+        }
+        if ($requireFinalized) {
+            $where[] = 's.waktu_finalisasi IS NOT NULL';
+            $where[] = 'ps.nilai_akhir IS NOT NULL';
+            $where[] = 'ps.hasil IS NOT NULL';
+        }
+        if ($dosenId !== null && $dosenRole === 'penguji') {
+            $where[] = "EXISTS (
+                SELECT 1
+                  FROM penguji_sidang pj
+                 WHERE pj.sidang_id = ps.sidang_id
+                   AND pj.dosen_id = :dosen_id
+                   AND pj.peran_penguji IN (
+                       'ketua_penguji', 'anggota_1', 'anggota_2',
+                       'penguji_1', 'penguji_2', 'penguji_3'
+                   )
+            )";
+            $params[':dosen_id'] = (int) $dosenId;
+        } elseif ($dosenId !== null && $dosenRole === 'pembimbing') {
+            $where[] = "EXISTS (
+                SELECT 1
+                  FROM bimbingan_mahasiswa bm
+                 WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                   AND bm.dosen_id = :dosen_id
+                   AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                   AND bm.id = (
+                       SELECT bm2.id
+                         FROM bimbingan_mahasiswa bm2
+                        WHERE bm2.mahasiswa_id = bm.mahasiswa_id
+                          AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                        ORDER BY bm2.id DESC
+                        LIMIT 1
+                   )
+            )";
+            $params[':dosen_id'] = (int) $dosenId;
+        }
 
         $stmt = $this->db->prepare(
             "SELECT ps.id AS peserta_sidang_id,
+                    ps.mahasiswa_id,
                     ps.sidang_id,
                     ps.kelompok_id,
                     ps.nilai_akhir,
@@ -54,12 +133,19 @@ class RekapHasilSkripsiModel
                     s.waktu_finalisasi,
                     pa.tahun_ajaran,
                     pa.semester,
+                    m.nama,
+                    m.nim,
+                    COALESCE(prodi.nama, '-') AS program_studi,
+                    COALESCE(kls.nama, '') AS kelas,
                     COALESCE(NULLIF(pb.judul, ''), t.nama, '-') AS judul_skripsi,
                     pb.sub_judul,
                     t.nama AS topik_nama
                FROM peserta_sidang ps
                JOIN sidang s ON s.id = ps.sidang_id
                JOIN periode_akademik pa ON pa.id = s.periode_akademik_id
+               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+               LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
+               LEFT JOIN kelas kls ON kls.id = m.kelas_id
                LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
                LEFT JOIN pendaftaran_pembahasan pp
                  ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = ps.mahasiswa_id
@@ -71,13 +157,11 @@ class RekapHasilSkripsiModel
                     LIMIT 1
                ))
                LEFT JOIN topik t ON t.id = pb.topik_id
-              WHERE ps.mahasiswa_id = :mahasiswa_id
-                AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
-                AND s.status <> 'dibatalkan'
+              WHERE " . implode(' AND ', $where) . "
               ORDER BY s.tanggal DESC, s.id DESC
               LIMIT 1"
         );
-        $stmt->execute([':mahasiswa_id' => $mahasiswaId]);
+        $stmt->execute($params);
         $header = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($header === false) {
@@ -85,6 +169,7 @@ class RekapHasilSkripsiModel
         }
 
         $pesertaSidangId = (int) $header['peserta_sidang_id'];
+        $mahasiswaId     = (int) $header['mahasiswa_id'];
         $sidangId        = (int) $header['sidang_id'];
         // 1. Hitung nilai per penguji berdasarkan kriteria_nilai & penilaian_sidang
         $stmtPenguji = $this->db->prepare(
@@ -93,14 +178,30 @@ class RekapHasilSkripsiModel
                     d.id AS dosen_id,
                     d.nama,
                     d.nip,
-                    COUNT(pn.id) AS jumlah_nilai,
+                    COUNT(DISTINCT pn.kriteria_nilai_id) AS jumlah_nilai,
                     SUM(pn.nilai) AS nilai_total
                FROM penguji_sidang pj
+               JOIN sidang s ON s.id = pj.sidang_id
                JOIN dosen d ON d.id = pj.dosen_id
+               JOIN kriteria_nilai kn
+                 ON kn.versi_kriteria_id = s.versi_kriteria_id
+                AND (
+                    (pj.peran_penguji = 'pembimbing'
+                     AND LOWER(TRIM(COALESCE(kn.nama, ''))) <> 'penyajian alat/program aplikasi')
+                    OR
+                    (pj.peran_penguji <> 'pembimbing'
+                     AND LOWER(TRIM(COALESCE(kn.deskripsi, ''))) <> 'etika kerja')
+                )
                LEFT JOIN penilaian_sidang pn
                  ON pn.penguji_sidang_id = pj.id
                 AND pn.peserta_sidang_id = :peserta_sidang_id
+                AND pn.sidang_id = s.id
+                AND pn.kriteria_nilai_id = kn.id
               WHERE pj.sidang_id = :sidang_id
+                AND pj.peran_penguji IN (
+                    'ketua_penguji', 'anggota_1', 'anggota_2', 'pembimbing',
+                    'penguji_1', 'penguji_2', 'penguji_3'
+                )
                 AND (
                     pj.peran_penguji <> 'pembimbing'
                     OR EXISTS (
@@ -135,7 +236,9 @@ class RekapHasilSkripsiModel
         foreach ($stmtPenguji->fetchAll(PDO::FETCH_ASSOC) as $pj) {
             $peran      = (string) $pj['peran_penguji'];
             $hasScore   = (int) $pj['jumlah_nilai'] > 0;
-            $nilai      = $hasScore ? round((float) $pj['nilai_total'], 1) : null;
+            $nilai      = $hasScore
+                ? round(round((float) $pj['nilai_total'], 2), 1)
+                : null;
 
             if ($peran === 'pembimbing') {
                 $nilaiPembimbingFromTable = $nilai;

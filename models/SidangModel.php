@@ -130,6 +130,7 @@ class SidangModel
               LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE s.id = ?
                 AND s.jenis_sidang = 'skripsi'
+                AND s.waktu_finalisasi IS NULL
               LIMIT 1"
         );
         $stmt->execute([$id]);
@@ -589,7 +590,16 @@ class SidangModel
             }
 
             $stmtPenguji = $this->db->prepare(
-                "SELECT id, dosen_id, peran_penguji FROM penguji_sidang WHERE sidang_id = ? FOR UPDATE"
+                "SELECT pj.id, pj.dosen_id, pj.peran_penguji,
+                        EXISTS (
+                            SELECT 1
+                              FROM penilaian_skripsi_terkunci pst
+                             WHERE pst.penguji_sidang_id = pj.id
+                               AND pst.sidang_id = pj.sidang_id
+                        ) AS has_locked_scores
+                   FROM penguji_sidang pj
+                  WHERE pj.sidang_id = ?
+                  FOR UPDATE"
             );
             $stmtPenguji->execute([$id]);
             $existingPenguji = [];
@@ -597,6 +607,7 @@ class SidangModel
                 $existingPenguji[$pengujiRow['peran_penguji']] = [
                     'id' => (int) $pengujiRow['id'],
                     'dosen_id' => (int) $pengujiRow['dosen_id'],
+                    'has_locked_scores' => (bool) $pengujiRow['has_locked_scores'],
                 ];
             }
 
@@ -613,14 +624,24 @@ class SidangModel
             ];
             foreach ($pengujiMap as $peran => $dosenId) {
                 $existingId = null;
+                $existingPengujiRow = null;
                 foreach ($roleAliases[$peran] as $alias) {
                     if (isset($existingPenguji[$alias])) {
-                        $existingId = $existingPenguji[$alias]['id'];
+                        $existingPengujiRow = $existingPenguji[$alias];
+                        $existingId = $existingPengujiRow['id'];
                         break;
                     }
                 }
-                if ($existingId !== null) {
-                    $stmtUpdatePenguji->execute([$dosenId, $existingId]);
+                if ($existingPengujiRow !== null) {
+                    $existing = $existingPengujiRow;
+                    if ($existing['has_locked_scores'] && $existing['dosen_id'] !== $dosenId) {
+                        throw new RuntimeException(
+                            'Dosen penguji tidak dapat diubah karena penilaiannya sudah dikunci.'
+                        );
+                    }
+                    if ($existing['dosen_id'] !== $dosenId) {
+                        $stmtUpdatePenguji->execute([$dosenId, $existingId]);
+                    }
                 } else {
                     $stmtInsertPenguji->execute([$id, $dosenId, $peran]);
                 }
@@ -742,6 +763,7 @@ class SidangModel
                     s.jenis_sidang AS jenis
             " . $this->scheduleFrom() . "
               WHERE s.jenis_sidang = 'skripsi'
+                AND s.waktu_finalisasi IS NULL
                 AND s.tanggal BETWEEN ? AND ?
            ORDER BY s.tanggal, s.jam_mulai"
         );
@@ -784,10 +806,12 @@ class SidangModel
                JOIN program_studi pr ON pr.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE s.jenis_sidang = 'skripsi'
+                AND s.waktu_finalisasi IS NULL
                 AND s.tanggal = (
                     SELECT MIN(tanggal)
                       FROM {$this->table}
                      WHERE jenis_sidang = 'skripsi'
+                       AND waktu_finalisasi IS NULL
                 )
            ORDER BY s.jam_mulai"
         );
@@ -867,7 +891,8 @@ class SidangModel
     /** Filter daftar sidang berdasarkan jenis, mahasiswa, NIM, atau penguji. */
     private function buildWhere($search, array &$params)
     {
-        $where = "s.jenis_sidang = 'skripsi'";
+        $where = "s.jenis_sidang = 'skripsi'
+                  AND s.waktu_finalisasi IS NULL";
 
         if ($search !== null && $search !== '') {
             $where .= ' AND (m.nama LIKE :q1 OR m.nim LIKE :q2

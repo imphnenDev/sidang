@@ -70,19 +70,25 @@ class ManajemenSkripsiModel
                 pmb.studi_kasus,
                 EXISTS (
                     SELECT 1
-                    FROM sidang s
-                    WHERE s.mahasiswa_id = m.id
+                    FROM peserta_sidang ps
+                    JOIN sidang s ON s.id = ps.sidang_id
+                    WHERE ps.mahasiswa_id = m.id
                       AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                       AND s.status <> 'dibatalkan'
                       AND s.waktu_finalisasi IS NOT NULL
+                      AND ps.nilai_akhir IS NOT NULL
+                      AND ps.hasil IS NOT NULL
                 ) AS has_rekap_proposal,
                 EXISTS (
                     SELECT 1
-                    FROM sidang s
-                    WHERE s.mahasiswa_id = m.id
+                    FROM peserta_sidang ps
+                    JOIN sidang s ON s.id = ps.sidang_id
+                    WHERE ps.mahasiswa_id = m.id
                       AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
                       AND s.status <> 'dibatalkan'
                       AND s.waktu_finalisasi IS NOT NULL
+                      AND ps.nilai_akhir IS NOT NULL
+                      AND ps.hasil IS NOT NULL
                 ) AS has_rekap_skripsi
         ";
     }
