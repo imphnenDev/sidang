@@ -47,25 +47,6 @@ require __DIR__ . '/partials/header.php';
             </div>
           </article>
         </div>
-
-        <aside class="hero-process-card" aria-label="Tahapan akademik yang didukung SIDANG">
-          <div class="hero-process-body">
-            <div class="hero-process-heading">
-              <div>
-                <span class="hero-process-kicker">ALUR AKADEMIK</span>
-                <h2>Dari proposal<br>hingga sidang</h2>
-              </div>
-              <span class="hero-process-badge">SIDANG</span>
-            </div>
-            <ol class="hero-process-list">
-              <li><span class="hero-process-number">01</span><span><strong>Bimbingan proposal</strong><small>Susun ide bersama pembimbing</small></span></li>
-              <li><span class="hero-process-number">02</span><span><strong>Seminar proposal</strong><small>Siapkan tahapan seminar</small></span></li>
-              <li><span class="hero-process-number">03</span><span><strong>Bimbingan skripsi</strong><small>Pantau catatan dan revisi</small></span></li>
-              <li><span class="hero-process-number">04</span><span><strong>Sidang skripsi</strong><small>Lanjutkan hingga tahap akhir</small></span></li>
-            </ol>
-            <a class="hero-process-link" href="<?= $baseUrl ?>/fitur">Jelajahi fitur <span aria-hidden="true">→</span></a>
-          </div>
-        </aside>
       </div>
 
       <div class="section-container hero-bottom-bar">
