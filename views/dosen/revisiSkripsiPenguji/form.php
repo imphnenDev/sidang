@@ -127,39 +127,6 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                         </div>
                                     <?php endforeach; ?>
 
-                                    <div class="modal fade" id="modalTerimaRevisiSkripsi" tabindex="-1"
-                                         aria-labelledby="modalTerimaRevisiSkripsiLabel" aria-hidden="true">
-                                        <div class="modal-dialog modal-dialog-centered">
-                                            <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
-                                                <form id="formTerimaRevisiSkripsi" action="" method="POST">
-                                                    <div class="modal-header px-4 py-3 border-0" style="background-color: var(--primary);">
-                                                        <h5 class="modal-title fw-semibold text-white mb-0" id="modalTerimaRevisiSkripsiLabel">Konfirmasi</h5>
-                                                        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                                                    </div>
-                                                    <div class="modal-body bg-white p-4">
-                                                        <div class="d-flex align-items-start gap-3">
-                                                            <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                                                                 style="width: 48px; height: 48px; background-color: var(--color-secondary); color: var(--primary);">
-                                                                <i class="bi bi-exclamation-triangle fs-4"></i>
-                                                            </div>
-                                                            <div class="flex-grow-1 min-w-0">
-                                                                <p class="fw-medium text-dark mb-1">
-                                                                    Apakah Anda yakin ingin menerima revisi skripsi <span id="terimaSkripsiNama" class="fw-semibold">mahasiswa</span> (<span id="terimaSkripsiNim">NIM: -</span>)?
-                                                                </p>
-                                                                <p class="text-muted small mb-0">Revisi selesai setelah ketiga penguji menerima revisi.</p>
-                                                            </div>
-                                                        </div>
-                                                        <div class="d-flex justify-content-end gap-2 mt-4">
-                                                            <button type="submit" class="btn text-white px-4"
-                                                                    style="background-color: var(--primary); border-color: var(--primary); min-width: 92px;">YA</button>
-                                                            <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal"
-                                                                    style="min-width: 92px;">TIDAK</button>
-                                                        </div>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -193,6 +160,7 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
+
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -224,3 +192,37 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         </div>
     </div>
 <?php endforeach; ?>
+
+<div class="modal fade" id="modalTerimaRevisiSkripsi" tabindex="-1"
+     aria-labelledby="modalTerimaRevisiSkripsiLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+            <form id="formTerimaRevisiSkripsi" action="" method="POST">
+                <div class="modal-header px-4 py-3 border-0" style="background-color: var(--primary);">
+                    <h5 class="modal-title fw-semibold text-white mb-0" id="modalTerimaRevisiSkripsiLabel">Konfirmasi</h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body bg-white p-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                             style="width: 48px; height: 48px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-exclamation-triangle fs-4"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <p class="fw-medium text-dark mb-1">
+                                Apakah Anda yakin ingin menerima revisi skripsi <span id="terimaSkripsiNama" class="fw-semibold">mahasiswa</span> (<span id="terimaSkripsiNim">NIM: -</span>)?
+                            </p>
+                            <p class="text-muted small mb-0">Revisi selesai setelah ketiga penguji dan pembimbing menerima revisi.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="submit" class="btn text-white px-4"
+                                style="background-color: var(--primary); border-color: var(--primary); min-width: 92px;">YA</button>
+                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal"
+                                style="min-width: 92px;">TIDAK</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

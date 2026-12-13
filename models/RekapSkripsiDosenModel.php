@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/RevisiSkripsiDosenModel.php';
 
 class RekapSkripsiDosenModel
 {
@@ -114,6 +115,7 @@ class RekapSkripsiDosenModel
 
     private function selectColumns()
     {
+        $revisiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
         return "SELECT ps.id,
                        ps.sidang_id,
                        ps.kelompok_id,
@@ -139,18 +141,7 @@ class RekapSkripsiDosenModel
                        CASE
                            WHEN ps.hasil = 'tidak_lulus' THEN 'tidak_lulus'
                            WHEN ps.hasil = 'lulus_revisi' THEN
-                               CASE WHEN (
-                                   SELECT COUNT(DISTINCT pj_approval.peran_penguji)
-                                     FROM penguji_sidang pj_approval
-                                     JOIN revisi rv_approval
-                                       ON rv_approval.sidang_id = pj_approval.sidang_id
-                                      AND rv_approval.penguji_sidang_id = pj_approval.id
-                                      AND rv_approval.peserta_sidang_id = ps.id
-                                      AND rv_approval.tipe = 'persetujuan_skripsi'
-                                      AND rv_approval.status = 'diterima'
-                                    WHERE pj_approval.sidang_id = ps.sidang_id
-                                      AND pj_approval.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
-                               ) = 3 THEN 'selesai' ELSE 'revisi' END
+                               CASE WHEN {$revisiSelesai} THEN 'selesai' ELSE 'revisi' END
                            WHEN ps.hasil = 'lulus' THEN 'selesai'
                            WHEN s.status = 'selesai' THEN 'selesai'
                            ELSE 'revisi'

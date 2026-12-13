@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/RevisiSkripsiDosenModel.php';
 
 class DasborModel
 {
@@ -705,23 +706,10 @@ class DasborModel
      * Mengembalikan total_diuji, sempro_count, skripsi_count,
      * perlu_penilaian, jadwal_minggu_ini, sempro_minggu, skripsi_minggu.
      */
-    private function revisiSkripsiSelesaiSql()
-    {
-        return "(SELECT COUNT(DISTINCT pj_acc.peran_penguji)
-                   FROM penguji_sidang pj_acc
-                   JOIN revisi rv_acc ON rv_acc.sidang_id = pj_acc.sidang_id
-                        AND rv_acc.penguji_sidang_id = pj_acc.id
-                        AND rv_acc.peserta_sidang_id = ps.id
-                        AND rv_acc.tipe = 'persetujuan_skripsi'
-                        AND rv_acc.status = 'diterima'
-                  WHERE pj_acc.sidang_id = ps.sidang_id
-                    AND pj_acc.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')) = 3";
-    }
-
     public function getDosenPengujiStats($dosenId)
     {
         $dosenId = (int) $dosenId;
-        $revisiSkripsiSelesai = $this->revisiSkripsiSelesaiSql();
+        $revisiSkripsiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
 
         // 1. Total mahasiswa yang pernah diuji (distinct per jenis sidang)
         $stmtTotal = $this->db->prepare(
@@ -809,7 +797,7 @@ class DasborModel
     public function getDosenPengujiProgressStats($dosenId)
     {
         $dosenId = (int) $dosenId;
-        $revisiSkripsiSelesai = $this->revisiSkripsiSelesaiSql();
+        $revisiSkripsiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
 
         $stmt = $this->db->prepare(
             "SELECT
@@ -883,7 +871,7 @@ class DasborModel
      */
     public function getSidangListForPenguji($dosenId, $limit = 5, $offset = 0)
     {
-        $revisiSkripsiSelesai = $this->revisiSkripsiSelesaiSql();
+        $revisiSkripsiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
         $stmt = $this->db->prepare(
             "SELECT
                 m.id              AS mahasiswa_id,
