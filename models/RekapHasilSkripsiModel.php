@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/RevisiSkripsiDosenModel.php';
 
 class RekapHasilSkripsiModel
 {
@@ -146,7 +147,11 @@ class RekapHasilSkripsiModel
                     ps.sidang_id,
                     ps.kelompok_id,
                     ps.nilai_akhir,
-                    ps.hasil,
+                    CASE
+                        WHEN ps.hasil = 'lulus_revisi' AND " . RevisiSkripsiDosenModel::revisiSelesaiSql() . " THEN 'lulus'
+                        ELSE ps.hasil
+                    END AS hasil,
+                    ps.hasil AS hasil_sidang,
                     ps.status_kehadiran,
                     s.jenis_sidang,
                     s.versi_kriteria_id,

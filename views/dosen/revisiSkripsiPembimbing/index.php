@@ -92,6 +92,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                         <th class="py-2">Prodi &amp; Kelas</th>
                                         <th class="py-2">Hari &amp; Tanggal</th>
                                         <th class="py-2">Status</th>
+                                        <th class="py-2">Catatan</th>
                                         <th class="py-2">Aksi</th>
                                     </tr>
                                     </thead>
@@ -130,6 +131,8 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                     <i class="bi bi-file-earmark-text"></i>
                                                     <span>Catatan Revisi</span>
                                                 </a>
+                                            </td>
+                                            <td class="py-3">
                                                 <?php if (!empty($row['accepted_by_me'])): ?>
                                                     <span class="badge rounded-pill badge-aktif fw-semibold">Diterima</span>
                                                 <?php elseif (!empty($row['can_accept']) && ($row['hasil'] ?? '') === 'lulus_revisi'): ?>
