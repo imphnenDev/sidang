@@ -79,6 +79,15 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                 </thead>
                                 <tbody>
                                     <?php foreach ($rows as $row): ?>
+                                        <?php
+                                        $inputUrl = BASE_URL . '/' . $slug . '/' . (int) $row['id'];
+                                        if (($row['resume_stage'] ?? 'assessment') === 'recap') {
+                                            $inputUrl .= '/recap';
+                                        }
+                                        if (!empty($row['resume_peserta_sidang_id'])) {
+                                            $inputUrl .= '?peserta_sidang_id=' . (int) $row['resume_peserta_sidang_id'];
+                                        }
+                                        ?>
                                         <tr>
                                             <td class="py-3">
                                                 <div class="fw-semibold">ONLINE</div>
@@ -112,10 +121,18 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </button>
                                             </td>
                                             <td class="py-3 text-center">
-                                                <a class="btn <?= !empty($row['input_nilai_bisa']) ? 'btn-sidang' : 'btn-secondary' ?> btn-sm px-3"
-                                                   href="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id']) ?>">
-                                                    Input Nilai
-                                                </a>
+                                                <?php if (empty($row['boleh_menilai'])): ?>
+                                                    <span class="text-secondary small">Hanya informasi</span>
+                                                <?php elseif (!empty($row['input_nilai_bisa'])): ?>
+                                                    <a class="btn btn-sidang btn-sm px-3"
+                                                       href="<?= $e($inputUrl) ?>">
+                                                        Input Nilai
+                                                    </a>
+                                                <?php else: ?>
+                                                    <button type="button" class="btn btn-secondary btn-sm px-3" disabled>
+                                                        Input Nilai
+                                                    </button>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

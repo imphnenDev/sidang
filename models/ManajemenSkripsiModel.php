@@ -70,19 +70,25 @@ class ManajemenSkripsiModel
                 pmb.studi_kasus,
                 EXISTS (
                     SELECT 1
-                    FROM sidang s
-                    WHERE s.mahasiswa_id = m.id
+                    FROM peserta_sidang ps
+                    JOIN sidang s ON s.id = ps.sidang_id
+                    WHERE ps.mahasiswa_id = m.id
                       AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                       AND s.status <> 'dibatalkan'
                       AND s.waktu_finalisasi IS NOT NULL
+                      AND ps.nilai_akhir IS NOT NULL
+                      AND ps.hasil IS NOT NULL
                 ) AS has_rekap_proposal,
                 EXISTS (
                     SELECT 1
-                    FROM sidang s
-                    WHERE s.mahasiswa_id = m.id
+                    FROM peserta_sidang ps
+                    JOIN sidang s ON s.id = ps.sidang_id
+                    WHERE ps.mahasiswa_id = m.id
                       AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
                       AND s.status <> 'dibatalkan'
                       AND s.waktu_finalisasi IS NOT NULL
+                      AND ps.nilai_akhir IS NOT NULL
+                      AND ps.hasil IS NOT NULL
                 ) AS has_rekap_skripsi
         ";
     }
@@ -262,7 +268,7 @@ class ManajemenSkripsiModel
     // DOSEN PILIHAN: Diambil dari tabel pilihan_dosen per mahasiswa
     // (1 mahasiswa memiliki 3 baris di tabel pilihan_dosen)
     // ================================================================
-    private function getDosenPilihan($pendaftaranId)
+    private function getDosenPilihan($pendaftaranId, $mahasiswaId = null)
     {
         if (!$pendaftaranId) return [];
 
@@ -272,10 +278,15 @@ class ManajemenSkripsiModel
             JOIN dosen d ON d.id = pd.dosen_id
             LEFT JOIN mahasiswa m ON m.id = pd.mahasiswa_id
             WHERE pd.pendaftaran_id = ?
+              " . ($mahasiswaId !== null ? "AND pd.mahasiswa_id = ?" : "") . "
             ORDER BY pd.mahasiswa_id ASC, pd.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute([$pendaftaranId]);
+        $params = [$pendaftaranId];
+        if ($mahasiswaId !== null) {
+            $params[] = $mahasiswaId;
+        }
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     // ================================================================
@@ -339,11 +350,14 @@ class ManajemenSkripsiModel
                 $stmt->execute([$now, $kelompokId]);
 
                 $stmt = $this->conn->prepare("
-                    UPDATE anggota_kelompok
-                    SET status_konfirmasi = 'disetujui', waktu_konfirmasi = ?
-                    WHERE kelompok_id = ?
+                    SELECT COUNT(*)
+                    FROM anggota_kelompok
+                    WHERE kelompok_id = ? AND status_konfirmasi = 'menunggu'
                 ");
-                $stmt->execute([$now, $kelompokId]);
+                $stmt->execute([$kelompokId]);
+                if ((int) $stmt->fetchColumn() > 0) {
+                    throw new RuntimeException('Pendaftaran belum dapat diterima karena masih menunggu konfirmasi anggota.');
+                }
             }
 
             $stmt = $this->conn->prepare("
@@ -406,7 +420,9 @@ class ManajemenSkripsiModel
             return true;
 
         } catch (\Throwable $e) {
-            $this->conn->rollBack();
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
             throw $e;
         }
     }
@@ -488,6 +504,9 @@ class ManajemenSkripsiModel
         foreach ($rows as &$row) {
             $row['anggota']   = $this->getAnggota($row, true);
             $row['dosen']     = $this->getDosenPembimbing($row);
+            $row['dosen_pilihan'] = !$row['dosen']
+                ? $this->getDosenPilihan($row['id'], $row['mahasiswa_id'])
+                : [];
             $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
 
             $st = strtolower($row['status_pembahasan'] ?? '');
@@ -524,6 +543,9 @@ class ManajemenSkripsiModel
 
         $row['anggota']   = $this->getAnggota($row, true);
         $row['dosen']     = $this->getDosenPembimbing($row);
+        $row['dosen_pilihan'] = !$row['dosen']
+            ? $this->getDosenPilihan($row['id'], $row['mahasiswa_id'])
+            : [];
         $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
 
         $st = strtolower($row['status_pembahasan'] ?? '');

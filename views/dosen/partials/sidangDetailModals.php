@@ -44,15 +44,10 @@ $sidangStatusBadgeClass = static function ($status) {
 <style>
     .jp-modal { font-family:inherit; }
     .jp-modal .modal-dialog { max-width:min(828px,calc(100vw - 1rem)); }
-    .jp-modal .modal-content { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:12px;box-shadow:0 18px 48px rgba(15,23,42,.2);overflow:hidden; }
-    .jp-modal .modal-header { align-items:flex-start;background:#fff;border:0;border-bottom:1px solid var(--color-border,#E2E8F0);color:var(--color-text,#1E293B);padding:14px 18px; }
-    .jp-modal .modal-footer { background:#fff;border:0;border-top:1px solid var(--color-border,#E2E8F0); }
-    .jp-modal .modal-title { color:var(--color-text,#1E293B);font-size:16px;font-weight:700; }
     .jp-modal .modal-header .text-muted { color:var(--color-text-desc,#64748B)!important; }
-    .jp-modal .btn-close { filter:none; }
-    .jp-modal .modal-body { background:#fff;border-radius:0;color:var(--color-text,#1E293B);max-height:80vh;overflow-y:auto;padding:14px 18px; }
+    .jp-modal .modal-body { max-height:80vh;overflow-y:auto; }
     .jp-modal .btn { border-radius:8px; }
-    .jp-detail-section { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;margin-bottom:12px;padding:14px; }
+    .jp-detail-section { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;box-shadow:var(--shadow-sm);margin-bottom:1rem;padding:1.5rem; }
     .jp-detail-section:last-child { margin-bottom:0; }
     .jp-detail-section h3 { color:var(--primary,#004684);font-size:12px;font-weight:700;margin:0 0 10px; }
     .jp-detail-grid { display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -72,7 +67,7 @@ $sidangStatusBadgeClass = static function ($status) {
 </style>
 
 <?php foreach ($sidangModalEvents as $event): ?>
-    <div class="modal fade jp-modal" id="sidangDetail<?= $escapeSidang($event['id']) ?>" tabindex="-1" aria-labelledby="sidangDetailLabel<?= $escapeSidang($event['id']) ?>" aria-hidden="true">
+    <div class="modal fade jp-modal modal-form-komite" id="sidangDetail<?= $escapeSidang($event['id']) ?>" tabindex="-1" aria-labelledby="sidangDetailLabel<?= $escapeSidang($event['id']) ?>" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">

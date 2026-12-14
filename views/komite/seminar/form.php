@@ -302,6 +302,14 @@ $dosenDropdownOptions = function () use ($dosenList, $escape) {
                         </div>
 
                     </fieldset>
+
+                    <!-- ---------- Kartu 5: Dokumen Seminar Proposal (Mode Detail) ---------- -->
+                    <div class="card border bg-white shadow-sm rounded-3 p-4 mt-3 js-detail-only d-none">
+                        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Dokumen Seminar Proposal</h6>
+                        <div class="js-dokumen-seminar-list d-flex flex-column gap-3">
+                            <div class="small text-secondary">Belum ada dokumen tersedia.</div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- FOOTER MODAL (tetap seperti adanya) -->
@@ -333,6 +341,63 @@ $dosenDropdownOptions = function () use ($dosenList, $escape) {
     (function () {
         var modalEl = document.getElementById('<?= $modalId ?>');
         if (!modalEl) return;
+
+        modalEl.addEventListener('form:filled', function (event) {
+            var detail = event.detail || {};
+            var container = modalEl.querySelector('.js-dokumen-seminar-list');
+            if (!container) return;
+
+            container.innerHTML = '';
+            if (detail.mode !== 'detail' || !detail.row || !Array.isArray(detail.row.dokumen_peserta) || detail.row.dokumen_peserta.length === 0) {
+                var emptyDiv = document.createElement('div');
+                emptyDiv.className = 'small text-secondary';
+                emptyDiv.textContent = 'Belum ada dokumen tersedia.';
+                container.appendChild(emptyDiv);
+                return;
+            }
+
+            detail.row.dokumen_peserta.forEach(function (peserta) {
+                var wrapper = document.createElement('div');
+                wrapper.className = 'border rounded-3 p-3 bg-light';
+
+                var header = document.createElement('div');
+                header.className = 'fw-semibold small text-dark mb-2';
+                header.textContent = (peserta.nama || '-') + ' (' + (peserta.nim || '-') + ')';
+                wrapper.appendChild(header);
+
+                var btnRow = document.createElement('div');
+                btnRow.className = 'd-flex flex-wrap gap-2';
+
+                (peserta.dokumen || []).forEach(function (doc) {
+                    if (doc.lengkap) {
+                        var link = document.createElement('a');
+                        link.href = doc.url;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.title = 'Download / Cetak ' + doc.label;
+                        link.className = 'btn btn-sm text-white fw-semibold px-2 py-1 rounded-3 d-inline-flex align-items-center gap-2';
+                        link.style.backgroundColor = '#004684';
+                        link.style.fontSize = '0.8rem';
+                        link.innerHTML = '<i class="bi bi-download"></i><span>Download ' + doc.label.replace(/</g, '&lt;') + '</span>';
+                        btnRow.appendChild(link);
+                    } else {
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.disabled = true;
+                        btn.title = 'Data belum lengkap: ' + ((doc.kurang || []).join(', ') || 'Data belum lengkap');
+                        btn.className = 'btn btn-sm text-white fw-semibold px-2 py-1 rounded-3 d-inline-flex align-items-center gap-2 opacity-50';
+                        btn.style.backgroundColor = '#004684';
+                        btn.style.fontSize = '0.8rem';
+                        btn.style.cursor = 'not-allowed';
+                        btn.innerHTML = '<i class="bi bi-download"></i><span>Download ' + doc.label.replace(/</g, '&lt;') + '</span>';
+                        btnRow.appendChild(btn);
+                    }
+                });
+
+                wrapper.appendChild(btnRow);
+                container.appendChild(wrapper);
+            });
+        });
 
         var form              = modalEl.querySelector('.js-form');
         var studentWrap       = modalEl.querySelector('.js-student-wrapper');

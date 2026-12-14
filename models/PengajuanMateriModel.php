@@ -15,9 +15,17 @@ class PengajuanMateriModel
     public function getMahasiswaByAkunId($akunId)
     {
         $stmt = $this->db->prepare(
-            "SELECT id, nim, nama, program_studi_id
-               FROM mahasiswa
-              WHERE akun_id = :akun_id
+            "SELECT m.id,
+                    m.nim,
+                    m.nama,
+                    m.program_studi_id,
+                    a.email,
+                    ps.nama AS prodi_nama,
+                    ps.jenjang AS prodi_jenjang
+               FROM mahasiswa m
+               LEFT JOIN akun a ON a.id = m.akun_id
+               LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
+              WHERE m.akun_id = :akun_id
               LIMIT 1"
         );
         $stmt->execute([':akun_id' => (int) $akunId]);
@@ -263,34 +271,9 @@ class PengajuanMateriModel
         $referensiInternasional = [];
 
         if ($pembahasan !== false) {
-            $stmtRef = $this->db->prepare(
-                "SELECT referensi, link, jenis
-                   FROM referensi_pembahasan
-                  WHERE pembahasan_id = :pembahasan_id
-                  ORDER BY id ASC"
-            );
-            $stmtRef->execute([':pembahasan_id' => (int) $pembahasan['id']]);
-            foreach ($stmtRef->fetchAll(PDO::FETCH_ASSOC) as $refRow) {
-                $link  = trim((string) ($refRow['link'] ?? ''));
-                $jenis = strtolower(trim((string) ($refRow['jenis'] ?? '')));
-                $raw   = (string) ($refRow['referensi'] ?? '');
-
-                if ($link !== '' || strpos($raw, '|') === false) {
-                    $parsed = [
-                        'kategori' => ($jenis === 'internasional') ? 'internasional' : 'nasional',
-                        'judul'    => trim($raw),
-                        'url'      => $link,
-                    ];
-                } else {
-                    $parsed = $this->parseReferensiString($raw);
-                }
-
-                if ($parsed['kategori'] === 'internasional') {
-                    $referensiInternasional[] = $parsed;
-                } else {
-                    $referensiNasional[] = $parsed;
-                }
-            }
+            $refs = $this->fetchPembahasanReferensi((int) $pembahasan['id']);
+            $referensiNasional      = $refs['nasional'];
+            $referensiInternasional = $refs['internasional'];
         }
 
         // Ambil penugasan pembimbing yang belum selesai untuk step persetujuan.
@@ -299,7 +282,11 @@ class PengajuanMateriModel
                FROM bimbingan_mahasiswa bm
                JOIN dosen d ON d.id = bm.dosen_id
               WHERE bm.mahasiswa_id = :mahasiswa_id
+<<<<<<< HEAD
                 AND bm.status <> 'selesai'
+=======
+                 AND LOWER(TRIM(bm.status)) NOT IN ('', 'selesai')
+>>>>>>> 93d04255a8629f8d0da35dafd1f7a549a428d984
               ORDER BY bm.id ASC"
         );
         $stmtPembimbing->execute([':mahasiswa_id' => $mahasiswaId]);
@@ -320,64 +307,120 @@ class PengajuanMateriModel
         ];
     }
 
+    private function fetchPembahasanReferensi($pembahasanId)
+    {
+        $nasional      = [];
+        $internasional = [];
+
+        if ((int) $pembahasanId < 1) {
+            return ['nasional' => $nasional, 'internasional' => $internasional];
+        }
+
+        $stmtRef = $this->db->prepare(
+            "SELECT referensi, link, jenis
+               FROM referensi_pembahasan
+              WHERE pembahasan_id = :pembahasan_id
+              ORDER BY id ASC"
+        );
+        $stmtRef->execute([':pembahasan_id' => (int) $pembahasanId]);
+
+        foreach ($stmtRef->fetchAll(PDO::FETCH_ASSOC) as $refRow) {
+            $link  = trim((string) ($refRow['link'] ?? ''));
+            $jenis = strtolower(trim((string) ($refRow['jenis'] ?? '')));
+            $raw   = (string) ($refRow['referensi'] ?? '');
+
+            if ($link !== '' || strpos($raw, '|') === false) {
+                $parsed = [
+                    'kategori' => ($jenis === 'internasional') ? 'internasional' : 'nasional',
+                    'judul'    => trim($raw),
+                    'url'      => $link,
+                ];
+            } else {
+                $parsed = $this->parseReferensiString($raw);
+            }
+
+            if ($parsed['kategori'] === 'internasional') {
+                $internasional[] = $parsed;
+            } else {
+                $nasional[] = $parsed;
+            }
+        }
+
+        return ['nasional' => $nasional, 'internasional' => $internasional];
+    }
+
+    private function fetchInvitationDetails($whereSql, array $params)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT ak.id,
+                    ak.id AS anggota_kelompok_id,
+                    ak.kelompok_id,
+                    ak.mahasiswa_id,
+                    ak.status_konfirmasi,
+                    kl.nama_kelompok,
+                    mhs.nama AS anggota_nama,
+                    mhs.nim AS anggota_nim,
+                    a_mhs.email AS anggota_email,
+                    ps_mhs.nama AS anggota_prodi,
+                    ps_mhs.jenjang AS anggota_jenjang,
+                    ketua.nama AS ketua_nama,
+                    ketua.nim AS ketua_nim,
+                    pb.id AS pembahasan_id,
+                    pb.topik_id,
+                    pb.judul AS judul_usulan,
+                    pb.sub_judul AS sub_judul_ketua,
+                    pb.abstrak,
+                    pb.studi_kasus,
+                    t.nama AS topik_nama,
+                    EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = pb.topik_id) AS topik_dari_dosen
+               FROM anggota_kelompok ak
+               JOIN mahasiswa mhs ON mhs.id = ak.mahasiswa_id
+               LEFT JOIN akun a_mhs ON a_mhs.id = mhs.akun_id
+               LEFT JOIN program_studi ps_mhs ON ps_mhs.id = mhs.program_studi_id
+               JOIN kelompok kl ON kl.id = ak.kelompok_id
+               JOIN anggota_kelompok ak_k ON ak_k.id = (
+                   SELECT MIN(ak2.id) FROM anggota_kelompok ak2 WHERE ak2.kelompok_id = kl.id
+               )
+               JOIN mahasiswa ketua ON ketua.id = ak_k.mahasiswa_id
+               LEFT JOIN pendaftaran p ON p.kelompok_id = kl.id
+               LEFT JOIN pendaftaran_pembahasan pp
+                 ON pp.pendaftaran_id = p.id AND pp.mahasiswa_id = ketua.id
+               LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
+               LEFT JOIN topik t ON t.id = pb.topik_id
+              WHERE {$whereSql}
+              ORDER BY ak.id DESC"
+        );
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+            $refs = $this->fetchPembahasanReferensi((int) ($row['pembahasan_id'] ?? 0));
+            $row['referensi_nasional']      = $refs['nasional'];
+            $row['referensi_internasional'] = $refs['internasional'];
+        }
+        unset($row);
+
+        return $rows;
+    }
+
     /**
      * Ambil daftar undangan bergabung kelompok yang masih menunggu konfirmasi mahasiswa ini.
      */
     public function getPendingInvitations($mahasiswaId)
     {
-        $stmt = $this->db->prepare(
-            "SELECT ak.id AS anggota_kelompok_id,
-                    ak.kelompok_id,
-                    kl.nama_kelompok,
-                    ketua.nama AS ketua_nama,
-                    ketua.nim AS ketua_nim,
-                    pb.judul AS judul_usulan,
-                    t.nama AS topik_nama
-               FROM anggota_kelompok ak
-               JOIN kelompok kl ON kl.id = ak.kelompok_id
-               JOIN anggota_kelompok ak_k ON ak_k.id = (
-                   SELECT MIN(ak2.id) FROM anggota_kelompok ak2 WHERE ak2.kelompok_id = kl.id
-               )
-               JOIN mahasiswa ketua ON ketua.id = ak_k.mahasiswa_id
-               LEFT JOIN pendaftaran p ON p.kelompok_id = kl.id
-               LEFT JOIN pendaftaran_pembahasan pp
-                 ON pp.pendaftaran_id = p.id AND pp.mahasiswa_id = ketua.id
-               LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-               LEFT JOIN topik t ON t.id = pb.topik_id
-              WHERE ak.mahasiswa_id = :mahasiswa_id
-                AND ak.status_konfirmasi = 'menunggu'
-              ORDER BY ak.id DESC"
+        return $this->fetchInvitationDetails(
+            "ak.mahasiswa_id = :mahasiswa_id AND ak.status_konfirmasi = 'menunggu'",
+            [':mahasiswa_id' => (int) $mahasiswaId]
         );
-        $stmt->execute([':mahasiswa_id' => (int) $mahasiswaId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function getInvitationById($anggotaKelompokId)
     {
-        $stmt = $this->db->prepare(
-            "SELECT ak.id, ak.kelompok_id, ak.mahasiswa_id, ak.status_konfirmasi,
-                    kl.nama_kelompok,
-                    ketua.nama AS ketua_nama,
-                    ketua.nim AS ketua_nim,
-                    pb.judul AS judul_usulan,
-                    t.nama AS topik_nama
-               FROM anggota_kelompok ak
-               JOIN kelompok kl ON kl.id = ak.kelompok_id
-               JOIN anggota_kelompok ak_k ON ak_k.id = (
-                   SELECT MIN(ak2.id) FROM anggota_kelompok ak2 WHERE ak2.kelompok_id = kl.id
-               )
-               JOIN mahasiswa ketua ON ketua.id = ak_k.mahasiswa_id
-               LEFT JOIN pendaftaran p ON p.kelompok_id = kl.id
-               LEFT JOIN pendaftaran_pembahasan pp
-                 ON pp.pendaftaran_id = p.id AND pp.mahasiswa_id = ketua.id
-               LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-               LEFT JOIN topik t ON t.id = pb.topik_id
-              WHERE ak.id = :id
-              LIMIT 1"
+        $rows = $this->fetchInvitationDetails(
+            "ak.id = :id",
+            [':id' => (int) $anggotaKelompokId]
         );
-        $stmt->execute([':id' => (int) $anggotaKelompokId]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row === false ? null : $row;
+        return $rows[0] ?? null;
     }
 
     /**
@@ -391,6 +434,7 @@ class PengajuanMateriModel
         $mahasiswaId = (int) $mahasiswaId;
         $statusBaru = ($aksi === 'terima') ? 'disetujui' : 'ditolak';
 
+        $judul    = trim((string) ($memberData['judul'] ?? ''));
         $subJudul = trim((string) ($memberData['sub_judul'] ?? ''));
         $dosenIds = array_values(array_unique(array_filter(
             array_map('intval', $memberData['dosen_ids'] ?? []),
@@ -400,10 +444,10 @@ class PengajuanMateriModel
         )));
 
         if ($statusBaru === 'disetujui') {
-            if ($subJudul === '') {
-                throw new RuntimeException('Sub judul wajib diisi sebelum menerima undangan kelompok.');
+            if ($judul !== '' && (function_exists('mb_strlen') ? mb_strlen($judul, 'UTF-8') : strlen($judul)) > 255) {
+                throw new RuntimeException('Judul penelitian maksimal 255 karakter.');
             }
-            if ((function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
+            if ($subJudul !== '' && (function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
                 throw new RuntimeException('Sub judul maksimal 255 karakter.');
             }
             if (count($dosenIds) !== 3) {
@@ -460,6 +504,7 @@ class PengajuanMateriModel
                 $srcPmb = $stmtSrc->fetch(PDO::FETCH_ASSOC);
 
                 if ($srcPmb !== false) {
+                    $finalJudul = $judul !== '' ? $judul : (string) $srcPmb['judul'];
                     $stmtPmb = $this->db->prepare(
                         "INSERT INTO pembahasan (mahasiswa_id, topik_id, judul, sub_judul, abstrak, studi_kasus, status)
                          VALUES (:mahasiswa_id, :topik_id, :judul, :sub_judul, :abstrak, :studi_kasus, 'diajukan')"
@@ -467,8 +512,8 @@ class PengajuanMateriModel
                     $stmtPmb->execute([
                         ':mahasiswa_id' => $mahasiswaId,
                         ':topik_id'     => $srcPmb['topik_id'] !== null ? (int) $srcPmb['topik_id'] : null,
-                        ':judul'        => $srcPmb['judul'],
-                        ':sub_judul'    => $subJudul,
+                        ':judul'        => $finalJudul,
+                        ':sub_judul'    => $subJudul !== '' ? $subJudul : null,
                         ':abstrak'      => $srcPmb['abstrak'],
                         ':studi_kasus'  => $srcPmb['studi_kasus'],
                     ]);
@@ -904,12 +949,13 @@ class PengajuanMateriModel
                 ]);
             } else {
                 $stmtPend = $this->db->prepare(
-                    "INSERT INTO pendaftaran (kelompok_id, status)
-                     VALUES (:kelompok_id, :status)"
+                    "INSERT INTO pendaftaran (kelompok_id, status, tanggal_pengajuan)
+                     VALUES (:kelompok_id, :status, CASE WHEN :langsung = 1 THEN NOW() ELSE NULL END)"
                 );
                 $stmtPend->execute([
                     ':kelompok_id' => $kelompokId,
                     ':status'      => $statusPendaftaran,
+                    ':langsung'    => empty($invitedIds) ? 1 : 0,
                 ]);
                 $pendaftaranId = (int) $this->db->lastInsertId();
 

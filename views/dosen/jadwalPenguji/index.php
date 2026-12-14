@@ -15,7 +15,7 @@ foreach ($upcoming as $event) {
 }
 $modalEvents = $modalEvents ?? [];
 $calendarDays = $calendarDays ?? [];
-$weekdays = $weekdays ?? ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+$weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 $academicPeriodLabel = $academicPeriodLabel ?? 'Periode akademik aktif belum ditetapkan';
 
 $e = fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -62,22 +62,6 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-calendar-heading,.jp-upcoming h2 { color:var(--primary,#004684);font-size:18px;font-weight:700;margin:0; }
 .jp-calendar-controls { align-items:center;display:flex;flex-wrap:wrap;gap:.8rem;justify-content:flex-end; }
 .jp-calendar-title { align-items:center;display:flex;gap:.8rem; }
-.jp-calendar-title strong { color:var(--color-text,#1E293B);font-size:14px;font-weight:700;line-height:1.5;min-width:130px;text-align:center; }
-.jp-month-nav { align-items:center;background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--primary,#004684);display:inline-flex;height:34px;justify-content:center;text-decoration:none;width:34px; }
-.jp-weekdays,.jp-days { display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); }
-.jp-weekdays div { color:var(--primary,#004684);font-size:12px;font-weight:700;padding:8px 0;text-align:center; }
-.jp-day { background:#fff;border:0;border-right:1px solid var(--color-border,#E2E8F0);border-top:1px solid var(--color-border,#E2E8F0);min-height:112px;overflow:hidden;padding:.45rem; }
-.jp-day:nth-child(7n) { border-right:0; }
-.jp-day.outside { background:var(--bg-input,#F8FAFC); }
-.jp-day-number { align-items:center;color:var(--color-text,#1E293B);display:inline-flex;font-size:14px;height:27px;justify-content:center;margin-bottom:.3rem;width:27px; }
-.jp-day.outside .jp-day-number { color:var(--color-text-desc,#64748B); }
-.jp-weekdays div:last-child { color:var(--danger,#DC3545); }
-.jp-day:nth-child(7n):not(.outside):not(.today) .jp-day-number { color:var(--danger,#DC3545); }
-.jp-day.today .jp-day-number { background:var(--primary,#004684);border-radius:8px;color:#fff;font-weight:700; }
-.jp-event { background:var(--color-secondary,#E8F1FA);border:1px solid var(--color-secondary,#E8F1FA);border-left:3px solid var(--primary,#004684);border-radius:8px;color:var(--primary,#004684);cursor:pointer;display:block;font-size:12px;line-height:1.25;margin:.22rem 0;max-width:100%;overflow:hidden;padding:.32rem .4rem;text-align:left;text-overflow:ellipsis;white-space:nowrap;width:100%; }
-.jp-event.proposal { background:#E8F8F7;border-left-color:var(--color-tertiary,#00A6A6);color:#087F8C; }
-.jp-event.skripsi { background:#FFF7E8;border-left-color:#F59E0B;border-color:#F59E0B;color:#B45309; }
-.jp-event.lainnya { background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684); }
 .jp-category-dropdown { max-width:100%;position:relative;width:165px; }
 .jp-category-toggle { align-items:center;background-color:#fff;background-image:none;border-color:var(--primary,#004684);border-radius:8px;color:var(--color-text,#1E293B);display:flex;font-size:12px;gap:.4rem;height:34px;min-height:34px;padding:.25rem .5rem;text-align:left;width:100%; }
 .jp-category-toggle:focus { border-color:var(--primary,#004684);box-shadow:0 0 0 .2rem rgba(0,70,132,.18); }
@@ -118,8 +102,6 @@ require_once __DIR__ . '/../../layout/header.php';
     .jp-stats { grid-template-columns: 1fr; gap: .65rem; }
     .jp-calendar-controls { justify-content:space-between;width:100%; }
     .jp-category-dropdown { flex:0 0 165px;width:165px; }
-    .jp-day { min-height: 78px; padding: .25rem; }
-    .jp-event { font-size: .65rem; padding: .25rem; }
 }
 </style>
 
@@ -166,14 +148,14 @@ require_once __DIR__ . '/../../layout/header.php';
     </section>
 
     <div class="jp-layout">
-        <section class="jp-card jp-calendar-card" aria-label="Kalender sidang sebagai penguji">
+        <section class="jp-card jp-calendar-card" data-cal-container="dosen-penguji" aria-label="Kalender sidang sebagai penguji">
             <div class="jp-calendar-head">
                 <h2 class="jp-calendar-heading">Kalender Sidang</h2>
                 <div class="jp-calendar-controls">
                     <div class="jp-calendar-title">
-                        <a class="jp-month-nav" href="<?= $monthUrl($previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
-                        <strong><?= $e($monthLabel) ?></strong>
-                        <a class="jp-month-nav" href="<?= $monthUrl($nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
+                        <a class="cal-nav-btn" data-cal-nav href="<?= $monthUrl($previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
+                        <strong class="cal-month-title"><?= $e($monthLabel) ?></strong>
+                        <a class="cal-nav-btn" data-cal-nav href="<?= $monthUrl($nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                     </div>
                     <div class="dropdown jp-category-dropdown">
                         <input type="hidden" id="jpCategoryFilter" value="all">
@@ -206,25 +188,45 @@ require_once __DIR__ . '/../../layout/header.php';
                 </div>
             </div>
 
-            <div class="jp-weekdays">
-                <?php foreach ($weekdays as $weekday): ?><div><?= $e($weekday) ?></div><?php endforeach; ?>
-            </div>
-            <div class="jp-days">
-                <?php foreach ($calendarDays as $day): ?>
-                    <div class="jp-day <?= $day['is_current_month'] ? '' : 'outside' ?> <?= $day['is_today'] ? 'today' : '' ?>">
-                        <span class="jp-day-number"><?= $e($day['day']) ?></span>
-                        <?php foreach ($day['events'] as $event): ?>
-                            <button type="button"
-                                    class="jp-event jp-filter-item <?= $e($event['jenis_class']) ?>"
-                                    data-stage="<?= $e($event['jenis_class']) ?>"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#sidangDetail<?= $e($event['id']) ?>"
-                                    title="<?= $e($event['jenis_label'] . ' · ' . $event['jam_mulai'] . ' · ' . ($event['peserta'][0]['nama'] ?? '')) ?>">
-                                <?= $e($event['jam_mulai']) ?> <?= $e($event['peserta'][0]['nama'] ?? $event['jenis_label']) ?>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
+            <div class="table-responsive">
+                <div class="cal-grid" style="min-width: 520px;">
+                    <?php foreach ($weekdays as $index => $weekday): ?>
+                        <div class="cal-head <?= $index === 6 ? 'is-sun' : '' ?>"><?= $e($weekday) ?></div>
+                    <?php endforeach; ?>
+
+                    <?php foreach ($calendarDays as $dayIndex => $day): ?>
+                        <?php
+                        $dayEvents = $day['events'] ?? [];
+                        $eventCount = count($dayEvents);
+                        $hasOverflow = $eventCount > 3;
+                        $isSun = (($dayIndex + 1) % 7) === 0;
+                        $cellClasses = ['cal-cell'];
+                        if (!$day['is_current_month']) $cellClasses[] = 'is-other';
+                        if ($isSun) $cellClasses[] = 'is-sun';
+                        if ($day['is_today']) $cellClasses[] = 'is-today';
+                        if ($eventCount > 0) $cellClasses[] = 'is-clickable';
+                        ?>
+                        <div class="<?= implode(' ', $cellClasses) ?>" data-cal-date="<?= $e($day['date']) ?>">
+                            <div class="cal-num">
+                                <span class="cal-num-val"><?= $e($day['day']) ?></span>
+                                <?php if ($day['is_today']): ?><span class="cal-today-badge">HARI INI</span><?php endif; ?>
+                            </div>
+                            <?php foreach ($dayEvents as $evIndex => $event): ?>
+                                <button type="button"
+                                        class="cal-ev jp-filter-item <?= $e($event['jenis_class']) ?><?= $event['jenis_class'] === 'skripsi' ? ' tone-amber' : '' ?><?= ($hasOverflow && $evIndex >= 2) ? ' cal-ev-overflow' : '' ?>"
+                                        data-stage="<?= $e($event['jenis_class']) ?>"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#sidangDetail<?= $e($event['id']) ?>"
+                                        title="<?= $e($event['jenis_label'] . ' · ' . $event['jam_mulai'] . ' · ' . ($event['peserta'][0]['nama'] ?? '')) ?>">
+                                    <?= $e($event['jam_mulai']) ?> <?= $e($event['peserta'][0]['nama'] ?? $event['jenis_label']) ?>
+                                </button>
+                            <?php endforeach; ?>
+                            <?php if ($hasOverflow): ?>
+                                <button type="button" class="cal-more" data-cal-more="1">+<?= $eventCount - 2 ?> lainnya</button>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
 
             <div class="jp-legend">
@@ -267,36 +269,55 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
 </main>
 
+<div data-cal-modals="dosen-penguji">
 <?php
 $sidangModalEvents = $modalEvents;
 require __DIR__ . '/../partials/sidangDetailModals.php';
 ?>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const categoryFilter = document.getElementById('jpCategoryFilter');
-    if (!categoryFilter) return;
+    let activeCategory = 'all';
 
-    const categoryOptions = document.querySelectorAll('.jp-category-option');
-    const categoryLabel = document.querySelector('.jp-category-label');
     const applyCategoryFilter = function (category) {
-        categoryFilter.value = category;
-        categoryOptions.forEach(function (option) {
-            const isSelected = option.dataset.value === category;
-            option.classList.toggle('is-selected', isSelected);
-            option.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-            if (isSelected) categoryLabel.textContent = option.querySelector('span').textContent.trim();
-        });
+        activeCategory = category || 'all';
+        const calSection = document.querySelector('[data-cal-container="dosen-penguji"]');
+        if (calSection) {
+            const categoryFilter = calSection.querySelector('#jpCategoryFilter');
+            const categoryOptions = calSection.querySelectorAll('.jp-category-option');
+            const categoryLabel = calSection.querySelector('.jp-category-label');
+
+            if (categoryFilter) categoryFilter.value = activeCategory;
+            categoryOptions.forEach(function (option) {
+                const isSelected = option.dataset.value === activeCategory;
+                option.classList.toggle('is-selected', isSelected);
+                option.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                if (isSelected && categoryLabel) {
+                    categoryLabel.textContent = option.querySelector('span').textContent.trim();
+                }
+            });
+        }
 
         document.querySelectorAll('.jp-filter-item[data-stage]').forEach(function (item) {
-            item.classList.toggle('d-none', category !== 'all' && item.dataset.stage !== category);
+            item.classList.toggle('d-none', activeCategory !== 'all' && item.dataset.stage !== activeCategory);
         });
+
+        if (calSection && window.AppCalendar) {
+            window.AppCalendar.applyCellLimit(calSection);
+        }
     };
 
-    categoryOptions.forEach(function (option) {
-        option.addEventListener('click', function () {
-            applyCategoryFilter(option.dataset.value);
-        });
+    document.addEventListener('click', function (event) {
+        const option = event.target.closest('.jp-category-option');
+        if (!option) return;
+        applyCategoryFilter(option.dataset.value);
+    });
+
+    document.addEventListener('calendar:updated', function (event) {
+        if (event.detail && event.detail.id === 'dosen-penguji') {
+            applyCategoryFilter(activeCategory);
+        }
     });
 });
 </script>

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../models/AuthModel.php';
 require_once __DIR__ . '/../core/PasswordPolicy.php';
+require_once __DIR__ . '/../core/ActivityLogger.php';
 
 class Auth
 {
@@ -61,6 +62,15 @@ class Auth
             $_SESSION['password_must_change'] = (int) ($user['password_must_change'] ?? 0);
             $_SESSION['password_change_state_checked'] = 1;
 
+            ActivityLogger::log(
+                'login',
+                'auth',
+                'Login berhasil sebagai ' . $user['tipe_profil'],
+                (int) $user['id'],
+                (string) ($user['nama'] ?? $user['email']),
+                (string) $user['tipe_profil']
+            );
+
             if ($_SESSION['password_must_change'] === 1) {
                 header('Location: ' . BASE_URL . '/auth/change-password');
                 exit();
@@ -69,6 +79,15 @@ class Auth
             header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($user['tipe_profil']));
             exit();
         }
+
+        ActivityLogger::log(
+            'login_gagal',
+            'auth',
+            'Percobaan login gagal untuk identifier: ' . $identifier,
+            0,
+            $identifier,
+            'guest'
+        );
 
         $error_message = 'Email / NIM / NIP atau kata sandi salah.';
         $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
@@ -102,6 +121,7 @@ class Auth
                 $this->model->changePassword($_SESSION['user_id'], $password);
                 $_SESSION['password_must_change'] = 0;
                 $_SESSION['password_change_state_checked'] = 1;
+                ActivityLogger::log('change_password', 'auth', 'Mengubah kata sandi akun');
                 header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($_SESSION['user_tipe']));
                 exit();
             }
@@ -123,6 +143,9 @@ class Auth
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
+        }
+        if (!empty($_SESSION['user_id'])) {
+            ActivityLogger::log('logout', 'auth', 'Logout dari sistem');
         }
         $_SESSION = [];
 

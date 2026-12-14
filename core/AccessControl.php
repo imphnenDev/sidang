@@ -36,10 +36,15 @@ class AccessControl
             return false;
         }
 
-        if (in_array($permission, ['view', 'create', 'update', 'delete'], true)
-            && preg_match('#^(komite|dosen|mahasiswa)/#', $module)
-            && self::hasSuperadminRole($accountId)) {
-            return true;
+        if (self::hasSuperadminRole($accountId)) {
+            $superadminModules = [
+                'komite/dasbor',
+                'komite/akun-komite',
+                'komite/log-aktivitas',
+                'komite/role',
+            ];
+            return in_array($module, $superadminModules, true)
+                && in_array($permission, ['view', 'create', 'update', 'delete'], true);
         }
 
         if ($profile === 'komite' && $module === 'komite/role'
@@ -59,6 +64,11 @@ class AccessControl
         ];
         $alias = $dashboardAlias[$module] ?? null;
         return $alias !== null && isset($grants[$alias][$permission]);
+    }
+
+    public static function isSuperadmin($accountId)
+    {
+        return self::hasSuperadminRole((int) $accountId);
     }
 
     private static function hasSuperadminRole($accountId)

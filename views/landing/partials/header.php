@@ -13,7 +13,6 @@ $activePage = $activePage ?? 'beranda';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
   <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/landing.css">
 </head>
 <body>
@@ -24,8 +23,8 @@ $activePage = $activePage ?? 'beranda';
         <span>Jurusan Teknik Informatika dan Komputer</span>
       </div>
     </div>
-    <nav class="navbar navigation header-inner" aria-label="Navigasi utama">
-      <div class="navbar-start">
+    <div class="header-main">
+      <div class="header-inner navigation">
         <a class="brand" href="<?= $baseUrl ?>/" aria-label="SIDANG, beranda">
           <img class="brand-logo" src="<?= $baseUrl ?>/assets/img/logoTIK.png" alt="">
           <span class="brand-copy">
@@ -33,12 +32,32 @@ $activePage = $activePage ?? 'beranda';
             <span>Sistem Penilaian Sempro dan Skripsi</span>
           </span>
         </a>
+
+        <nav class="site-nav" aria-label="Navigasi utama">
+          <button
+            class="menu-button"
+            type="button"
+            popovertarget="landing-menu"
+            popovertargetaction="toggle"
+            aria-controls="landing-menu"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+            <span>Menu</span>
+          </button>
+
+          <ul id="landing-menu" class="site-menu" popover="auto">
+            <li><a class="nav-link<?= $activePage === 'beranda' ? ' active' : '' ?>" href="<?= $baseUrl ?>/"<?= $activePage === 'beranda' ? ' aria-current="page"' : '' ?>>Beranda</a></li>
+            <li><a class="nav-link<?= $activePage === 'tentang' ? ' active' : '' ?>" href="<?= $baseUrl ?>/tentang"<?= $activePage === 'tentang' ? ' aria-current="page"' : '' ?>>Tentang</a></li>
+            <li><a class="nav-link<?= $activePage === 'fitur' ? ' active' : '' ?>" href="<?= $baseUrl ?>/fitur"<?= $activePage === 'fitur' ? ' aria-current="page"' : '' ?>>Fitur</a></li>
+            <li class="site-menu-cta">
+              <a class="button button-primary button-small" href="<?= $baseUrl ?>/auth">Masuk <span aria-hidden="true">→</span></a>
+            </li>
+          </ul>
+        </nav>
       </div>
-      <div class="navbar-end nav-actions">
-        <a class="nav-link<?= $activePage === 'beranda' ? ' active' : '' ?>" href="<?= $baseUrl ?>/"<?= $activePage === 'beranda' ? ' aria-current="page"' : '' ?>>Beranda</a>
-        <a class="nav-link<?= $activePage === 'tentang' ? ' active' : '' ?>" href="<?= $baseUrl ?>/tentang"<?= $activePage === 'tentang' ? ' aria-current="page"' : '' ?>>Tentang</a>
-        <a class="nav-link<?= $activePage === 'fitur' ? ' active' : '' ?>" href="<?= $baseUrl ?>/fitur"<?= $activePage === 'fitur' ? ' aria-current="page"' : '' ?>>Fitur</a>
-        <a class="btn btn-primary button button-primary button-small" href="<?= $baseUrl ?>/auth">Masuk <span aria-hidden="true">→</span></a>
-      </div>
-    </nav>
+    </div>
   </header>

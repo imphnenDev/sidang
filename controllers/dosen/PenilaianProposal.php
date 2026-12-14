@@ -47,6 +47,15 @@ class PenilaianProposal
             $this->perPage,
             ($currentPage - 1) * $this->perPage
         );
+        foreach ($rows as &$row) {
+            if (empty($row['boleh_menilai'])) {
+                continue;
+            }
+            $progress = $this->getProgress($dosenId, (int) $row['id']);
+            $row['resume_stage'] = $progress['stage'];
+            $row['resume_peserta_sidang_id'] = $progress['peserta_sidang_id'];
+        }
+        unset($row);
 
         $this->load->view('views/dosen/penilaianProposal/index.php', [
             'slug' => $this->slug,
@@ -80,31 +89,56 @@ class PenilaianProposal
         }
         if ($assessment === null) {
             http_response_code(404);
+        } elseif (!empty($assessment['sidang']['waktu_finalisasi'])) {
+            $this->redirectToIndex($dosenId, (int) $sidangId);
         } elseif ($assessment['peserta']) {
             $requestedPesertaId = filter_var($_GET['peserta_sidang_id'] ?? null, FILTER_VALIDATE_INT);
-            $pesertaTerpilih = $requestedPesertaId !== false && $requestedPesertaId > 0
+            $hasRequestedPeserta = $requestedPesertaId !== false && $requestedPesertaId > 0;
+            $pesertaTerpilih = $hasRequestedPeserta
                 ? $this->findPeserta($assessment['peserta'], (int) $requestedPesertaId)
-                : $this->getNextPeserta($assessment['peserta']);
+                : $this->getNextActionableParticipant($assessment['peserta']);
             if ($pesertaTerpilih === null) {
-                $pesertaTerpilih = $assessment['peserta'][0];
+                if ($hasRequestedPeserta) {
+                    http_response_code(404);
+                    $assessment = null;
+                } else {
+                    $this->redirectToIndex((int) $dosenId, (int) $sidangId);
+                }
             }
 
-            $pesertaBerikutnya = $this->getNextPeserta($assessment['peserta']);
-            if (
-                ($requestedPesertaId === false || $requestedPesertaId < 1)
-                && ($pesertaTerpilih['hasil'] !== null || $pesertaTerpilih['status_kehadiran'] !== 'hadir')
-                && $pesertaBerikutnya !== null
-                && (int) $pesertaBerikutnya['peserta_sidang_id'] !== (int) $pesertaTerpilih['peserta_sidang_id']
-            ) {
-                $this->redirectToParticipant((int) $sidangId, $dosenId, $pesertaBerikutnya);
-            }
+            if ($assessment !== null && $pesertaTerpilih !== null) {
+                if ($pesertaTerpilih['hasil'] !== null) {
+                    $pesertaBerikutnya = $this->getNextActionableParticipant($assessment['peserta']);
+                    if ($pesertaBerikutnya !== null) {
+                        $this->redirectToParticipant((int) $sidangId, $dosenId, $pesertaBerikutnya);
+                    }
+                    $this->redirectToIndex((int) $dosenId, (int) $sidangId);
+                }
 
-            $assessment = $this->model->getAssessment(
-                (int) $sidangId,
-                $dosenId,
-                (int) $pesertaTerpilih['peserta_sidang_id'],
-                $drafts
-            );
+                $pesertaId = (int) $pesertaTerpilih['peserta_sidang_id'];
+                if (
+                    !$hasRequestedPeserta
+                    && (
+                        isset($drafts[$pesertaId])
+                        || !empty($pesertaTerpilih['penilaian_lengkap'])
+                    )
+                ) {
+                    $this->redirectToParticipant((int) $sidangId, $dosenId, $pesertaTerpilih);
+                }
+
+                $this->saveProgress(
+                    (int) $dosenId,
+                    (int) $sidangId,
+                    'assessment',
+                    $pesertaId
+                );
+                $assessment = $this->model->getAssessment(
+                    (int) $sidangId,
+                    $dosenId,
+                    $pesertaId,
+                    $this->getDrafts($dosenId, (int) $sidangId)
+                );
+            }
         }
 
         $flash = $_SESSION['flash'] ?? null;
@@ -136,42 +170,54 @@ class PenilaianProposal
 
         if ($assessment === null) {
             http_response_code(404);
+        } elseif (!empty($assessment['sidang']['waktu_finalisasi'])) {
+            $this->redirectToIndex((int) $dosenId, (int) $sidangId);
         } elseif ($assessment['peserta']) {
             $requestedPesertaId = filter_var($_GET['peserta_sidang_id'] ?? null, FILTER_VALIDATE_INT);
-            $pesertaTerpilih = $requestedPesertaId !== false && $requestedPesertaId > 0
+            $hasRequestedPeserta = $requestedPesertaId !== false && $requestedPesertaId > 0;
+            $pesertaTerpilih = $hasRequestedPeserta
                 ? $this->findPeserta($assessment['peserta'], (int) $requestedPesertaId)
-                : $this->getNextPeserta($assessment['peserta']);
+                : $this->getNextActionableParticipant($assessment['peserta']);
             if ($pesertaTerpilih === null) {
-                $pesertaTerpilih = $assessment['peserta'][0];
+                if ($hasRequestedPeserta) {
+                    http_response_code(404);
+                    $assessment = null;
+                } else {
+                    $this->redirectToIndex((int) $dosenId, (int) $sidangId);
+                }
             }
 
-            $pesertaBerikutnya = $this->getNextPeserta($assessment['peserta']);
-            if (
-                ($requestedPesertaId === false || $requestedPesertaId < 1)
-                && ($pesertaTerpilih['hasil'] !== null || $pesertaTerpilih['status_kehadiran'] !== 'hadir')
-                && $pesertaBerikutnya !== null
-                && (int) $pesertaBerikutnya['peserta_sidang_id'] !== (int) $pesertaTerpilih['peserta_sidang_id']
-            ) {
-                $this->redirectToParticipant((int) $sidangId, $dosenId, $pesertaBerikutnya);
-            }
-            if (
-                $pesertaTerpilih['hasil'] === null
-                && empty($drafts[(int) $pesertaTerpilih['peserta_sidang_id']])
-                && empty($pesertaTerpilih['penilaian_lengkap'])
-            ) {
-                header(
-                    'Location: ' . BASE_URL . '/' . $this->slug . '/' . (int) $sidangId
-                    . '?peserta_sidang_id=' . (int) $pesertaTerpilih['peserta_sidang_id']
+            if ($assessment !== null && $pesertaTerpilih !== null) {
+                $pesertaId = (int) $pesertaTerpilih['peserta_sidang_id'];
+                if ($pesertaTerpilih['hasil'] !== null) {
+                    $pesertaBerikutnya = $this->getNextActionableParticipant($assessment['peserta']);
+                    if ($pesertaBerikutnya !== null) {
+                        $this->redirectToParticipant((int) $sidangId, $dosenId, $pesertaBerikutnya);
+                    }
+                    $this->redirectToIndex((int) $dosenId, (int) $sidangId);
+                }
+
+                if (
+                    $pesertaTerpilih['hasil'] === null
+                    && empty($drafts[$pesertaId])
+                    && empty($pesertaTerpilih['penilaian_lengkap'])
+                ) {
+                    $this->saveProgress((int) $dosenId, (int) $sidangId, 'assessment', $pesertaId);
+                    header(
+                        'Location: ' . BASE_URL . '/' . $this->slug . '/' . (int) $sidangId
+                        . '?peserta_sidang_id=' . $pesertaId
+                    );
+                    exit();
+                }
+
+                $this->saveProgress((int) $dosenId, (int) $sidangId, 'recap', $pesertaId);
+                $assessment = $this->model->getAssessment(
+                    (int) $sidangId,
+                    $dosenId,
+                    $pesertaId,
+                    $drafts
                 );
-                exit();
             }
-
-            $assessment = $this->model->getAssessment(
-                (int) $sidangId,
-                $dosenId,
-                (int) $pesertaTerpilih['peserta_sidang_id'],
-                $drafts
-            );
         }
 
         $flash = $_SESSION['flash'] ?? null;
@@ -286,7 +332,7 @@ class PenilaianProposal
                 unset($_SESSION['penilaian_proposal_draft'][$dosenId][$sidangId][$pesertaId]);
                 $assessment = $this->model->getAssessment($sidangId, $dosenId);
                 $pesertaBerikutnya = $assessment
-                    ? $this->getNextPeserta($assessment['peserta'])
+                    ? $this->getNextActionableParticipant($assessment['peserta'])
                     : null;
                 $_SESSION['flash'] = [
                     'type' => 'success',
@@ -295,6 +341,10 @@ class PenilaianProposal
                 if ($pesertaBerikutnya !== null) {
                     $this->redirectToParticipant($sidangId, $dosenId, $pesertaBerikutnya);
                 }
+                $this->clearProgress($dosenId, $sidangId);
+                unset($_SESSION['flash']);
+                header('Location: ' . BASE_URL . '/' . $this->slug);
+                exit();
             } catch (Throwable $exception) {
                 error_log($exception);
                 $_SESSION['flash'] = [
@@ -392,15 +442,79 @@ class PenilaianProposal
         return null;
     }
 
+    private function getNextActionableParticipant(array $peserta)
+    {
+        $nextPeserta = $this->getNextPeserta($peserta);
+        if ($nextPeserta !== null) {
+            return $nextPeserta;
+        }
+
+        foreach ($peserta as $item) {
+            if (
+                $item['hasil'] === null
+                && !in_array($item['status_kehadiran'], ['hadir', 'tidak_hadir'], true)
+            ) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
     private function redirectToParticipant($sidangId, $dosenId, array $peserta)
     {
         $pesertaId = (int) $peserta['peserta_sidang_id'];
         $drafts = $this->getDrafts($dosenId, $sidangId);
+        $stage = isset($drafts[$pesertaId]) || !empty($peserta['penilaian_lengkap'])
+            ? 'recap'
+            : 'assessment';
+        $this->saveProgress($dosenId, $sidangId, $stage, $pesertaId);
+
         $url = BASE_URL . '/' . $this->slug . '/' . (int) $sidangId;
-        if (isset($drafts[$pesertaId]) || !empty($peserta['penilaian_lengkap'])) {
+        if ($stage === 'recap') {
             $url .= '/recap';
         }
         header('Location: ' . $url . '?peserta_sidang_id=' . $pesertaId);
+        exit();
+    }
+
+    private function getProgress($dosenId, $sidangId)
+    {
+        $progress = $_SESSION['penilaian_proposal_progress'][$dosenId][$sidangId] ?? [];
+        $stage = is_array($progress) && in_array($progress['stage'] ?? null, ['assessment', 'recap'], true)
+            ? $progress['stage']
+            : 'assessment';
+        $pesertaId = is_array($progress)
+            ? filter_var($progress['peserta_sidang_id'] ?? null, FILTER_VALIDATE_INT)
+            : false;
+
+        return [
+            'stage' => $stage,
+            'peserta_sidang_id' => $pesertaId !== false && $pesertaId > 0 ? (int) $pesertaId : null,
+        ];
+    }
+
+    private function saveProgress($dosenId, $sidangId, $stage, $pesertaId = null)
+    {
+        if (!in_array($stage, ['assessment', 'recap'], true)) {
+            throw new InvalidArgumentException('Tahap penilaian proposal tidak valid.');
+        }
+
+        $_SESSION['penilaian_proposal_progress'][(int) $dosenId][(int) $sidangId] = [
+            'stage' => $stage,
+            'peserta_sidang_id' => $pesertaId !== null ? (int) $pesertaId : null,
+        ];
+    }
+
+    private function clearProgress($dosenId, $sidangId)
+    {
+        unset($_SESSION['penilaian_proposal_progress'][(int) $dosenId][(int) $sidangId]);
+    }
+
+    private function redirectToIndex($dosenId, $sidangId)
+    {
+        $this->clearProgress($dosenId, $sidangId);
+        header('Location: ' . BASE_URL . '/' . $this->slug);
         exit();
     }
 

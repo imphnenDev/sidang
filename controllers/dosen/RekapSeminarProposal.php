@@ -1,9 +1,12 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class RekapSeminarProposal
 {
     private $load;
     private $model;
+    private $rekapModel;
 
     private $listViewPath = 'views/dosen/rekapSeminarProposal/index.php';
     private $slug         = 'dosen/rekap-seminar-proposal';
@@ -17,6 +20,7 @@ class RekapSeminarProposal
 
         $this->load  = new Loader();
         $this->model = $this->load->model('RekapSeminarDosen');
+        $this->rekapModel = $this->load->model('RekapHasilProposal');
     }
 
     public function index()
@@ -66,18 +70,45 @@ class RekapSeminarProposal
             return;
         }
 
-        $detail = $this->model->getById($pesertaId, $dosenId);
+        $detail = $this->rekapModel->getRekapProposalByPesertaSidangIdForDosen(
+            $pesertaId,
+            $dosenId,
+            'pembimbing'
+        );
         if ($detail === null) {
             http_response_code(404);
             echo '404 - Rekap nilai seminar proposal tidak ditemukan';
             return;
         }
 
-        // Placeholder sementara untuk halaman detail Rekap Nilai
-        $this->load->view('views/errors/under-construction.php', [
-            'slug'       => $this->slug,
-            'menuKey'    => 'dosen',
-            'breadcrumb' => 'Rekap Nilai',
+        $dokumenStatus = DokumenSidangHelper::evaluateProposalDokumen($detail);
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        if ($cetak !== '') {
+            foreach (DokumenSidangHelper::getProposalDokumenList() as $doc) {
+                if ($doc['param'] === $cetak) {
+                    if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
+                        $this->load->view($doc['view'], [
+                            'slug'      => $this->slug,
+                            'menuKey'   => 'dosen',
+                            'mahasiswa' => $detail['header'] ?? [],
+                            'rekap'     => $detail,
+                            'backUrl'   => BASE_URL . '/' . $this->slug . '/' . $pesertaId,
+                        ]);
+                        return;
+                    }
+                    header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
+                    exit();
+                }
+            }
+        }
+
+        $this->load->view('views/dosen/rekapSeminarProposal/recap.php', [
+            'slug'          => $this->slug,
+            'menuKey'       => 'dosen',
+            'pageTitle'     => 'Rekap Hasil Seminar Proposal',
+            'rekap'         => $detail,
+            'pesertaId'     => $pesertaId,
+            'dokumenStatus' => $dokumenStatus,
         ]);
     }
 
@@ -89,7 +120,9 @@ class RekapSeminarProposal
     private function resolveDosenId()
     {
         if (empty($_SESSION['user_id'])) {
-            return null;
+            http_response_code(403);
+            echo '403 - Halaman ini hanya untuk dosen';
+            return false;
         }
 
         if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'dosen') {

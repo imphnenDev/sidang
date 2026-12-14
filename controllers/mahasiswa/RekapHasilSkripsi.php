@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class RekapHasilSkripsi
 {
     private $load;
@@ -22,33 +24,37 @@ class RekapHasilSkripsi
             return;
         }
 
-        $rekap            = $this->model->getRekapSkripsiByMahasiswaId((int) $mhs['id']);
-        $statusInfo       = $this->resolveStatusInfo($rekap);
-        $tanggalSidang    = $rekap['header']['tanggal'] ?? null;
-        $tanggalFormatted = $this->formatTanggalIndonesia($tanggalSidang);
-        $batasRevisi      = $this->addWorkingDaysFormatted($tanggalSidang, 10);
+        $rekap             = $this->model->getRekapSkripsiByMahasiswaId((int) $mhs['id']);
+        $statusInfo        = $this->resolveStatusInfo($rekap);
+        $tanggalSidang     = $rekap['header']['tanggal'] ?? null;
+        $tanggalFormatted  = $this->formatTanggalIndonesia($tanggalSidang);
+        $batasRevisi       = $this->addWorkingDaysFormatted($tanggalSidang, 10);
+        $beritaAcaraStatus = DokumenSidangHelper::cekKelengkapanBeritaAcaraSkripsi($rekap, $mhs);
 
-        if (($_GET['cetak'] ?? '') === 'berita-acara' && $rekap !== null) {
-            $this->load->view('views/mahasiswa/rekapHasilSkripsi/berita_acara.php', [
-                'slug'             => 'mahasiswa/rekap-hasil-skripsi',
-                'menuKey'          => 'mahasiswa',
-                'mahasiswa'        => $mhs,
-                'rekap'            => $rekap,
-                'statusInfo'       => $statusInfo,
-                'tanggalFormatted' => $tanggalFormatted,
-                'batasRevisi'      => $batasRevisi,
-            ]);
-            return;
+        if (($_GET['cetak'] ?? '') === 'berita-acara') {
+            if ($beritaAcaraStatus['lengkap']) {
+                $this->load->view('views/mahasiswa/dokumen/berita_acara_skripsi.php', [
+                    'slug'      => 'mahasiswa/rekap-hasil-skripsi',
+                    'menuKey'   => 'mahasiswa',
+                    'mahasiswa' => $mhs,
+                    'rekap'     => $rekap,
+                    'backUrl'   => BASE_URL . '/mahasiswa/rekap-hasil-skripsi',
+                ]);
+                return;
+            }
+            header('Location: ' . BASE_URL . '/mahasiswa/rekap-hasil-skripsi');
+            exit();
         }
 
         $this->load->view('views/mahasiswa/rekapHasilSkripsi/index.php', [
-            'slug'             => 'mahasiswa/rekap-hasil-skripsi',
-            'menuKey'          => 'mahasiswa',
-            'mahasiswa'        => $mhs,
-            'rekap'            => $rekap,
-            'statusInfo'       => $statusInfo,
-            'tanggalFormatted' => $tanggalFormatted,
-            'batasRevisi'      => $batasRevisi,
+            'slug'              => 'mahasiswa/rekap-hasil-skripsi',
+            'menuKey'           => 'mahasiswa',
+            'mahasiswa'         => $mhs,
+            'rekap'             => $rekap,
+            'statusInfo'        => $statusInfo,
+            'tanggalFormatted'  => $tanggalFormatted,
+            'batasRevisi'       => $batasRevisi,
+            'beritaAcaraStatus' => $beritaAcaraStatus,
         ]);
     }
 

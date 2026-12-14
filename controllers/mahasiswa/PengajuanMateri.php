@@ -344,16 +344,20 @@ class PengajuanMateri
             try {
                 $memberData = [];
                 if ($aksi === 'terima') {
+                    $judul    = trim((string) ($_POST['judul'] ?? ''));
                     $subJudul = trim((string) ($_POST['sub_judul'] ?? ''));
                     $dosenIds = [
                         (int) ($_POST['dosen_1'] ?? 0),
                         (int) ($_POST['dosen_2'] ?? 0),
                         (int) ($_POST['dosen_3'] ?? 0),
                     ];
-                    if ($subJudul === '') {
-                        throw new \RuntimeException('Sub judul wajib diisi sebelum menerima undangan.');
+                    if ($judul === '') {
+                        throw new \RuntimeException('Judul penelitian wajib diisi sebelum menerima undangan.');
                     }
-                    if ((function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
+                    if ((function_exists('mb_strlen') ? mb_strlen($judul, 'UTF-8') : strlen($judul)) > 255) {
+                        throw new \RuntimeException('Judul penelitian maksimal 255 karakter.');
+                    }
+                    if ($subJudul !== '' && (function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
                         throw new \RuntimeException('Sub judul maksimal 255 karakter.');
                     }
                     if (count(array_filter($dosenIds, static function ($id) {
@@ -362,6 +366,7 @@ class PengajuanMateri
                         throw new \RuntimeException('Wajib memilih 3 dosen pembimbing yang berbeda.');
                     }
                     $memberData = [
+                        'judul'     => $judul,
                         'sub_judul' => $subJudul,
                         'dosen_ids' => $dosenIds,
                     ];
@@ -535,7 +540,7 @@ class PengajuanMateri
         $hasPembimbingApproval = false;
         foreach ($pembimbing as $assignment) {
             $status = strtolower(trim((string) ($assignment['status'] ?? '')));
-            if ($status !== '' && !in_array($status, ['diajukan', 'selesai'], true)) {
+            if ($status === 'aktif') {
                 $hasPembimbingApproval = true;
                 break;
             }

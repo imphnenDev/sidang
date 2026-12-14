@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/RevisiSkripsiDosenModel.php';
 
 class DasborModel
 {
@@ -376,6 +377,9 @@ class DasborModel
                     'date'  => $keg['tgl_mulai'],
                     'type'  => $type,
                     'label' => $keg['nama'],
+                    'nama_kegiatan' => $keg['nama'],
+                    'tanggal_mulai' => $keg['tgl_mulai'],
+                    'tanggal_selesai' => $keg['tgl_selesai'],
                 ];
             }
             if (!empty($keg['tgl_selesai']) && $keg['tgl_selesai'] !== $keg['tgl_mulai']) {
@@ -383,6 +387,9 @@ class DasborModel
                     'date'  => $keg['tgl_selesai'],
                     'type'  => 'deadline',
                     'label' => 'Batas Akhir: ' . $keg['nama'],
+                    'nama_kegiatan' => $keg['nama'],
+                    'tanggal_mulai' => $keg['tgl_mulai'],
+                    'tanggal_selesai' => $keg['tgl_selesai'],
                 ];
             }
         }
@@ -402,6 +409,8 @@ class DasborModel
                 'date'  => $bim['tanggal'],
                 'type'  => 'selected',
                 'label' => 'Jadwal Bimbingan (' . ucfirst($bim['tahap']) . ')',
+                'tanggal_mulai' => $bim['tanggal'],
+                'tanggal_selesai' => $bim['tanggal'],
             ];
         }
 
@@ -421,6 +430,8 @@ class DasborModel
                 'date'  => $sid['tanggal'],
                 'type'  => $isProposal ? 'sempro' : 'sidang',
                 'label' => ($isProposal ? 'Seminar Proposal' : 'Sidang Skripsi') . ($sid['lokasi'] ? ' (' . $sid['lokasi'] . ')' : ''),
+                'tanggal_mulai' => $sid['tanggal'],
+                'tanggal_selesai' => $sid['tanggal'],
             ];
         }
 
@@ -700,6 +711,7 @@ class DasborModel
     public function getDosenPengujiStats($dosenId)
     {
         $dosenId = (int) $dosenId;
+        $revisiSkripsiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
 
         // 1. Total mahasiswa yang pernah diuji (distinct per jenis sidang)
         $stmtTotal = $this->db->prepare(
@@ -739,7 +751,8 @@ class DasborModel
                     )
                     OR
                     -- hasil lulus revisi dan sidang sudah final (revisi sedang berjalan)
-                    (ps.hasil = 'lulus_revisi' AND s.waktu_finalisasi IS NOT NULL)
+                    (ps.hasil = 'lulus_revisi' AND s.waktu_finalisasi IS NOT NULL
+                     AND NOT (s.jenis_sidang = 'skripsi' AND {$revisiSkripsiSelesai}))
                 )"
         );
         $stmtPerlu->execute([':dosen_id' => $dosenId]);
@@ -786,6 +799,7 @@ class DasborModel
     public function getDosenPengujiProgressStats($dosenId)
     {
         $dosenId = (int) $dosenId;
+        $revisiSkripsiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
 
         $stmt = $this->db->prepare(
             "SELECT
@@ -794,10 +808,14 @@ class DasborModel
                 END) AS belum_dinilai,
                 COUNT(DISTINCT CASE
                     WHEN ps.hasil = 'lulus_revisi'
-                     AND s.waktu_finalisasi IS NOT NULL THEN ps.mahasiswa_id
+                     AND s.waktu_finalisasi IS NOT NULL
+                     AND NOT (s.jenis_sidang = 'skripsi' AND {$revisiSkripsiSelesai})
+                    THEN ps.mahasiswa_id
                 END) AS menunggu_revisi,
                 COUNT(DISTINCT CASE
-                    WHEN ps.hasil = 'lulus'
+                    WHEN (ps.hasil = 'lulus'
+                          OR (ps.hasil = 'lulus_revisi' AND s.jenis_sidang = 'skripsi'
+                              AND {$revisiSkripsiSelesai}))
                      AND s.waktu_finalisasi IS NOT NULL THEN ps.mahasiswa_id
                 END) AS selesai_lulus
                FROM penguji_sidang pj
@@ -855,6 +873,7 @@ class DasborModel
      */
     public function getSidangListForPenguji($dosenId, $limit = 5, $offset = 0)
     {
+        $revisiSkripsiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
         $stmt = $this->db->prepare(
             "SELECT
                 m.id              AS mahasiswa_id,
@@ -874,6 +893,7 @@ class DasborModel
                 ps.nilai_akhir,
                 ps.id             AS peserta_sidang_id,
                 pj.id             AS penguji_sidang_id,
+                ({$revisiSkripsiSelesai}) AS revisi_skripsi_selesai,
                 (SELECT COUNT(*) FROM penilaian_sidang pn
                   WHERE pn.penguji_sidang_id = pj.id
                     AND pn.peserta_sidang_id = ps.id) AS sudah_dinilai
@@ -912,12 +932,12 @@ class DasborModel
                 $row['status_class'] = 'warning';
                 $row['aksi_label']   = 'Input Nilai';
                 $row['aksi_route']   = ($isProposal ? 'dosen/penilaian-proposal' : 'dosen/penilaian-skripsi-penguji') . $nimQuery;
-            } elseif ($row['hasil'] === 'lulus_revisi') {
+            } elseif ($row['hasil'] === 'lulus_revisi' && ($isProposal || !(bool) $row['revisi_skripsi_selesai'])) {
                 $row['status_label'] = 'Menunggu Revisi';
                 $row['status_class'] = 'secondary';
                 $row['aksi_label']   = 'Cek Revisi';
                 $row['aksi_route']   = ($isProposal ? 'dosen/revisi-proposal-penguji' : 'dosen/revisi-skripsi-penguji') . $nimQuery;
-            } elseif ($row['hasil'] === 'lulus') {
+            } elseif ($row['hasil'] === 'lulus' || ($row['hasil'] === 'lulus_revisi' && !$isProposal)) {
                 $row['status_label'] = 'Selesai & Lulus';
                 $row['status_class'] = 'success';
                 $row['aksi_label']   = 'Lihat Berkas';

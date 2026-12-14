@@ -130,6 +130,17 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                     <i class="bi bi-file-earmark-text"></i>
                                                     <span>Catatan Revisi</span>
                                                 </a>
+                                                <?php if (!empty($row['accepted_by_me'])): ?>
+                                                    <span class="badge rounded-pill badge-aktif fw-semibold">Diterima</span>
+                                                <?php elseif (!empty($row['can_accept']) && ($row['hasil'] ?? '') === 'lulus_revisi'): ?>
+                                                    <button type="button" class="btn btn-sm px-3"
+                                                            style="color: #fff; background-color: var(--success); border-color: var(--success);"
+                                                            data-id="<?= (int) $row['id'] ?>"
+                                                            data-nama="<?= htmlspecialchars($row['nama'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                            data-bs-toggle="modal" data-bs-target="#modalTerimaRevisiPembimbing">
+                                                        Terima
+                                                    </button>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -196,5 +207,43 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="modalTerimaRevisiPembimbing" tabindex="-1"
+         aria-labelledby="modalTerimaRevisiPembimbingLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+                <form id="formTerimaRevisiPembimbing" method="POST" action="">
+                    <div class="modal-header px-4 py-3 border-0" style="background-color: var(--primary);">
+                        <h5 class="modal-title fw-semibold text-white mb-0" id="modalTerimaRevisiPembimbingLabel">Konfirmasi</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body bg-white p-4">
+                        <p>Terima revisi skripsi <strong id="terimaRevisiNama"></strong>?</p>
+                        <p class="text-muted small">Revisi selesai setelah ketiga penguji dan pembimbing menerima revisi.</p>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="submit" class="btn btn-sidang px-4">Ya</button>
+                            <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Tidak</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var modal = document.getElementById('modalTerimaRevisiPembimbing');
+            modal.addEventListener('show.bs.modal', function (event) {
+                var button = event.relatedTarget;
+                if (!button || !button.dataset.id) {
+                    event.preventDefault();
+                    return;
+                }
+                document.getElementById('formTerimaRevisiPembimbing').action =
+                    <?= json_encode(BASE_URL . '/' . $slug, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+                    + '/' + encodeURIComponent(button.dataset.id) + '/accept';
+                document.getElementById('terimaRevisiNama').textContent = button.dataset.nama || 'mahasiswa';
+            });
+        })();
+    </script>
 
 <?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

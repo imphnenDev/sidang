@@ -96,7 +96,7 @@ $eventsByDate = [];
 foreach ($events as $ev) { $eventsByDate[$ev['tanggal']][] = $ev; }
 
 $calUrl = fn($b) => htmlspecialchars(
-    BASE_URL . '/' . $slug . '?' . http_build_query(['bulan' => $b, 'q' => $search, 'sort' => $sort])
+    BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $currentPage, 'bulan' => $b, 'q' => $search, 'sort' => $sort])
 );
 
 $tglNearest = $upcoming ? ($upcoming[0]['tanggal'] ?? $today) : $today;
@@ -249,6 +249,7 @@ if (is_file($formFile)) {
                                         'penguji1' => $row['penguji1_id'] ?? '',
                                         'penguji2' => $row['penguji2_id'] ?? '',
                                         'penguji3' => $row['penguji3_id'] ?? '',
+                                        'dokumen_peserta' => $row['dokumen_peserta'] ?? [],
                                     ];
                                     ?>
                                     <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
@@ -354,13 +355,13 @@ if (is_file($formFile)) {
 
                     <!-- Kalender bulanan -->
                     <div class="col-12 col-lg-8">
-                        <div class="border rounded p-3">
+                        <div class="border rounded p-3" data-cal-container="komite-sidang">
 
                             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <a href="<?= $calUrl($prevMonth) ?>" class="text-decoration-none" style="color: var(--primary);" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
-                                    <span class="fw-bold"><?= htmlspecialchars($judulBulan) ?></span>
-                                    <a href="<?= $calUrl($nextMonth) ?>" class="text-decoration-none" style="color: var(--primary);" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="<?= $calUrl($prevMonth) ?>" class="cal-nav-btn" data-cal-nav aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
+                                    <span class="cal-month-title"><?= htmlspecialchars($judulBulan) ?></span>
+                                    <a href="<?= $calUrl($nextMonth) ?>" class="cal-nav-btn" data-cal-nav aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                                 </div>
                                 <div class="d-flex flex-column small" style="font-size: 11px;">
                                     <span><span class="dot proposal"></span> <strong>Seminar Proposal</strong> <span class="text-muted">(<?= htmlspecialchars($periode['proposal']) ?>)</span></span>
@@ -383,21 +384,28 @@ if (is_file($formFile)) {
                                         $isSun   = $dayObj->format('N') === '7';
                                         $isToday = $dateStr === $today;
                                         $dayEv   = $eventsByDate[$dateStr] ?? [];
-                                        $classes = trim(($isOther ? 'is-other ' : '') . ($isSun ? 'is-sun ' : '') . ($isToday ? 'is-today' : ''));
+                                        $evCount = count($dayEv);
+                                        $hasOverflow = $evCount > 3;
+                                        $classes = trim(
+                                            ($isOther ? 'is-other ' : '')
+                                            . ($isSun ? 'is-sun ' : '')
+                                            . ($isToday ? 'is-today ' : '')
+                                            . ($evCount > 0 ? 'is-clickable' : '')
+                                        );
                                     ?>
-                                        <div class="cal-cell <?= $classes ?>">
+                                        <div class="cal-cell <?= $classes ?>" data-cal-date="<?= htmlspecialchars($dateStr) ?>">
                                             <div class="cal-num">
-                                                <span><?= $dayObj->format('j') ?></span>
+                                                <span class="cal-num-val"><?= $dayObj->format('j') ?></span>
                                                 <?php if ($isToday): ?><span class="cal-today-badge">HARI INI</span><?php endif; ?>
                                             </div>
-                                            <?php foreach (array_slice($dayEv, 0, 2) as $ev): ?>
-                                                <span class="cal-ev <?= htmlspecialchars($ev['jenis']) ?>"
+                                            <?php foreach ($dayEv as $evIndex => $ev): ?>
+                                                <span class="cal-ev <?= htmlspecialchars($ev['jenis']) ?><?= ($hasOverflow && $evIndex >= 2) ? ' cal-ev-overflow' : '' ?>"
                                                       title="<?= htmlspecialchars($ev['jam'] . ' ' . $ev['nama']) ?>">
                                                     <?= htmlspecialchars($ev['jam'] . ' ' . $ev['nama']) ?>
                                                 </span>
                                             <?php endforeach; ?>
-                                            <?php if (count($dayEv) > 2): ?>
-                                                <span class="text-muted" style="font-size: 10px;">+<?= count($dayEv) - 2 ?> lainnya</span>
+                                            <?php if ($hasOverflow): ?>
+                                                <button type="button" class="cal-more" data-cal-more="1">+<?= $evCount - 2 ?> lainnya</button>
                                             <?php endif; ?>
                                         </div>
                                     <?php endfor; ?>

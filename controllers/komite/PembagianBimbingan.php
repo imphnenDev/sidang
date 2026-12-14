@@ -107,7 +107,7 @@ class PembagianBimbingan
                 }
                 $this->flash('success', $msg);
             } else {
-                $this->flash('warning', 'Pilihan tidak valid atau dosen tidak memiliki pembagian bimbingan aktif.');
+                $this->flash('warning', 'Pilihan tidak valid, mahasiswa baru sudah memiliki pembimbing, atau dosen tidak memiliki pembagian bimbingan aktif.');
             }
         } catch (\Throwable $e) {
             error_log($e);

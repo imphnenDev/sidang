@@ -9,6 +9,13 @@ require_once __DIR__ . '/../../layout/header.php';
 $e = static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+$formatEventDate = static function ($value) {
+    if ($value === null || $value === '') {
+        return '-';
+    }
+    $timestamp = strtotime((string) $value);
+    return $timestamp === false ? (string) $value : date('d/m/Y', $timestamp);
+};
 
 $hariIniLabel      = $hariIniLabel      ?? date('d M Y');
 $monthLabel        = $monthLabel        ?? date('F Y');
@@ -26,12 +33,12 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 <style>
     .mhs-jadwal-page {
-        color: #0f172a;
+        color: var(--color-text, #0f172a);
         width: 100%;
     }
     .mj-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--color-border, #e2e8f0);
         border-radius: 14px;
         box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
     }
@@ -59,27 +66,6 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
         align-items: center;
         gap: 0.75rem;
     }
-    .mj-month-nav a {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        color: #004684;
-        text-decoration: none;
-        transition: background-color 0.15s ease;
-    }
-    .mj-month-nav a:hover {
-        background-color: #eef5fc;
-    }
-    .mj-month-title {
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: #0f172a;
-        min-width: 120px;
-        text-align: center;
-    }
     .mj-legend {
         display: flex;
         flex-direction: column;
@@ -98,138 +84,15 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
         display: inline-block;
         flex-shrink: 0;
     }
-    .mj-grid-wrap {
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        overflow: hidden;
-    }
-    .mj-weekdays,
-    .mj-days {
-        display: grid;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
-    .mj-weekdays div {
-        text-align: center;
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: #475569;
-        padding: 0.65rem 0.25rem;
-        border-bottom: 1px solid #e2e8f0;
-        border-right: 1px solid #f1f5f9;
-        background: #ffffff;
-    }
-    .mj-weekdays div:last-child {
-        border-right: 0;
-        color: #dc2626;
-    }
-    .mj-day {
-        min-height: 92px;
-        padding: 0.45rem;
-        border-bottom: 1px solid #f1f5f9;
-        border-right: 1px solid #f1f5f9;
-        background: #ffffff;
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        cursor: pointer;
-        transition: background-color 0.12s ease;
-    }
-    .mj-day:hover {
-        background-color: #f8fafc;
-    }
-    .mj-day:nth-child(7n) {
-        border-right: 0;
-    }
-    .mj-day:nth-last-child(-n+7) {
-        border-bottom: 0;
-    }
-    .mj-day.outside {
-        background-color: #fcfdff;
-    }
-    .mj-day.today {
-        border: 2px solid #004684 !important;
-        background-color: #f8fbff;
-    }
-    .mj-day-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.25rem;
-    }
-    .mj-day-num {
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #334155;
-        line-height: 1;
-    }
-    .mj-day.outside .mj-day-num {
-        color: #94a3b8;
-        font-weight: 500;
-    }
-    .mj-day.sunday .mj-day-num {
-        color: #dc2626;
-    }
-    .mj-day.outside.sunday .mj-day-num {
-        color: #fca5a5;
-    }
-    .mj-day.today .mj-day-num {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background-color: #004684;
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 0.78rem;
-    }
-    .mj-today-tag {
-        font-size: 0.625rem;
-        font-weight: 700;
-        color: #004684;
-        letter-spacing: 0.03em;
-    }
-    .mj-pill {
-        font-size: 0.6875rem;
-        line-height: 1.25;
-        padding: 0.25rem 0.4rem;
-        border-radius: 5px;
-        border-left: 3px solid #f59e0b;
-        background-color: #fef3c7;
-        color: #92400e;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        word-break: break-word;
-    }
-    .mj-pill.type-selected {
-        border-left-color: #00a6a6;
-        background-color: #e0f7fa;
-        color: #0f766e;
-    }
-    .mj-pill.type-sempro,
-    .mj-pill.type-sidang {
-        border-left-color: #004684;
-        background-color: #e8f1fa;
-        color: #004684;
-    }
-    .mj-pill.type-deadline {
-        border-left-color: #f59e0b;
-        background-color: #fef3c7;
-        color: #92400e;
-    }
     .mj-kegiatan-item {
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--color-border, #e2e8f0);
         border-radius: 10px;
         padding: 0.9rem 1rem;
         background: #ffffff;
     }
     .mj-kegiatan-date {
         background-color: #eef5fc;
-        color: #004684;
+        color: var(--primary, #004684);
         border-radius: 6px;
         padding: 0.35rem 0.6rem;
         font-size: 0.75rem;
@@ -241,7 +104,7 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 <div class="mhs-jadwal-page d-flex flex-column gap-3">
 
     <?php if (!empty($flash['message'])): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification flash-notification-reference js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
@@ -279,15 +142,19 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     <div class="mj-layout mt-1">
 
         <!-- Left: Calendar Card -->
-        <div class="mj-card p-3 p-md-4">
+        <div class="mj-card p-3 p-md-4" data-cal-container="mahasiswa-jadwal">
             <div class="mj-cal-head">
                 <div class="mj-month-nav">
                     <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . urlencode($previousMonth)) ?>"
+                       class="cal-nav-btn"
+                       data-cal-nav
                        aria-label="Bulan Sebelumnya">
                         <i class="bi bi-chevron-left"></i>
                     </a>
-                    <span class="mj-month-title"><?= $e($monthLabel) ?></span>
+                    <span class="cal-month-title"><?= $e($monthLabel) ?></span>
                     <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . urlencode($nextMonth)) ?>"
+                       class="cal-nav-btn"
+                       data-cal-nav
                        aria-label="Bulan Berikutnya">
                         <i class="bi bi-chevron-right"></i>
                     </a>
@@ -311,58 +178,73 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
                 </div>
             </div>
 
-            <div class="mj-grid-wrap">
-                <div class="mj-weekdays">
-                    <?php foreach ($dayHeaders as $d): ?>
-                        <div><?= $e($d) ?></div>
+            <div class="table-responsive">
+                <div class="cal-grid" style="min-width: 520px;">
+                    <?php foreach ($dayHeaders as $index => $d): ?>
+                        <div class="cal-head <?= $index === 6 ? 'is-sun' : '' ?>"><?= $e($d) ?></div>
                     <?php endforeach; ?>
-                </div>
 
-                <div class="mj-days">
                     <?php foreach ($calendarDays as $cell): ?>
                         <?php
-                            $classes = ['mj-day'];
+                            $cellEvents = $cell['events'] ?? [];
+                            $eventCount = count($cellEvents);
+                            $hasOverflow = $eventCount > 3;
+                            $classes = ['cal-cell'];
                             if (!$cell['is_current_month']) {
-                                $classes[] = 'outside';
+                                $classes[] = 'is-other';
                             }
                             if ($cell['is_today']) {
-                                $classes[] = 'today';
+                                $classes[] = 'is-today';
                             }
                             if ((int) $cell['day_of_week'] === 7) {
-                                $classes[] = 'sunday';
+                                $classes[] = 'is-sun';
+                            }
+                            if ($eventCount > 0) {
+                                $classes[] = 'is-clickable';
                             }
                             $dayLabel = $cell['is_first_of_month']
                                 ? ($cell['day'] . ' ' . $cell['short_month'])
                                 : $cell['day'];
-                            $cellEvents = $cell['events'] ?? [];
-                            $eventsJson = htmlspecialchars(
-                                json_encode($cellEvents, JSON_UNESCAPED_UNICODE),
-                                ENT_QUOTES,
-                                'UTF-8'
-                            );
                         ?>
                         <div class="<?= implode(' ', $classes) ?>"
-                             data-date="<?= $e($cell['date']) ?>"
-                             data-events="<?= $eventsJson ?>"
-                             onclick="openDayEventsModal(this)">
-                            <div class="mj-day-top">
-                                <span class="mj-day-num"><?= $e($dayLabel) ?></span>
+                             data-cal-date="<?= $e($cell['date']) ?>">
+                            <div class="cal-num">
+                                <span class="cal-num-val"><?= $e($dayLabel) ?></span>
                                 <?php if ($cell['is_today']): ?>
-                                    <span class="mj-today-tag">HARI INI</span>
+                                    <span class="cal-today-badge">HARI INI</span>
                                 <?php endif; ?>
                             </div>
 
-                            <?php foreach (array_slice($cellEvents, 0, 2) as $ev): ?>
+                            <?php foreach ($cellEvents as $evIndex => $ev): ?>
                                 <?php $evType = preg_replace('/[^a-z]/', '', strtolower((string) ($ev['type'] ?? 'deadline'))); ?>
-                                <div class="mj-pill type-<?= $e($evType) ?>" title="<?= $e($ev['label'] ?? '') ?>">
+                                <span class="cal-ev type-<?= $e($evType) ?><?= ($hasOverflow && $evIndex >= 2) ? ' cal-ev-overflow' : '' ?>"
+                                      title="<?= $e($ev['label'] ?? '') ?>">
                                     <?= $e($ev['label'] ?? '') ?>
-                                </div>
+                                    <template data-cal-detail>
+                                        <div class="card border bg-white shadow-sm rounded-3 p-4">
+                                            <div class="mb-3">
+                                                <div class="form-label fw-semibold small">Nama Kegiatan</div>
+                                                <div class="form-control form-control-custom form-detail"><?= $e($ev['nama_kegiatan'] ?? $ev['label'] ?? '') ?></div>
+                                            </div>
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <div class="form-label fw-semibold small">Tanggal Mulai</div>
+                                                    <div class="form-control form-control-custom form-detail"><?= $e($formatEventDate($ev['tanggal_mulai'] ?? null)) ?></div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-label fw-semibold small">Tanggal Selesai</div>
+                                                    <div class="form-control form-control-custom form-detail"><?= $e($formatEventDate($ev['tanggal_selesai'] ?? null)) ?></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </span>
                             <?php endforeach; ?>
 
-                            <?php if (count($cellEvents) > 2): ?>
-                                <div class="text-muted fw-semibold" style="font-size: 0.65rem;">
-                                    +<?= count($cellEvents) - 2 ?> agenda lainnya
-                                </div>
+                            <?php if ($hasOverflow): ?>
+                                <button type="button" class="cal-more" data-cal-more="1">
+                                    +<?= $eventCount - 2 ?> lainnya
+                                </button>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
@@ -405,68 +287,28 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     </div>
 </div>
 
-<!-- Modal Detail Agenda Tanggal -->
-<div class="modal fade" id="dayEventsModal" tabindex="-1" aria-labelledby="dayEventsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-4">
-            <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold" id="dayEventsModalLabel" style="color: #004684;">
-                    Agenda Tanggal
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+<div class="modal fade" id="calDayEventsModal" tabindex="-1"
+     aria-labelledby="mjAgendaTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-scroll-body">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header px-4 py-3 border-bottom align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="flex-shrink-0" style="width: 8px; height: 32px; background-color: var(--primary); border-radius: 4px;"></div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-primary" id="mjAgendaTitle">Detail Kegiatan</h5>
+                        <small style="font-size: 0.7rem; color: var(--color-text-desc);">Sistem SIDANG TIK PNJ &bull; <span id="calDayEventsModalLabel"></span></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body pt-2" id="dayEventsModalBody"></div>
-            <div class="modal-footer border-top-0 pt-0">
-                <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
+            <div class="modal-body bg-light scroll-thin">
+                <div id="calDayEventsModalBody"></div>
+            </div>
+            <div class="modal-footer px-4 py-2 bg-white border-top">
+                <button type="button" class="btn text-white px-4" data-bs-dismiss="modal" style="background-color: var(--danger);">Tutup</button>
             </div>
         </div>
     </div>
 </div>
-
-<script>
-function openDayEventsModal(el) {
-    const dateStr = el.getAttribute('data-date') || '';
-    let events = [];
-    try {
-        events = JSON.parse(el.getAttribute('data-events') || '[]');
-    } catch (e) {
-        events = [];
-    }
-
-    if (!events.length) {
-        return;
-    }
-
-    const titleEl = document.getElementById('dayEventsModalLabel');
-    const bodyEl  = document.getElementById('dayEventsModalBody');
-
-    const dateObj = new Date(dateStr + 'T00:00:00');
-    const formatted = !isNaN(dateObj.getTime())
-        ? dateObj.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-        : dateStr;
-
-    titleEl.textContent = formatted;
-    bodyEl.innerHTML = '';
-
-    const list = document.createElement('div');
-    list.className = 'd-flex flex-column gap-2 mt-2';
-
-    events.forEach(function (ev) {
-        const item = document.createElement('div');
-        item.className = 'mj-pill type-' + String(ev.type || 'deadline').replace(/[^a-z]/gi, '').toLowerCase();
-        item.style.webkitLineClamp = 'unset';
-        item.style.display = 'block';
-        item.style.padding = '0.6rem 0.75rem';
-        item.style.fontSize = '0.85rem';
-        item.textContent = ev.label || '-';
-        list.appendChild(item);
-    });
-
-    bodyEl.appendChild(list);
-
-    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('dayEventsModal'));
-    modal.show();
-}
-</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

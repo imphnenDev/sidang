@@ -1,7 +1,8 @@
 <?php
 // views/dosen/revisiSkripsiPenguji/form.php
-// Modal Detail Revisi Skripsi (Penguji - hanya baca, tanpa tombol Terima).
+// Modal detail dan konfirmasi revisi skripsi.
 
+require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 $modalId = $modalFormId ?? 'modalFormRevisiSkripsiPenguji';
 $slug    = $slug ?? 'dosen/revisi-skripsi-penguji';
 $rows    = $rows ?? [];
@@ -126,6 +127,7 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
+
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -159,20 +161,82 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
+
                                 <?php endif; ?>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- ---------- Dokumen Sidang Skripsi ---------- -->
+                    <div class="card border bg-white shadow-sm rounded-3 p-4 mt-3">
+                        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Dokumen Sidang Skripsi</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <?= DokumenSidangHelper::renderDownloadButtons(
+                                DokumenSidangHelper::getSkripsiDokumenList(),
+                                $item['dokumen_status'] ?? [],
+                                BASE_URL . '/' . $slug . '/' . (int) $item['id'],
+                                true
+                            ) ?>
                         </div>
                     </div>
 
                 </div>
 
                 <!-- FOOTER MODAL -->
-                <div class="modal-footer px-4 py-3 bg-white border-top d-flex justify-content-start align-items-center">
+                <div class="modal-footer px-4 py-3 bg-white border-top d-flex justify-content-between align-items-center">
                     <button type="button" class="btn btn-outline-danger px-4" data-bs-dismiss="modal">
                         Tutup
                     </button>
+                    <?php if (
+                        !empty($item['can_accept'])
+                        && empty($item['accepted_by_me'])
+                        && ($item['hasil'] ?? '') === 'lulus_revisi'
+                    ): ?>
+                        <button type="button" class="btn px-4 js-detail-accept-skripsi"
+                                style="color: #fff; background-color: var(--success); border-color: var(--success);"
+                                data-detail-modal="#<?= $e($mid) ?>"
+                                data-id="<?= $e($item['id']) ?>"
+                                data-nama="<?= $e($item['nama'] ?? '') ?>"
+                                data-nim="<?= $e($item['nim'] ?? '') ?>">
+                            Terima
+                        </button>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
     </div>
 <?php endforeach; ?>
+
+<div class="modal fade" id="modalTerimaRevisiSkripsi" tabindex="-1"
+     aria-labelledby="modalTerimaRevisiSkripsiLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+            <form id="formTerimaRevisiSkripsi" action="" method="POST">
+                <div class="modal-header px-4 py-3 border-0" style="background-color: var(--primary);">
+                    <h5 class="modal-title fw-semibold text-white mb-0" id="modalTerimaRevisiSkripsiLabel">Konfirmasi</h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body bg-white p-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                             style="width: 48px; height: 48px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-exclamation-triangle fs-4"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <p class="fw-medium text-dark mb-1">
+                                Apakah Anda yakin ingin menerima revisi skripsi <span id="terimaSkripsiNama" class="fw-semibold">mahasiswa</span> (<span id="terimaSkripsiNim">NIM: -</span>)?
+                            </p>
+                            <p class="text-muted small mb-0">Revisi selesai setelah ketiga penguji dan pembimbing menerima revisi.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="submit" class="btn text-white px-4"
+                                style="background-color: var(--primary); border-color: var(--primary); min-width: 92px;">YA</button>
+                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal"
+                                style="min-width: 92px;">TIDAK</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

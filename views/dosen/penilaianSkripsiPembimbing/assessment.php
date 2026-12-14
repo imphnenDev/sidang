@@ -206,6 +206,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                                step="0.01"
                                                                data-jenis="<?= $e($kodeJenis) ?>"
                                                                aria-label="Nilai <?= $e($item['nama']) ?>"
+                                                               required
                                                                <?= $sudahFinal ? 'disabled' : '' ?>>
                                                     </td>
                                                 </tr>

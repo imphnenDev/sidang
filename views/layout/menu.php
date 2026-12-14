@@ -27,7 +27,9 @@ return [
             ['label' => 'Manajemen Dosen',     'url' => 'komite/dosen'],
         ]],
 
+        ['label' => 'Manajemen Komite',   'icon' => 'bi-person-badge', 'url' => 'komite/akun-komite'],
         ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'komite/role'],
+        ['label' => 'Log Aktivitas',      'icon' => 'bi-journal-text', 'url' => 'komite/log-aktivitas'],
         ['label' => 'Manajemen Kegiatan', 'icon' => 'bi-calendar3',    'url' => 'komite/kegiatan'],
 
         ['label' => 'Manajemen Akademik & Lokasi', 'icon' => 'bi-buildings', 'children' => [
@@ -67,8 +69,7 @@ return [
 
     // --------------------------------------------------------- MAHASISWA
     'mahasiswa' => [
-        ['label' => 'Dasbor',           'icon' => 'bi-grid',              'url' => 'mahasiswa', 'exact' => true],
-        ['label' => 'Profil',           'icon' => 'bi-person',            'url' => 'mahasiswa/profile'],
+        ['label' => 'Dasbor',           'icon' => 'bi-grid',              'url' => 'mahasiswa', 'exact' => true],        
         ['label' => 'Jadwal',           'icon' => 'bi-calendar3',         'url' => 'mahasiswa/jadwal'],
         ['label' => 'Pengajuan Materi', 'icon' => 'bi-file-earmark-text', 'url' => 'mahasiswa/pengajuan-materi'],
 

@@ -83,23 +83,31 @@ class PenilaianSkripsiPembimbing
 
         if ($assessment === null) {
             http_response_code(404);
-        } elseif ($assessment['peserta']) {
+        } elseif (!empty($assessment['sidang']['waktu_finalisasi'])) {
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit();
+        } elseif (!$assessment['peserta']) {
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit();
+        } else {
             $requestedPesertaId = filter_var($_GET['peserta_sidang_id'] ?? null, FILTER_VALIDATE_INT);
-            if ($requestedPesertaId !== false && $requestedPesertaId > 0) {
+            $hasRequestedPeserta = $requestedPesertaId !== false && $requestedPesertaId > 0;
+            $pesertaDitemukan = !$hasRequestedPeserta;
+            if ($hasRequestedPeserta) {
                 foreach ($assessment['peserta'] as $peserta) {
                     if ((int) $peserta['peserta_sidang_id'] === (int) $requestedPesertaId) {
                         $assessment['peserta_terpilih'] = $peserta;
+                        $pesertaDitemukan = true;
                         break;
                     }
                 }
             }
 
             $pesertaTerpilih = $assessment['peserta_terpilih'];
-            if (
-                $pesertaTerpilih
-                && $pesertaTerpilih['nilai_akhir'] !== null
-                && empty($assessment['sidang']['waktu_finalisasi'])
-            ) {
+            if (!$pesertaDitemukan || !$pesertaTerpilih) {
+                http_response_code(404);
+                $assessment = null;
+            } elseif ($pesertaTerpilih['nilai_akhir'] !== null) {
                 $nextPesertaId = $this->model->getNextParticipantId(
                     (int) $assessment['sidang']['id'],
                     (int) $pesertaTerpilih['peserta_sidang_id'],
@@ -109,6 +117,8 @@ class PenilaianSkripsiPembimbing
                 if ($nextPesertaId !== null) {
                     $this->redirectToAssessment((int) $assessment['sidang']['id'], $nextPesertaId);
                 }
+                header('Location: ' . BASE_URL . '/' . $this->slug);
+                exit();
             }
         }
 
@@ -217,6 +227,15 @@ class PenilaianSkripsiPembimbing
                 'message' => 'Data penilaian tidak valid. Silakan coba kembali.',
             ];
             $this->redirectToAssessment($sidangId, $pesertaId);
+        }
+        foreach ($_POST['nilai'] as $value) {
+            if (!is_scalar($value) || trim((string) $value) === '') {
+                $_SESSION['flash'] = [
+                    'type' => 'warning',
+                    'message' => 'Lengkapi seluruh nilai sebelum mengunci penilaian.',
+                ];
+                $this->redirectToAssessment($sidangId, $pesertaId);
+            }
         }
         if (($_POST['konfirmasi_finalisasi'] ?? '') !== '1') {
             $_SESSION['flash'] = [

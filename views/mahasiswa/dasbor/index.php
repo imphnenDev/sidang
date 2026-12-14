@@ -266,7 +266,7 @@ require_once __DIR__ . '/../../layout/header.php';
 
 <?php if (empty($dashboardNotice)): ?>
 <!-- Modal Tambah Log Book -->
-<div class="modal fade" id="modalTambahLogbook" tabindex="-1" aria-labelledby="modalTambahLogbookLabel" aria-hidden="true">
+<div class="modal fade modal-form-komite" id="modalTambahLogbook" tabindex="-1" aria-labelledby="modalTambahLogbookLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow rounded-4">
             <div class="modal-header border-bottom-0 pb-0">

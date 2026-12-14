@@ -100,7 +100,7 @@ document.querySelectorAll('.js-flash-notification').forEach(function (notificati
         }
 
         if (open && focusChoice) {
-            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled)'));
+            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled):not([hidden])'));
             var selected = choices.find(function (choice) {
                 return choice.getAttribute('aria-selected') === 'true';
             });
@@ -142,7 +142,10 @@ document.querySelectorAll('.js-flash-notification').forEach(function (notificati
         function syncSelection() {
             var selectedOption = select.options[select.selectedIndex];
             label.textContent = selectedOption ? selectedOption.textContent.trim() : '';
-            Array.prototype.forEach.call(options.querySelectorAll('.js-rubrik-select-choice'), function (choice) {
+            Array.prototype.forEach.call(options.querySelectorAll('.js-rubrik-select-choice'), function (choice, index) {
+                var option = select.options[index];
+                choice.disabled = option.disabled;
+                choice.hidden = option.hidden;
                 var selected = selectedOption && choice.dataset.value === selectedOption.value;
                 choice.classList.toggle('active', Boolean(selected));
                 choice.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -194,23 +197,28 @@ document.querySelectorAll('.js-flash-notification').forEach(function (notificati
             var choice = event.target.closest('.js-rubrik-select-choice');
             if (!choice) return;
 
-            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled)'));
+            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled):not([hidden])'));
             var index = choices.indexOf(choice);
             if (event.key === 'Escape') {
                 event.preventDefault();
                 setDropdownOpen(wrapper, false, false);
                 trigger.focus();
-            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && choices.length) {
                 event.preventDefault();
                 var direction = event.key === 'ArrowDown' ? 1 : -1;
                 choices[(index + direction + choices.length) % choices.length].focus();
-            } else if (event.key === 'Home' || event.key === 'End') {
+            } else if ((event.key === 'Home' || event.key === 'End') && choices.length) {
                 event.preventDefault();
                 choices[event.key === 'Home' ? 0 : choices.length - 1].focus();
             }
         });
 
         select.addEventListener('change', syncSelection);
+        new MutationObserver(syncSelection).observe(select, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['disabled', 'hidden']
+        });
 
         if (form && !form.dataset.rubrikSelectValidationBound) {
             form.dataset.rubrikSelectValidationBound = 'true';
@@ -529,6 +537,15 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
 
 document.querySelectorAll('.js-assessment-skripsi-form').forEach(function (form) {
     var totalEl = form.querySelector('.js-assessment-skripsi-total');
+    var confirmModal = document.getElementById('confirmSkripsiFinalize');
+
+    if (confirmModal && confirmModal.querySelector('[form="' + form.id + '"]')) {
+        confirmModal.addEventListener('show.bs.modal', function (event) {
+            if (!form.reportValidity()) {
+                event.preventDefault();
+            }
+        });
+    }
 
     form.querySelectorAll('.js-assessment-skripsi-score').forEach(function (input) {
         input.addEventListener('wheel', function () {
@@ -898,6 +915,234 @@ document.querySelectorAll('[data-auto-show="1"]').forEach(function (element) {
         var menuOpen = root.querySelector('.dropdown-menu.show') !== null;
         fetchNotifications(menuOpen);
     }, 60000);
+})();
+
+(function () {
+    var MAX_DIRECT_BADGES = 3;
+    var VISIBLE_WHEN_OVERFLOW = 2;
+    var MODAL_ID = 'calDayEventsModal';
+
+    function formatDateIndonesia(dateStr) {
+        if (!dateStr) return 'Agenda Tanggal';
+        var parsed = new Date(dateStr + 'T00:00:00');
+        if (isNaN(parsed.getTime())) return dateStr;
+        return parsed.toLocaleDateString('id-ID', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    }
+
+    function ensureDayModal() {
+        var existing = document.getElementById(MODAL_ID);
+        if (existing) return existing;
+
+        var wrapper = document.createElement('div');
+        wrapper.innerHTML =
+            '<div class="modal fade" id="' + MODAL_ID + '" tabindex="-1" aria-labelledby="' + MODAL_ID + 'Label" aria-hidden="true">' +
+                '<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">' +
+                    '<div class="modal-content border-0 shadow rounded-4">' +
+                        '<div class="modal-header border-bottom-0 pb-0">' +
+                            '<h5 class="modal-title fw-bold" id="' + MODAL_ID + 'Label" style="color: var(--primary, #004684);">Agenda Tanggal</h5>' +
+                            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>' +
+                        '</div>' +
+                        '<div class="modal-body pt-2" id="' + MODAL_ID + 'Body"></div>' +
+                        '<div class="modal-footer border-top-0 pt-0">' +
+                            '<button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
+        var modalEl = wrapper.firstElementChild;
+        document.body.appendChild(modalEl);
+        return modalEl;
+    }
+
+    function applyCellLimit(root) {
+        var scope = root || document;
+        scope.querySelectorAll('.cal-cell').forEach(function (cell) {
+            var allEvents = Array.prototype.slice.call(cell.querySelectorAll('.cal-ev'));
+            var activeEvents = allEvents.filter(function (ev) {
+                return !ev.classList.contains('d-none');
+            });
+
+            var existingMore = cell.querySelector('.cal-more');
+            if (existingMore) existingMore.remove();
+
+            allEvents.forEach(function (ev) {
+                ev.classList.remove('cal-ev-overflow');
+            });
+
+            cell.classList.toggle('is-clickable', activeEvents.length > 0);
+
+            if (activeEvents.length > MAX_DIRECT_BADGES) {
+                for (var i = VISIBLE_WHEN_OVERFLOW; i < activeEvents.length; i++) {
+                    activeEvents[i].classList.add('cal-ev-overflow');
+                }
+
+                var moreBtn = document.createElement('button');
+                moreBtn.type = 'button';
+                moreBtn.className = 'cal-more';
+                moreBtn.setAttribute('data-cal-more', '1');
+                moreBtn.textContent = '+' + (activeEvents.length - VISIBLE_WHEN_OVERFLOW) + ' lainnya';
+                cell.appendChild(moreBtn);
+            }
+        });
+    }
+
+    function openDayModal(cell) {
+        if (!cell) return;
+
+        var activeEvents = Array.prototype.slice.call(cell.querySelectorAll('.cal-ev')).filter(function (ev) {
+            return !ev.classList.contains('d-none');
+        });
+        if (!activeEvents.length) return;
+
+        var modalEl = ensureDayModal();
+        var titleEl = document.getElementById(MODAL_ID + 'Label');
+        var bodyEl = document.getElementById(MODAL_ID + 'Body');
+
+        titleEl.textContent = formatDateIndonesia(cell.getAttribute('data-cal-date') || '');
+        bodyEl.innerHTML = '';
+
+        var list = document.createElement('div');
+        list.className = 'd-flex flex-column gap-2 mt-2';
+
+        activeEvents.forEach(function (ev) {
+            var detailTemplate = ev.querySelector('template[data-cal-detail]');
+            if (detailTemplate) {
+                list.appendChild(detailTemplate.content.cloneNode(true));
+                return;
+            }
+
+            var targetSelector = ev.getAttribute('data-bs-target');
+            var isActionable = Boolean(targetSelector);
+            var item = document.createElement(isActionable ? 'button' : 'div');
+            if (isActionable) item.type = 'button';
+
+            var extraClasses = Array.prototype.slice.call(ev.classList).filter(function (cls) {
+                return cls !== 'cal-ev' && cls !== 'cal-ev-overflow' && cls !== 'd-none';
+            });
+            item.className = 'cal-modal-item' + (extraClasses.length ? ' ' + extraClasses.join(' ') : '');
+
+            if (ev.style.backgroundColor) item.style.backgroundColor = ev.style.backgroundColor;
+            if (ev.style.borderColor) item.style.borderColor = ev.style.borderColor;
+            if (ev.style.borderLeftColor) item.style.borderLeftColor = ev.style.borderLeftColor;
+            if (ev.style.color) item.style.color = ev.style.color;
+
+            item.textContent = (ev.getAttribute('data-cal-full') || ev.getAttribute('title') || ev.textContent || '').trim();
+
+            if (isActionable) {
+                item.addEventListener('click', function () {
+                    var targetModal = document.querySelector(targetSelector);
+                    if (!targetModal || !window.bootstrap) return;
+
+                    var dayModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modalEl.addEventListener('hidden.bs.modal', function onHidden() {
+                        modalEl.removeEventListener('hidden.bs.modal', onHidden);
+                        bootstrap.Modal.getOrCreateInstance(targetModal).show(ev);
+                    });
+                    dayModalInstance.hide();
+                });
+            }
+
+            list.appendChild(item);
+        });
+
+        bodyEl.appendChild(list);
+
+        if (window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
+    function swapCalendar(container, href) {
+        var calId = container.getAttribute('data-cal-container');
+        if (!calId || !href) {
+            window.location.href = href;
+            return;
+        }
+
+        container.classList.add('is-loading');
+
+        fetch(href, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+        })
+            .then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.text();
+            })
+            .then(function (html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var nextContainer = doc.querySelector('[data-cal-container="' + calId + '"]');
+                if (!nextContainer) {
+                    window.location.href = href;
+                    return;
+                }
+
+                container.innerHTML = nextContainer.innerHTML;
+                container.classList.remove('is-loading');
+
+                var currentModals = document.querySelector('[data-cal-modals="' + calId + '"]');
+                var nextModals = doc.querySelector('[data-cal-modals="' + calId + '"]');
+                if (currentModals && nextModals) {
+                    currentModals.innerHTML = nextModals.innerHTML;
+                }
+
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', href);
+                }
+
+                applyCellLimit(container);
+                document.dispatchEvent(new CustomEvent('calendar:updated', {
+                    detail: { id: calId, container: container, href: href }
+                }));
+            })
+            .catch(function () {
+                container.classList.remove('is-loading');
+                window.location.href = href;
+            });
+    }
+
+    document.addEventListener('click', function (event) {
+        var navLink = event.target.closest('a[data-cal-nav]');
+        if (navLink) {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                return;
+            }
+            var container = navLink.closest('[data-cal-container]');
+            if (container) {
+                event.preventDefault();
+                swapCalendar(container, navLink.href);
+                return;
+            }
+        }
+
+        var moreBtn = event.target.closest('[data-cal-more]');
+        if (moreBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            openDayModal(moreBtn.closest('.cal-cell'));
+            return;
+        }
+
+        var clickableCell = event.target.closest('.cal-cell.is-clickable');
+        if (clickableCell && !event.target.closest('button, a')) {
+            openDayModal(clickableCell);
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        applyCellLimit(document);
+    });
+
+    window.AppCalendar = {
+        applyCellLimit: applyCellLimit,
+        openDayModal: openDayModal
+    };
 })();
 </script>
 

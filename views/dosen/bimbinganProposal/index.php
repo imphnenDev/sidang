@@ -50,7 +50,7 @@ if (is_file($formFile)) {
     .bp-search i { position:absolute;top:50%;left:12px;color:var(--color-text-desc);transform:translateY(-50%);pointer-events:none; }
     .bp-search input { width:100%;height:38px;border:1px solid var(--color-border);border-radius:8px;padding:7px 12px 7px 35px;font-size:14px;color:var(--color-text); }
     .bp-search-submit { height:38px;min-width:64px;border-radius:8px; }
-    .bp-thesis { display:block;max-width:100%;overflow-wrap:anywhere;white-space:normal; }
+    .bp-thesis { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
     .bp-table { min-width:900px; }
     @media(max-width:767.98px) {
         .bp-toolbar { align-items:stretch;flex-direction:column; }
@@ -60,7 +60,7 @@ if (is_file($formFile)) {
 
 <div class="d-flex flex-column gap-4">
     <?php if (!empty($flash['message'])): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification flash-notification-reference js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>

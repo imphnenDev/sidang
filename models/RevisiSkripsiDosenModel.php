@@ -44,26 +44,51 @@ class RevisiSkripsiDosenModel
         return $id !== false ? (int) $id : null;
     }
 
+    public static function revisiSelesaiSql()
+    {
+        return "(
+                            SELECT COUNT(DISTINCT pj_approval.peran_penguji)
+                              FROM penguji_sidang pj_approval
+                              JOIN revisi rv_approval
+                                ON rv_approval.sidang_id = pj_approval.sidang_id
+                               AND rv_approval.penguji_sidang_id = pj_approval.id
+                               AND rv_approval.peserta_sidang_id = ps.id
+                               AND rv_approval.tipe = 'persetujuan_skripsi'
+                               AND rv_approval.status = 'diterima'
+                             WHERE pj_approval.sidang_id = ps.sidang_id
+                               AND pj_approval.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                        ) = 3 AND EXISTS (
+                            SELECT 1
+                              FROM bimbingan_mahasiswa bm_approval
+                              JOIN penguji_sidang pj_mentor
+                                ON pj_mentor.sidang_id = ps.sidang_id
+                               AND pj_mentor.dosen_id = bm_approval.dosen_id
+                               AND pj_mentor.peran_penguji = 'pembimbing'
+                              JOIN revisi rv_mentor
+                                ON rv_mentor.sidang_id = ps.sidang_id
+                               AND rv_mentor.peserta_sidang_id = ps.id
+                               AND rv_mentor.penguji_sidang_id = pj_mentor.id
+                               AND rv_mentor.tipe = 'persetujuan_skripsi'
+                               AND rv_mentor.status = 'diterima'
+                             WHERE bm_approval.mahasiswa_id = ps.mahasiswa_id
+                               AND bm_approval.id = (
+                                   SELECT bm_latest.id
+                                     FROM bimbingan_mahasiswa bm_latest
+                                    WHERE bm_latest.mahasiswa_id = ps.mahasiswa_id
+                                      AND LOWER(TRIM(bm_latest.status)) NOT IN ('', 'diajukan', 'selesai')
+                                    ORDER BY bm_latest.id DESC
+                                    LIMIT 1
+                               )
+                        )";
+    }
+
     private function statusRevisiCase($pendingLabel)
     {
+        $selesai = self::revisiSelesaiSql();
         return "CASE
-                    WHEN EXISTS (
-                        SELECT 1
-                          FROM revisi rv_pending
-                         WHERE rv_pending.peserta_sidang_id = ps.id
-                           AND TRIM(COALESCE(rv_pending.catatan, '')) <> ''
-                           AND rv_pending.status <> 'diterima'
-                    ) THEN '{$pendingLabel}'
-                    WHEN EXISTS (
-                        SELECT 1
-                          FROM revisi rv_done
-                         WHERE rv_done.peserta_sidang_id = ps.id
-                           AND TRIM(COALESCE(rv_done.catatan, '')) <> ''
-                           AND rv_done.status = 'diterima'
-                    ) THEN 'selesai'
-                    WHEN ps.hasil = 'lulus_revisi' THEN '{$pendingLabel}'
+                    WHEN ps.hasil = 'lulus_revisi' THEN
+                        CASE WHEN {$selesai} THEN 'selesai' ELSE '{$pendingLabel}' END
                     WHEN ps.hasil = 'lulus' THEN 'selesai'
-                    WHEN s.status = 'selesai' THEN 'selesai'
                     ELSE '{$pendingLabel}'
                 END AS status_revisi";
     }
@@ -85,6 +110,9 @@ class RevisiSkripsiDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
                   AND s.status <> 'dibatalkan'
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL
                   AND (
                       ps.hasil IN ('lulus_revisi', 'lulus')
                       OR s.status IN ('berlangsung', 'selesai')
@@ -103,7 +131,12 @@ class RevisiSkripsiDosenModel
                             FROM bimbingan_mahasiswa bm
                            WHERE bm.mahasiswa_id = ps.mahasiswa_id
                              AND bm.dosen_id = :dosen_id
-                             AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                             AND bm.id = (
+                                 SELECT bm2.id FROM bimbingan_mahasiswa bm2
+                                  WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                                    AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                                  ORDER BY bm2.id DESC LIMIT 1
+                             )
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -137,8 +170,9 @@ class RevisiSkripsiDosenModel
         return [$sql, $params];
     }
 
-    private function selectColumns()
+    private function selectColumns($dosenId)
     {
+        $dosenId = (int) $dosenId;
         return "SELECT ps.id,
                        ps.sidang_id,
                        ps.kelompok_id,
@@ -163,6 +197,31 @@ class RevisiSkripsiDosenModel
                        COALESCE(NULLIF(pb.judul, ''), t.nama, '') AS topik,
                        COALESCE(NULLIF(pb.sub_judul, ''), NULLIF(pb.studi_kasus, ''), '-') AS sub_judul,
                        COALESCE(NULLIF(pb.studi_kasus, ''), '-') AS studi_kasus,
+                       EXISTS (
+                           SELECT 1 FROM penguji_sidang pj_mentor
+                           JOIN bimbingan_mahasiswa bm ON bm.dosen_id = pj_mentor.dosen_id
+                            WHERE pj_mentor.sidang_id = ps.sidang_id
+                              AND pj_mentor.peran_penguji = 'pembimbing'
+                              AND pj_mentor.dosen_id = {$dosenId}
+                              AND bm.mahasiswa_id = ps.mahasiswa_id
+                              AND bm.id = (
+                                  SELECT bm2.id FROM bimbingan_mahasiswa bm2
+                                   WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                                     AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                                   ORDER BY bm2.id DESC LIMIT 1
+                              )
+                       ) AS can_accept,
+                       EXISTS (
+                           SELECT 1 FROM penguji_sidang pj_mentor
+                           JOIN revisi rv ON rv.sidang_id = pj_mentor.sidang_id
+                                AND rv.penguji_sidang_id = pj_mentor.id
+                                AND rv.peserta_sidang_id = ps.id
+                                AND rv.tipe = 'persetujuan_skripsi'
+                                AND rv.status = 'diterima'
+                            WHERE pj_mentor.sidang_id = ps.sidang_id
+                              AND pj_mentor.peran_penguji = 'pembimbing'
+                              AND pj_mentor.dosen_id = {$dosenId}
+                       ) AS accepted_by_me,
                        " . $this->statusRevisiCase('berjalan');
     }
 
@@ -183,7 +242,7 @@ class RevisiSkripsiDosenModel
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
 
-        $sql = $this->selectColumns()
+        $sql = $this->selectColumns($dosenId)
              . $fromWhere
              . " ORDER BY (status_revisi = 'berjalan') DESC,
                           s.tanggal DESC,
@@ -213,7 +272,7 @@ class RevisiSkripsiDosenModel
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, '');
 
-        $stmt = $this->db->prepare($this->selectColumns() . $fromWhere . ' AND ps.id = :id LIMIT 1');
+        $stmt = $this->db->prepare($this->selectColumns($dosenId) . $fromWhere . ' AND ps.id = :id LIMIT 1');
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
         }
@@ -258,6 +317,9 @@ class RevisiSkripsiDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
                   AND s.status <> 'dibatalkan'
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL
                   AND (
                       ps.hasil IN ('lulus_revisi', 'lulus')
                       OR s.status IN ('berlangsung', 'selesai')
@@ -309,8 +371,9 @@ class RevisiSkripsiDosenModel
         return [$sql, $params];
     }
 
-    private function selectColumnsPenguji()
+    private function selectColumnsPenguji($dosenId)
     {
+        $dosenId = (int) $dosenId;
         return "SELECT ps.id,
                        ps.sidang_id,
                        ps.kelompok_id,
@@ -339,6 +402,24 @@ class RevisiSkripsiDosenModel
                        COALESCE(NULLIF(pb.sub_judul, ''), '') AS sub_judul,
                        COALESCE(NULLIF(pb.abstrak, ''), '') AS abstrak,
                        COALESCE(NULLIF(pb.studi_kasus, ''), '') AS studi_kasus,
+                       EXISTS (
+                           SELECT 1 FROM penguji_sidang pj_accept
+                            WHERE pj_accept.sidang_id = ps.sidang_id
+                              AND pj_accept.dosen_id = {$dosenId}
+                              AND pj_accept.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                       ) AS can_accept,
+                       EXISTS (
+                           SELECT 1 FROM penguji_sidang pj_accept
+                           JOIN revisi rv_accept
+                             ON rv_accept.penguji_sidang_id = pj_accept.id
+                            AND rv_accept.sidang_id = pj_accept.sidang_id
+                            AND rv_accept.peserta_sidang_id = ps.id
+                            AND rv_accept.tipe = 'persetujuan_skripsi'
+                            AND rv_accept.status = 'diterima'
+                            WHERE pj_accept.sidang_id = ps.sidang_id
+                              AND pj_accept.dosen_id = {$dosenId}
+                              AND pj_accept.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                       ) AS accepted_by_me,
                        " . $this->statusRevisiCase('menunggu');
     }
 
@@ -360,7 +441,7 @@ class RevisiSkripsiDosenModel
         [$fromWhere, $params] = $this->fromWherePenguji($dosenId, $search);
         $orderBy = $this->pengujiSorts[$sort] ?? $this->pengujiSorts['status_menunggu'];
 
-        $sql = $this->selectColumnsPenguji()
+        $sql = $this->selectColumnsPenguji($dosenId)
              . $fromWhere
              . " ORDER BY {$orderBy}"
              . " LIMIT :limit OFFSET :offset";
@@ -390,7 +471,7 @@ class RevisiSkripsiDosenModel
     {
         [$fromWhere, $params] = $this->fromWherePenguji($dosenId, '');
 
-        $stmt = $this->db->prepare($this->selectColumnsPenguji() . $fromWhere . ' AND ps.id = :id LIMIT 1');
+        $stmt = $this->db->prepare($this->selectColumnsPenguji($dosenId) . $fromWhere . ' AND ps.id = :id LIMIT 1');
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
         }
@@ -410,6 +491,97 @@ class RevisiSkripsiDosenModel
         $row['revisi_laporan'] = $catatan['laporan'];
 
         return $row;
+    }
+
+    public function terimaRevisiPenguji($pesertaSidangId, $dosenId)
+    {
+        return $this->terimaRevisi($pesertaSidangId, $dosenId, false);
+    }
+
+    public function terimaRevisiPembimbing($pesertaSidangId, $dosenId)
+    {
+        return $this->terimaRevisi($pesertaSidangId, $dosenId, true);
+    }
+
+    private function terimaRevisi($pesertaSidangId, $dosenId, $pembimbing)
+    {
+        if ($dosenId === null || (int) $dosenId < 1) {
+            return false;
+        }
+
+        $peranSql = $pembimbing
+            ? "pj.peran_penguji = 'pembimbing' AND EXISTS (
+                   SELECT 1 FROM bimbingan_mahasiswa bm
+                    WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                      AND bm.dosen_id = pj.dosen_id
+                      AND bm.id = (
+                          SELECT bm2.id FROM bimbingan_mahasiswa bm2
+                           WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                             AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                           ORDER BY bm2.id DESC LIMIT 1
+                      )
+               )"
+            : "pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')";
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT ps.sidang_id, pj.id AS penguji_id
+                   FROM peserta_sidang ps
+                   JOIN sidang s ON s.id = ps.sidang_id
+                   JOIN penguji_sidang pj ON pj.sidang_id = s.id
+                  WHERE ps.id = :peserta_id
+                    AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
+                    AND s.status <> 'dibatalkan'
+                    AND s.waktu_finalisasi IS NOT NULL
+                    AND ps.nilai_akhir IS NOT NULL
+                    AND ps.hasil = 'lulus_revisi'
+                    AND pj.dosen_id = :dosen_id
+                    AND {$peranSql}
+                  LIMIT 1 FOR UPDATE"
+            );
+            $stmt->execute([':peserta_id' => (int) $pesertaSidangId, ':dosen_id' => (int) $dosenId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row === false) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $params = [
+                ':sidang_id' => (int) $row['sidang_id'],
+                ':peserta_id' => (int) $pesertaSidangId,
+                ':penguji_id' => (int) $row['penguji_id'],
+            ];
+            $stmt = $this->db->prepare(
+                "SELECT id FROM revisi
+                  WHERE sidang_id = :sidang_id AND peserta_sidang_id = :peserta_id
+                    AND penguji_sidang_id = :penguji_id AND tipe = 'persetujuan_skripsi'
+                  LIMIT 1"
+            );
+            $stmt->execute($params);
+            if ($stmt->fetchColumn() !== false) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $stmt = $this->db->prepare(
+                "UPDATE revisi SET status = 'diterima'
+                  WHERE sidang_id = :sidang_id AND peserta_sidang_id = :peserta_id
+                    AND penguji_sidang_id = :penguji_id"
+            );
+            $stmt->execute($params);
+            $stmt = $this->db->prepare(
+                "INSERT INTO revisi (sidang_id, peserta_sidang_id, penguji_sidang_id, tipe, catatan, status)
+                 VALUES (:sidang_id, :peserta_id, :penguji_id, 'persetujuan_skripsi', '', 'diterima')"
+            );
+            $stmt->execute($params);
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function getCatatanRevisi($pesertaSidangId, $onlySubmitted = false)
@@ -433,7 +605,12 @@ class RevisiSkripsiDosenModel
                FROM revisi r
                JOIN penguji_sidang pj ON pj.id = r.penguji_sidang_id
                JOIN dosen d ON d.id = pj.dosen_id
+               JOIN peserta_sidang ps ON ps.id = r.peserta_sidang_id AND ps.sidang_id = r.sidang_id
+               JOIN sidang s ON s.id = r.sidang_id
               WHERE r.peserta_sidang_id = :peserta_id
+                AND s.waktu_finalisasi IS NOT NULL
+                AND ps.nilai_akhir IS NOT NULL
+                AND ps.hasil IS NOT NULL
                 AND TRIM(COALESCE(r.catatan, '')) <> ''
                 {$submittedFilter}
               ORDER BY r.id ASC"

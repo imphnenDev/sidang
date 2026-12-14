@@ -1,8 +1,11 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class Sidang
 {
     private $model;
+    private $rekapSkripsiModel;
     private $load;
 
     private const PER_PAGE   = 10;
@@ -13,6 +16,7 @@ class Sidang
     {
         $this->load  = new Loader();
         $this->model = $this->load->model('Sidang');
+        $this->rekapSkripsiModel = $this->load->model('RekapHasilSkripsi');
     }
 
     public function index()
@@ -39,6 +43,7 @@ class Sidang
             $row['tanggal']       = $this->formatTanggal($row['tanggal']);
             $row['waktu']         = substr((string) $row['waktu'], 0, 5);   // 13:30:00 -> 13:30
             $row['jam_selesai']   = substr((string) $row['jam_selesai'], 0, 5);
+            $row['dokumen_peserta'] = $this->buildDokumenPeserta((int) ($row['id'] ?? 0));
         }
         unset($row);
 
@@ -79,6 +84,79 @@ class Sidang
             'upcoming'    => $this->model->getUpcoming(),
             'periode'     => $this->model->getPeriode(),
         ]);
+    }
+
+    public function detail($id)
+    {
+        $pesertaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($pesertaId === false || $pesertaId === null || $pesertaId < 1) {
+            http_response_code(404);
+            echo '404 - Data sidang skripsi tidak ditemukan';
+            return;
+        }
+
+        $rekap = $this->rekapSkripsiModel->getRekapSkripsiByPesertaSidangId($pesertaId, false);
+        if ($rekap === null) {
+            http_response_code(404);
+            echo '404 - Data sidang skripsi tidak ditemukan';
+            return;
+        }
+
+        $dokumenStatus = DokumenSidangHelper::evaluateSkripsiDokumen($rekap);
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        foreach (DokumenSidangHelper::getSkripsiDokumenList() as $doc) {
+            if ($doc['param'] === $cetak) {
+                if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
+                    $this->load->view($doc['view'], [
+                        'slug'      => 'komite/sidang',
+                        'menuKey'   => 'komite',
+                        'mahasiswa' => $rekap['header'] ?? [],
+                        'rekap'     => $rekap,
+                        'backUrl'   => BASE_URL . self::BASE_PATH,
+                    ]);
+                    return;
+                }
+                break;
+            }
+        }
+
+        $this->redirect();
+    }
+
+    private function buildDokumenPeserta(int $sidangId): array
+    {
+        if ($sidangId < 1) {
+            return [];
+        }
+
+        $pesertaList = $this->rekapSkripsiModel->getPesertaBySidangId($sidangId);
+        $dokumenList = DokumenSidangHelper::getSkripsiDokumenList();
+        $result = [];
+
+        foreach ($pesertaList as $p) {
+            $pesertaId = (int) ($p['peserta_sidang_id'] ?? 0);
+            $rekap = $this->rekapSkripsiModel->getRekapSkripsiByPesertaSidangId($pesertaId, false);
+            $statusMap = DokumenSidangHelper::evaluateSkripsiDokumen($rekap);
+
+            $docs = [];
+            foreach ($dokumenList as $doc) {
+                $st = $statusMap[$doc['key']] ?? ['lengkap' => false, 'kurang' => []];
+                $docs[] = [
+                    'label'   => $doc['label'],
+                    'lengkap' => !empty($st['lengkap']),
+                    'kurang'  => $st['kurang'] ?? [],
+                    'url'     => BASE_URL . self::BASE_PATH . '/' . $pesertaId . '?cetak=' . rawurlencode($doc['param']),
+                ];
+            }
+
+            $result[] = [
+                'nama'    => $p['nama'] ?? '-',
+                'nim'     => $p['nim'] ?? '-',
+                'dokumen' => $docs,
+            ];
+        }
+
+        return $result;
     }
 
     public function store()

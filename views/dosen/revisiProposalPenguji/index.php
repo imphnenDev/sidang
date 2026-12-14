@@ -171,7 +171,7 @@ if (is_file($formFile)) {
                                                 </button>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <?php if (!$isSelesai): ?>
+                                                <?php if (!$isSelesai && !empty($row['can_accept'])): ?>
                                                     <button type="button" class="btn btn-sm px-3 js-accept-btn"
                                                             style="color: #fff; background-color: var(--success); border-color: var(--success);"
                                                             data-id="<?= htmlspecialchars($row['id']) ?>"
@@ -181,7 +181,7 @@ if (is_file($formFile)) {
                                                             data-bs-target="#modalTerimaRevisiProposal">
                                                         Terima
                                                     </button>
-                                                <?php else: ?>
+                                                <?php elseif ($isSelesai): ?>
                                                     <span class="badge rounded-pill badge-aktif fw-semibold">
                                                         <i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Diterima
                                                     </span>

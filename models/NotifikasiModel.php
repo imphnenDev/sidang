@@ -485,6 +485,9 @@ class NotifikasiModel
                    JOIN dosen d ON d.id = pj.dosen_id
                   WHERE ps.mahasiswa_id = :mahasiswa_id
                     AND s.status <> 'dibatalkan'
+                    AND s.waktu_finalisasi IS NOT NULL
+                    AND ps.nilai_akhir IS NOT NULL
+                    AND ps.hasil IS NOT NULL
                     AND TRIM(COALESCE(r.catatan, '')) <> ''
                   ORDER BY event_time DESC, r.id DESC
                   LIMIT 6"
@@ -844,6 +847,11 @@ class NotifikasiModel
                    JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                   WHERE pj.dosen_id = :dosen_id
                     AND s.status <> 'dibatalkan'
+                    AND s.waktu_finalisasi IS NOT NULL
+                    AND ps.nilai_akhir IS NOT NULL
+                    AND ps.hasil IS NOT NULL
+                    AND (s.jenis_sidang NOT IN ('proposal', 'sempro', 'seminar_proposal')
+                         OR pj.peran_penguji = 'ketua_penguji')
                     AND TRIM(COALESCE(r.catatan, '')) <> ''
                     AND r.status <> 'diterima'
                   ORDER BY event_time DESC, r.id DESC
@@ -888,6 +896,9 @@ class NotifikasiModel
                     AND bm.dosen_id = :dosen_id
                     AND bm.status = 'aktif'
                   WHERE s.status <> 'dibatalkan'
+                    AND s.waktu_finalisasi IS NOT NULL
+                    AND ps.nilai_akhir IS NOT NULL
+                    AND ps.hasil IS NOT NULL
                     AND TRIM(COALESCE(r.catatan, '')) <> ''
                     AND r.status <> 'diterima'
                   GROUP BY ps.id, s.jenis_sidang, m.nama, m.nim

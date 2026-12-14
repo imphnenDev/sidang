@@ -61,15 +61,9 @@ class RekapSeminarDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                   AND s.status <> 'dibatalkan'
-                  AND (
-                      ps.hasil IN ('lulus_revisi', 'lulus', 'tidak_lulus')
-                      OR s.status IN ('berlangsung', 'selesai')
-                      OR EXISTS (
-                          SELECT 1
-                            FROM penilaian_sidang pn
-                           WHERE pn.peserta_sidang_id = ps.id
-                      )
-                  )";
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL";
         $params = [];
 
         if ($dosenId !== null) {
@@ -79,6 +73,14 @@ class RekapSeminarDosenModel
                            WHERE bm.mahasiswa_id = ps.mahasiswa_id
                              AND bm.dosen_id = :dosen_id
                              AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                             AND bm.id = (
+                                 SELECT bm2.id
+                                   FROM bimbingan_mahasiswa bm2
+                                  WHERE bm2.mahasiswa_id = bm.mahasiswa_id
+                                    AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                                  ORDER BY bm2.id DESC
+                                  LIMIT 1
+                             )
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -246,15 +248,9 @@ class RekapSeminarDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                   AND s.status <> 'dibatalkan'
-                  AND (
-                      ps.hasil IN ('lulus_revisi', 'lulus', 'tidak_lulus')
-                      OR s.status IN ('berlangsung', 'selesai')
-                      OR EXISTS (
-                          SELECT 1
-                            FROM penilaian_sidang pn
-                           WHERE pn.peserta_sidang_id = ps.id
-                      )
-                  )";
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL";
         $params = [];
 
         if ($dosenId !== null) {
@@ -263,6 +259,10 @@ class RekapSeminarDosenModel
                             FROM penguji_sidang pj
                            WHERE pj.sidang_id = ps.sidang_id
                              AND pj.dosen_id = :dosen_id
+                             AND pj.peran_penguji IN (
+                                 'ketua_penguji', 'anggota_1', 'anggota_2',
+                                 'penguji_1', 'penguji_2', 'penguji_3'
+                             )
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }

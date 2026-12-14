@@ -34,7 +34,7 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
 
     <?php if (!empty($flash['message'])): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification flash-notification-reference js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
@@ -99,7 +99,7 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
 </div>
 
-<div class="modal fade" id="modalAjukanTopik" tabindex="-1" aria-labelledby="modalAjukanTopikLabel" aria-hidden="true">
+<div class="modal fade modal-form-komite" id="modalAjukanTopik" tabindex="-1" aria-labelledby="modalAjukanTopikLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" id="form-usulan-topik">

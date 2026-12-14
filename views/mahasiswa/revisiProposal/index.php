@@ -4,6 +4,7 @@ $slug      = $slug ?? 'mahasiswa/revisi-proposal';
 $menuKey   = $menuKey ?? 'mahasiswa';
 $pageTitle = 'Revisi Seminar Proposal';
 
+require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 require_once __DIR__ . '/../../layout/header.php';
 
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -11,6 +12,10 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $hasSidang     = $hasSidang ?? false;
 $revisiAlat    = $revisiAlat ?? [];
 $revisiLaporan = $revisiLaporan ?? [];
+$dokumenStatus = $dokumenStatus ?? [
+    'penilaian_proposal' => ['lengkap' => false, 'kurang' => ['Data belum lengkap']],
+    'berita_acara'       => ['lengkap' => false, 'kurang' => ['Data belum lengkap']],
+];
 
 $renderRevisiList = static function (array $items, string $emptyText) use ($e) {
     if (empty($items)) {
@@ -78,13 +83,22 @@ $renderRevisiList = static function (array $items, string $emptyText) use ($e) {
 
 <div class="rp-page d-flex flex-column gap-3">
     <!-- Header -->
-    <div>
-        <h3 class="fw-bold mb-1" style="font-size: 1.5rem; color: #0f172a; letter-spacing: -0.01em;">
-            Revisi Seminar Proposal
-        </h3>
-        <p class="text-muted mb-0" style="font-size: 0.875rem;">
-            Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
-        </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+            <h3 class="fw-bold mb-1" style="font-size: 1.5rem; color: #0f172a; letter-spacing: -0.01em;">
+                Revisi Seminar Proposal
+            </h3>
+            <p class="text-muted mb-0" style="font-size: 0.875rem;">
+                Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <?= DokumenSidangHelper::renderDownloadButtons(
+                DokumenSidangHelper::getProposalDokumenList(),
+                $dokumenStatus,
+                BASE_URL . '/' . $slug
+            ) ?>
+        </div>
     </div>
 
     <?php if (!$hasSidang): ?>

@@ -17,6 +17,11 @@ class Dasbor
 
     public function index()
     {
+        if (AccessControl::isSuperadmin((int) ($_SESSION['user_id'] ?? 0))) {
+            header('Location: ' . BASE_URL . '/komite/log-aktivitas');
+            exit();
+        }
+
         $stats        = $this->model->getKomiteDashboardStats();
         $periode      = $this->model->getActivePeriode();
         $kegiatanList = $this->model->getActiveKegiatanList(5);

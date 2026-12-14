@@ -1,9 +1,12 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class RekapSidangSkripsi
 {
     private $load;
     private $model;
+    private $rekapModel;
 
     private $listViewPath = 'views/dosen/rekapSidangSkripsi/index.php';
     private $slug         = 'dosen/rekap-sidang-skripsi';
@@ -17,6 +20,7 @@ class RekapSidangSkripsi
 
         $this->load  = new Loader();
         $this->model = $this->load->model('RekapSkripsiDosen');
+        $this->rekapModel = $this->load->model('RekapHasilSkripsi');
     }
 
     public function index()
@@ -66,18 +70,45 @@ class RekapSidangSkripsi
             return;
         }
 
-        $detail = $this->model->getById($pesertaId, $dosenId);
+        $detail = $this->rekapModel->getRekapSkripsiByPesertaSidangIdForDosen(
+            $pesertaId,
+            $dosenId,
+            'pembimbing'
+        );
         if ($detail === null) {
             http_response_code(404);
             echo '404 - Rekap nilai sidang skripsi tidak ditemukan';
             return;
         }
 
-        // Placeholder sementara untuk halaman detail Rekap Nilai
-        $this->load->view('views/errors/under-construction.php', [
-            'slug'       => $this->slug,
-            'menuKey'    => 'dosen',
-            'breadcrumb' => 'Rekap Nilai',
+        $dokumenStatus = DokumenSidangHelper::evaluateSkripsiDokumen($detail);
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        if ($cetak !== '') {
+            foreach (DokumenSidangHelper::getSkripsiDokumenList() as $doc) {
+                if ($doc['param'] === $cetak) {
+                    if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
+                        $this->load->view($doc['view'], [
+                            'slug'      => $this->slug,
+                            'menuKey'   => 'dosen',
+                            'mahasiswa' => $detail['header'] ?? [],
+                            'rekap'     => $detail,
+                            'backUrl'   => BASE_URL . '/' . $this->slug . '/' . $pesertaId,
+                        ]);
+                        return;
+                    }
+                    header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
+                    exit();
+                }
+            }
+        }
+
+        $this->load->view('views/dosen/rekapSidangSkripsi/recap.php', [
+            'slug'          => $this->slug,
+            'menuKey'       => 'dosen',
+            'pageTitle'     => 'Rekap Hasil Sidang Skripsi',
+            'rekap'         => $detail,
+            'pesertaId'     => $pesertaId,
+            'dokumenStatus' => $dokumenStatus,
         ]);
     }
 
@@ -89,7 +120,9 @@ class RekapSidangSkripsi
     private function resolveDosenId()
     {
         if (empty($_SESSION['user_id'])) {
-            return null;
+            http_response_code(403);
+            echo '403 - Halaman ini hanya untuk dosen';
+            return false;
         }
 
         if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'dosen') {

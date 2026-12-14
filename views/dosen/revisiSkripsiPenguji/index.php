@@ -1,6 +1,6 @@
 <?php
 // ====================================================================
-// PENGATURAN HALAMAN REVISI SKRIPSI (PENGUJI - HANYA BACA)
+// PENGATURAN HALAMAN REVISI SKRIPSI (PENGUJI)
 // ====================================================================
 $slug      = $slug ?? 'dosen/revisi-skripsi-penguji';
 $modalName = 'RevisiSkripsiPenguji';
@@ -132,10 +132,11 @@ if (is_file($formFile)) {
                                 <table class="table tbl-sidang table-hover align-middle mb-0">
                                     <thead>
                                     <tr>
-                                        <th class="py-2" style="width: 34%;">Mahasiswa</th>
-                                        <th class="py-2" style="width: 26%;">Prodi &amp; Kelas</th>
-                                        <th class="py-2 text-center" style="width: 20%;">Status</th>
-                                        <th class="py-2 text-center" style="width: 20%;">Detail Revisi</th>
+                                        <th class="py-2" style="width: 28%;">Mahasiswa</th>
+                                        <th class="py-2" style="width: 22%;">Prodi &amp; Kelas</th>
+                                        <th class="py-2 text-center" style="width: 16%;">Status</th>
+                                        <th class="py-2 text-center" style="width: 16%;">Detail Revisi</th>
+                                        <th class="py-2 text-center" style="width: 18%;">Aksi</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -168,6 +169,24 @@ if (is_file($formFile)) {
                                                         data-bs-target="#<?= htmlspecialchars($modalFormId . '-' . $row['id']) ?>">
                                                     <i class="bi bi-eye-fill"></i> Lihat
                                                 </button>
+                                            </td>
+                                            <td class="py-2 text-center">
+                                                <?php if (!empty($row['accepted_by_me'])): ?>
+                                                    <span class="badge rounded-pill badge-aktif fw-semibold">
+                                                        <i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Diterima
+                                                    </span>
+                                                <?php elseif (!empty($row['can_accept']) && ($row['hasil'] ?? '') === 'lulus_revisi'): ?>
+                                                    <button type="button" class="btn btn-sm px-3"
+                                                            style="color: #fff; background-color: var(--success); border-color: var(--success);"
+                                                            data-id="<?= htmlspecialchars((string) $row['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                                            data-nama="<?= htmlspecialchars($row['nama'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                            data-nim="<?= htmlspecialchars($row['nim'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                            data-bs-toggle="modal" data-bs-target="#modalTerimaRevisiSkripsi">
+                                                        Terima
+                                                    </button>
+                                                <?php else: ?>
+                                                    <span class="text-secondary">-</span>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -238,6 +257,31 @@ if (is_file($formFile)) {
 
     <script>
         (function () {
+            var acceptModal = document.getElementById('modalTerimaRevisiSkripsi');
+            var acceptForm = document.getElementById('formTerimaRevisiSkripsi');
+            if (acceptModal && acceptForm) {
+                acceptModal.addEventListener('show.bs.modal', function (event) {
+                    var button = event.relatedTarget;
+                    if (!button || !button.dataset.id) {
+                        event.preventDefault();
+                        return;
+                    }
+                    acceptForm.action = <?= json_encode(BASE_URL . '/' . $slug, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+                        + '/' + encodeURIComponent(button.dataset.id) + '/accept';
+                    document.getElementById('terimaSkripsiNama').textContent = button.dataset.nama || 'mahasiswa';
+                    document.getElementById('terimaSkripsiNim').textContent = 'NIM: ' + (button.dataset.nim || '-');
+                });
+                document.querySelectorAll('.js-detail-accept-skripsi').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        var detailModal = document.querySelector(button.dataset.detailModal);
+                        if (!detailModal || !window.bootstrap || !window.bootstrap.Modal) return;
+                        detailModal.addEventListener('hidden.bs.modal', function () {
+                            window.bootstrap.Modal.getOrCreateInstance(acceptModal).show(button);
+                        }, { once: true });
+                        window.bootstrap.Modal.getOrCreateInstance(detailModal).hide();
+                    });
+                });
+            }
             // ---------- Dropdown Urutan: kirim form otomatis ----------
             document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
                 var input = dropdown.querySelector('input[name="sort"]');

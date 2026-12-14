@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class RevisiSkripsi
 {
     private $load;
@@ -24,7 +26,38 @@ class RevisiSkripsi
             return;
         }
 
-        $rekap = $this->rekapModel->getRekapSkripsiByMahasiswaId((int) $mhs['id']);
+        $rekap = $this->rekapModel->getFinalizedRekapSkripsiByMahasiswaId((int) $mhs['id']);
+
+        $dokumenStatus = [
+            'berita_acara'       => DokumenSidangHelper::cekKelengkapanBeritaAcaraSkripsi($rekap, $mhs),
+            'rekapitulasi_nilai' => DokumenSidangHelper::cekKelengkapanRekapNilaiSkripsi($rekap, $mhs),
+            'surat_keputusan'    => DokumenSidangHelper::cekKelengkapanSuratKeputusanSkripsi($rekap, $mhs),
+            'tanda_bukti_revisi' => DokumenSidangHelper::cekKelengkapanTandaBuktiRevisiSkripsi($rekap, $mhs),
+        ];
+
+        $cetakMap = [
+            'berita-acara'       => ['key' => 'berita_acara',       'view' => 'views/mahasiswa/dokumen/berita_acara_skripsi.php'],
+            'rekapitulasi-nilai' => ['key' => 'rekapitulasi_nilai', 'view' => 'views/mahasiswa/dokumen/rekapitulasi_nilai_skripsi.php'],
+            'surat-keputusan'    => ['key' => 'surat_keputusan',    'view' => 'views/mahasiswa/dokumen/surat_keputusan_skripsi.php'],
+            'tanda-bukti-revisi' => ['key' => 'tanda_bukti_revisi', 'view' => 'views/mahasiswa/dokumen/tanda_bukti_revisi_skripsi.php'],
+        ];
+
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        if ($cetak !== '' && isset($cetakMap[$cetak])) {
+            $meta = $cetakMap[$cetak];
+            if (!empty($dokumenStatus[$meta['key']]['lengkap'])) {
+                $this->load->view($meta['view'], [
+                    'slug'      => 'mahasiswa/revisi-skripsi',
+                    'menuKey'   => 'mahasiswa',
+                    'mahasiswa' => $mhs,
+                    'rekap'     => $rekap,
+                    'backUrl'   => BASE_URL . '/mahasiswa/revisi-skripsi',
+                ]);
+                return;
+            }
+            header('Location: ' . BASE_URL . '/mahasiswa/revisi-skripsi');
+            exit();
+        }
 
         $revisiAlat    = [];
         $revisiLaporan = [];
@@ -46,6 +79,7 @@ class RevisiSkripsi
             'hasSidang'     => $hasSidang,
             'revisiAlat'    => $revisiAlat,
             'revisiLaporan' => $revisiLaporan,
+            'dokumenStatus' => $dokumenStatus,
         ]);
     }
 

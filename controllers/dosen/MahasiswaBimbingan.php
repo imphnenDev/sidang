@@ -5,7 +5,7 @@ class MahasiswaBimbingan
     private $load;
     private $model;
 
-    private const PER_PAGE = 3;
+    private const PER_PAGE = 10;
 
     public function __construct()
     {

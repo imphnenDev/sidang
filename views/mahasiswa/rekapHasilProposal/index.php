@@ -2,7 +2,9 @@
 $up        = '../..';
 $slug      = $slug ?? 'mahasiswa/rekap-hasil-proposal';
 $menuKey   = $menuKey ?? 'mahasiswa';
-$pageTitle = 'Rekap Hasil Seminar Proposal';
+$pageTitle = $pageTitle ?? 'Rekap Hasil Seminar Proposal';
+$showBeritaAcara = $showBeritaAcara ?? true;
+$showMahasiswaData = $showMahasiswaData ?? false;
 
 require_once __DIR__ . '/../../layout/header.php';
 
@@ -12,11 +14,7 @@ $formatAngka = static function ($val) {
     if ($val === null || $val === '') {
         return '-';
     }
-    $num = (float) $val;
-    if (abs($num - round($num)) < 0.005) {
-        return (string) (int) round($num);
-    }
-    return rtrim(rtrim(number_format($num, 2, '.', ''), '0'), '.');
+    return rtrim(rtrim(number_format((float) $val, 1, '.', ''), '0'), '.');
 };
 
 $rekap            = $rekap ?? null;
@@ -114,24 +112,6 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
         justify-content: space-between;
         gap: 0.65rem;
     }
-    .rhp-badge-valid {
-        background-color: #dcfce7;
-        color: #15803d;
-        border-radius: 6px;
-        padding: 0.3rem 0.65rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        display: inline-block;
-    }
-    .rhp-badge-wait {
-        background-color: #f1f5f9;
-        color: #64748b;
-        border-radius: 6px;
-        padding: 0.3rem 0.65rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        display: inline-block;
-    }
 </style>
 
 <div class="rhp-page d-flex flex-column gap-3">
@@ -139,31 +119,82 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
         <div>
             <h3 class="fw-bold mb-1" style="font-size: 1.5rem; color: #0f172a; letter-spacing: -0.01em;">
-                Rekap Hasil Seminar Proposal
+                <?= $e($pageTitle) ?>
             </h3>
             <p class="text-muted mb-0" style="font-size: 0.875rem;">
                 Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
             </p>
         </div>
-        <?php if ($rekap !== null): ?>
-            <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=berita-acara') ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
-               style="background-color: #004684; font-size: 0.85rem;">
-                <i class="bi bi-file-earmark-text"></i>
-                <span>Berita Acara</span>
-            </a>
-        <?php else: ?>
-            <button type="button"
-                    class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
-                    style="background-color: #004684; font-size: 0.85rem;"
-                    disabled>
-                <i class="bi bi-file-earmark-text"></i>
-                <span>Berita Acara</span>
-            </button>
+        <?php if (!empty($dokumenDownloadHtml)): ?>
+            <div class="d-flex flex-wrap gap-2">
+                <?= $dokumenDownloadHtml ?>
+            </div>
+        <?php elseif (!empty($showBeritaAcara)): ?>
+            <?php
+                $baLengkap = isset($beritaAcaraStatus)
+                    ? !empty($beritaAcaraStatus['lengkap'])
+                    : ($rekap !== null);
+                $baTooltip = $baLengkap
+                    ? 'Download / Cetak Berita Acara Proposal'
+                    : 'Data belum lengkap: ' . implode(', ', $beritaAcaraStatus['kurang'] ?? ['Hasil seminar proposal belum lengkap']);
+            ?>
+            <?php if ($baLengkap): ?>
+                <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=berita-acara') ?>"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   title="<?= $e($baTooltip) ?>"
+                   class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
+                   style="background-color: #004684; font-size: 0.85rem;">
+                    <i class="bi bi-download"></i>
+                    <span>Download Berita Acara</span>
+                </a>
+            <?php else: ?>
+                <button type="button"
+                        title="<?= $e($baTooltip) ?>"
+                        class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
+                        style="background-color: #004684; font-size: 0.85rem; cursor: not-allowed;"
+                        disabled>
+                    <i class="bi bi-download"></i>
+                    <span>Download Berita Acara</span>
+                </button>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
+
+    <?php if ($showMahasiswaData && $rekap !== null): ?>
+        <?php $dataMahasiswa = $rekap['header'] ?? []; ?>
+        <div class="student-summary">
+            <h6 class="assessment-section-title">
+                <i class="bi bi-person me-2" aria-hidden="true"></i>Data Mahasiswa
+            </h6>
+            <div class="student-info-grid">
+                <div class="student-info-item">
+                    <span class="student-info-label">Nama Mahasiswa</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['nama'] ?? '-') ?></span>
+                </div>
+                <div class="student-info-item">
+                    <span class="student-info-label">NIM</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['nim'] ?? '-') ?></span>
+                </div>
+                <div class="student-info-item">
+                    <span class="student-info-label">Program Studi</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['program_studi'] ?? '-') ?></span>
+                </div>
+                <div class="student-info-item">
+                    <span class="student-info-label">Kelas</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['kelas'] ?: '-') ?></span>
+                </div>
+                <div class="student-info-item student-info-project">
+                    <span class="student-info-label">Topik</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['topik_nama'] ?: '-') ?></span>
+                </div>
+                <div class="student-info-item student-info-project">
+                    <span class="student-info-label">Judul</span>
+                    <span class="student-info-value"><?= $e($dataMahasiswa['judul_proposal'] ?: '-') ?></span>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <?php if ($rekap === null): ?>
         <!-- Empty State -->
@@ -188,8 +219,8 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
     <?php else: ?>
         <?php
             $kriteria    = $rekap['kriteria'] ?? [];
-            $hasAnyScore = !empty($rekap['has_any_score']);
-            $nilaiTotal  = $rekap['nilai_total'] ?? 0;
+            $hasTotal    = !empty($rekap['has_total']);
+            $nilaiTotal  = $rekap['nilai_total'] ?? null;
             $dewan       = $rekap['dewan'] ?? [];
             $catatanList = $rekap['catatan'] ?? [];
         ?>
@@ -254,7 +285,7 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                         NILAI TOTAL
                     </span>
                     <span class="fw-bold text-dark" style="font-size: 1.25rem;">
-                        <?= $hasAnyScore ? $e($formatAngka($nilaiTotal)) : '-' ?>
+                        <?= $hasTotal ? $e($formatAngka($nilaiTotal)) : '-' ?>
                     </span>
                 </div>
             </div>
@@ -283,17 +314,6 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                                     <?= $e($anggotaDewan['nama']) ?>
                                 </div>
                             </div>
-                            <div>
-                                <?php if (!empty($anggotaDewan['validated'])): ?>
-                                    <span class="rhp-badge-valid">
-                                        Tervalidasi Digital <i class="bi bi-check2"></i>
-                                    </span>
-                                <?php else: ?>
-                                    <span class="rhp-badge-wait">
-                                        Menunggu Validasi
-                                    </span>
-                                <?php endif; ?>
-                            </div>
                         </div>
                     </div>
                 <?php endforeach; ?>
@@ -301,23 +321,22 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
         </div>
 
         <?php if (!empty($catatanList)): ?>
-            <!-- Catatan Penguji (jika ada) -->
-            <div class="rhp-card p-3 p-md-4">
-                <div class="fw-bold mb-3" style="color: #004684; font-size: 0.9rem;">
-                    <i class="bi bi-chat-left-text me-1"></i> Catatan Dewan Penguji
-                </div>
-                <div class="d-flex flex-column gap-2">
+            <section class="assessment-revisions">
+                <h6 class="assessment-section-title">
+                    <i class="bi bi-clipboard2-check me-2" aria-hidden="true"></i>Catatan Dewan Penguji
+                </h6>
+                <div class="d-flex flex-column gap-3">
                     <?php foreach ($catatanList as $cat): ?>
-                        <div class="border rounded-3 p-3 bg-light">
-                            <div class="d-flex flex-wrap justify-content-between gap-1 mb-1">
-                                <span class="fw-semibold text-dark small"><?= $e($cat['dosen_nama']) ?></span>
-                                <span class="badge bg-white text-secondary border"><?= $e($cat['kriteria_nama']) ?></span>
+                        <div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                <span class="fw-semibold text-dark"><?= $e($cat['dosen_nama']) ?></span>
+                                <span class="assessment-revision-label"><?= $e($cat['kriteria_nama']) ?></span>
                             </div>
-                            <div class="text-muted small mb-0"><?= nl2br($e($cat['catatan'])) ?></div>
+                            <div class="assessment-revision-readonly"><?= nl2br($e($cat['catatan'])) ?></div>
                         </div>
                     <?php endforeach; ?>
                 </div>
-            </div>
+            </section>
         <?php endif; ?>
     <?php endif; ?>
 </div>

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class RekapHasilProposal
 {
     private $load;
@@ -25,26 +27,31 @@ class RekapHasilProposal
         $rekap = $this->model->getRekapProposalByMahasiswaId((int) $mhs['id']);
         $statusInfo = $this->resolveStatusInfo($rekap);
         $tanggalFormatted = $this->formatTanggalIndonesia($rekap['header']['tanggal'] ?? null);
+        $beritaAcaraStatus = DokumenSidangHelper::cekKelengkapanBeritaAcaraProposal($rekap, $mhs);
 
-        if (($_GET['cetak'] ?? '') === 'berita-acara' && $rekap !== null) {
-            $this->load->view('views/mahasiswa/rekapHasilProposal/berita_acara.php', [
-                'slug'             => 'mahasiswa/rekap-hasil-proposal',
-                'menuKey'          => 'mahasiswa',
-                'mahasiswa'        => $mhs,
-                'rekap'            => $rekap,
-                'statusInfo'       => $statusInfo,
-                'tanggalFormatted' => $tanggalFormatted,
-            ]);
-            return;
+        if (($_GET['cetak'] ?? '') === 'berita-acara') {
+            if ($beritaAcaraStatus['lengkap']) {
+                $this->load->view('views/mahasiswa/dokumen/berita_acara_proposal.php', [
+                    'slug'      => 'mahasiswa/rekap-hasil-proposal',
+                    'menuKey'   => 'mahasiswa',
+                    'mahasiswa' => $mhs,
+                    'rekap'     => $rekap,
+                    'backUrl'   => BASE_URL . '/mahasiswa/rekap-hasil-proposal',
+                ]);
+                return;
+            }
+            header('Location: ' . BASE_URL . '/mahasiswa/rekap-hasil-proposal');
+            exit();
         }
 
         $this->load->view('views/mahasiswa/rekapHasilProposal/index.php', [
-            'slug'             => 'mahasiswa/rekap-hasil-proposal',
-            'menuKey'          => 'mahasiswa',
-            'mahasiswa'        => $mhs,
-            'rekap'            => $rekap,
-            'statusInfo'       => $statusInfo,
-            'tanggalFormatted' => $tanggalFormatted,
+            'slug'              => 'mahasiswa/rekap-hasil-proposal',
+            'menuKey'           => 'mahasiswa',
+            'mahasiswa'         => $mhs,
+            'rekap'             => $rekap,
+            'statusInfo'        => $statusInfo,
+            'tanggalFormatted'  => $tanggalFormatted,
+            'beritaAcaraStatus' => $beritaAcaraStatus,
         ]);
     }
 

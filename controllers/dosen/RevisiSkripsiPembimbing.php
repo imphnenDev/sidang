@@ -1,9 +1,12 @@
 <?php
 
+require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+
 class RevisiSkripsiPembimbing
 {
     private $load;
     private $model;
+    private $rekapModel;
 
     private $listViewPath   = 'views/dosen/revisiSkripsiPembimbing/index.php';
     private $detailViewPath = 'views/dosen/revisiSkripsiPembimbing/detail.php';
@@ -16,8 +19,9 @@ class RevisiSkripsiPembimbing
             session_start();
         }
 
-        $this->load  = new Loader();
-        $this->model = $this->load->model('RevisiSkripsiDosen');
+        $this->load       = new Loader();
+        $this->model      = $this->load->model('RevisiSkripsiDosen');
+        $this->rekapModel = $this->load->model('RekapHasilSkripsi');
     }
 
     public function index()
@@ -74,12 +78,70 @@ class RevisiSkripsiPembimbing
             return;
         }
 
+        $rekap = $this->rekapModel->getRekapSkripsiByPesertaSidangIdForDosen($pesertaId, $dosenId, 'pembimbing', false);
+        $dokumenStatus = DokumenSidangHelper::evaluateSkripsiDokumen($rekap);
+
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        if ($cetak !== '') {
+            foreach (DokumenSidangHelper::getSkripsiDokumenList() as $doc) {
+                if ($doc['param'] === $cetak) {
+                    if (!empty($dokumenStatus[$doc['key']]['lengkap']) && $rekap !== null) {
+                        $this->load->view($doc['view'], [
+                            'slug'      => $this->slug,
+                            'menuKey'   => 'dosen',
+                            'mahasiswa' => $rekap['header'] ?? [],
+                            'rekap'     => $rekap,
+                            'backUrl'   => BASE_URL . '/' . $this->slug . '/' . $pesertaId,
+                        ]);
+                        return;
+                    }
+                    header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
+                    exit();
+                }
+            }
+        }
+
         $this->load->view($this->detailViewPath, [
-            'slug'       => $this->slug,
-            'menuKey'    => 'dosen',
-            'breadcrumb' => 'Catatan Revisi',
-            'detail'     => $detail,
+            'slug'          => $this->slug,
+            'menuKey'       => 'dosen',
+            'breadcrumb'    => 'Catatan Revisi',
+            'detail'        => $detail,
+            'pesertaId'     => $pesertaId,
+            'dokumenStatus' => $dokumenStatus,
         ]);
+    }
+
+    public function accept($id)
+    {
+        $dosenId = $this->resolveDosenId();
+        if ($dosenId === false) {
+            return;
+        }
+
+        $pesertaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($dosenId === null || $pesertaId === false || $pesertaId === null || $pesertaId < 1) {
+            $this->redirect('danger', 'Data atau akses revisi skripsi tidak valid.');
+        }
+
+        try {
+            $accepted = $this->model->terimaRevisiPembimbing($pesertaId, $dosenId);
+            $this->redirect(
+                $accepted ? 'success' : 'warning',
+                $accepted
+                    ? 'Persetujuan revisi skripsi berhasil disimpan.'
+                    : 'Revisi tidak tersedia, sudah diterima, atau Anda bukan pembimbing peserta ini.'
+            );
+        } catch (Throwable $e) {
+            error_log($e);
+            $this->redirect('danger', 'Gagal menerima revisi skripsi. Silakan coba kembali.');
+        }
+    }
+
+    private function redirect($type, $message)
+    {
+        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+        header('Location: ' . BASE_URL . '/' . $this->slug);
+        exit;
     }
 
     /**

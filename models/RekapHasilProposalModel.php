@@ -16,7 +16,8 @@ class RekapHasilProposalModel
     {
         $stmt = $this->db->prepare(
             "SELECT m.id, m.nim, m.nama, m.program_studi_id,
-                    ps.nama AS program_studi, kls.nama AS kelas
+                    ps.nama AS program_studi, COALESCE(ps.kode, '') AS program_studi_kode,
+                    kls.nama AS kelas
                FROM mahasiswa m
                LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -35,10 +36,113 @@ class RekapHasilProposalModel
      */
     public function getRekapProposalByMahasiswaId($mahasiswaId)
     {
-        $mahasiswaId = (int) $mahasiswaId;
+        return $this->buildRekapProposal((int) $mahasiswaId, null, null, null, false);
+    }
+
+    public function getFinalizedRekapProposalByMahasiswaId($mahasiswaId)
+    {
+        return $this->buildRekapProposal((int) $mahasiswaId, null, null, null, true);
+    }
+
+    public function getRekapProposalByPesertaSidangIdForDosen($pesertaSidangId, $dosenId, $dosenRole, $requireFinalized = true)
+    {
+        if (!in_array($dosenRole, ['penguji', 'pembimbing'], true)) {
+            throw new InvalidArgumentException('Peran dosen untuk rekap proposal tidak valid.');
+        }
+
+        return $this->buildRekapProposal(
+            null,
+            (int) $pesertaSidangId,
+            $dosenId === null ? null : (int) $dosenId,
+            $dosenRole,
+            (bool) $requireFinalized
+        );
+    }
+
+    public function getRekapProposalByPesertaSidangId($pesertaSidangId, $requireFinalized = false)
+    {
+        return $this->buildRekapProposal(
+            null,
+            (int) $pesertaSidangId,
+            null,
+            null,
+            (bool) $requireFinalized
+        );
+    }
+
+    public function getPesertaBySidangId($sidangId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT ps.id AS peserta_sidang_id, ps.mahasiswa_id, m.nama, m.nim
+               FROM peserta_sidang ps
+               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+              WHERE ps.sidang_id = :sidang_id
+              ORDER BY ps.id ASC"
+        );
+        $stmt->execute([':sidang_id' => (int) $sidangId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function buildRekapProposal(
+        $mahasiswaId,
+        $pesertaSidangId,
+        $dosenId,
+        $dosenRole,
+        $requireFinalized
+    ) {
+        $where = [
+            "s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')",
+            "s.status <> 'dibatalkan'",
+        ];
+        $params = [];
+
+        if ($mahasiswaId !== null) {
+            $where[] = 'ps.mahasiswa_id = :mahasiswa_id';
+            $params[':mahasiswa_id'] = (int) $mahasiswaId;
+        }
+        if ($pesertaSidangId !== null) {
+            $where[] = 'ps.id = :peserta_sidang_id';
+            $params[':peserta_sidang_id'] = (int) $pesertaSidangId;
+        }
+        if ($requireFinalized) {
+            $where[] = 's.waktu_finalisasi IS NOT NULL';
+            $where[] = 'ps.nilai_akhir IS NOT NULL';
+            $where[] = 'ps.hasil IS NOT NULL';
+        }
+        if ($dosenId !== null && $dosenRole === 'penguji') {
+            $where[] = "EXISTS (
+                SELECT 1
+                  FROM penguji_sidang pj
+                 WHERE pj.sidang_id = ps.sidang_id
+                   AND pj.dosen_id = :dosen_id
+                   AND pj.peran_penguji IN (
+                       'ketua_penguji', 'anggota_1', 'anggota_2',
+                       'penguji_1', 'penguji_2', 'penguji_3'
+                   )
+            )";
+            $params[':dosen_id'] = (int) $dosenId;
+        } elseif ($dosenId !== null && $dosenRole === 'pembimbing') {
+            $where[] = "EXISTS (
+                SELECT 1
+                  FROM bimbingan_mahasiswa bm
+                 WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                   AND bm.dosen_id = :dosen_id
+                   AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                   AND bm.id = (
+                       SELECT bm2.id
+                         FROM bimbingan_mahasiswa bm2
+                        WHERE bm2.mahasiswa_id = bm.mahasiswa_id
+                          AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                        ORDER BY bm2.id DESC
+                        LIMIT 1
+                   )
+            )";
+            $params[':dosen_id'] = (int) $dosenId;
+        }
 
         $stmt = $this->db->prepare(
             "SELECT ps.id AS peserta_sidang_id,
+                    ps.mahasiswa_id,
                     ps.sidang_id,
                     ps.kelompok_id,
                     ps.nilai_akhir,
@@ -54,12 +158,20 @@ class RekapHasilProposalModel
                     s.waktu_finalisasi,
                     pa.tahun_ajaran,
                     pa.semester,
+                    m.nama,
+                    m.nim,
+                    COALESCE(prodi.nama, '-') AS program_studi,
+                    COALESCE(prodi.kode, '') AS program_studi_kode,
+                    COALESCE(kls.nama, '') AS kelas,
                     COALESCE(NULLIF(pb.judul, ''), t.nama, '-') AS judul_proposal,
                     pb.sub_judul,
                     t.nama AS topik_nama
                FROM peserta_sidang ps
                JOIN sidang s ON s.id = ps.sidang_id
                JOIN periode_akademik pa ON pa.id = s.periode_akademik_id
+               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+               LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
+               LEFT JOIN kelas kls ON kls.id = m.kelas_id
                LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
                LEFT JOIN pendaftaran_pembahasan pp
                  ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = ps.mahasiswa_id
@@ -71,13 +183,11 @@ class RekapHasilProposalModel
                     LIMIT 1
                ))
                LEFT JOIN topik t ON t.id = pb.topik_id
-              WHERE ps.mahasiswa_id = :mahasiswa_id
-                AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
-                AND s.status <> 'dibatalkan'
+              WHERE " . implode(' AND ', $where) . "
               ORDER BY s.tanggal DESC, s.id DESC
               LIMIT 1"
         );
-        $stmt->execute([':mahasiswa_id' => $mahasiswaId]);
+        $stmt->execute($params);
         $header = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($header === false) {
@@ -85,43 +195,73 @@ class RekapHasilProposalModel
         }
 
         $pesertaSidangId = (int) $header['peserta_sidang_id'];
+        $mahasiswaId     = (int) $header['mahasiswa_id'];
         $sidangId        = (int) $header['sidang_id'];
         $versiKriteriaId = (int) $header['versi_kriteria_id'];
 
-        // 1. Kriteria penilaian beserta rata-rata skor dari penilaian_sidang
+        $stmtKetua = $this->db->prepare(
+            "SELECT id
+               FROM penguji_sidang
+              WHERE sidang_id = :sidang_id
+                AND peran_penguji = 'ketua_penguji'
+              ORDER BY id
+              LIMIT 1"
+        );
+        $stmtKetua->execute([':sidang_id' => $sidangId]);
+        $pengujiSidangId = $stmtKetua->fetchColumn();
+
+        // 1. Kriteria penilaian dan skor ketua penguji, sama dengan rekap dosen
         $stmtKrit = $this->db->prepare(
             "SELECT kn.id,
                     kn.nama,
                     kn.deskripsi,
-                    kn.bobot,
-                    AVG(pn.nilai) AS rata_skor,
-                    COUNT(pn.id) AS jumlah_penilai
+                    kn.bobot
                FROM kriteria_nilai kn
-               LEFT JOIN penilaian_sidang pn
-                 ON pn.kriteria_nilai_id = kn.id
-                AND pn.peserta_sidang_id = :peserta_sidang_id
               WHERE kn.versi_kriteria_id = :versi_kriteria_id
-              GROUP BY kn.id, kn.nama, kn.deskripsi, kn.bobot
               ORDER BY kn.id ASC"
         );
         $stmtKrit->execute([
-            ':peserta_sidang_id' => $pesertaSidangId,
             ':versi_kriteria_id' => $versiKriteriaId,
         ]);
 
         $kriteriaList = [];
-        $nilaiTotal   = 0.0;
+        $nilaiTotal   = $header['nilai_akhir'] === null
+            ? null
+            : (float) $header['nilai_akhir'];
         $hasAnyScore  = false;
+        $penilaianLengkap = false;
 
-        foreach ($stmtKrit->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $kriteria = $stmtKrit->fetchAll(PDO::FETCH_ASSOC);
+        $stmtNilai = $this->db->prepare(
+            'SELECT kriteria_nilai_id, nilai
+               FROM penilaian_sidang
+              WHERE sidang_id = :sidang_id
+                AND peserta_sidang_id = :peserta_sidang_id
+                AND penguji_sidang_id = :penguji_sidang_id'
+        );
+        $stmtNilai->execute([
+            ':sidang_id' => $sidangId,
+            ':peserta_sidang_id' => $pesertaSidangId,
+            ':penguji_sidang_id' => $pengujiSidangId === false ? 0 : (int) $pengujiSidangId,
+        ]);
+        $nilaiByKriteria = [];
+        foreach ($stmtNilai->fetchAll(PDO::FETCH_ASSOC) as $nilaiRow) {
+            $nilaiByKriteria[(int) $nilaiRow['kriteria_nilai_id']] = (float) $nilaiRow['nilai'];
+        }
+
+        $penilaianLengkap = count($kriteria) > 0
+            && count($nilaiByKriteria) === count($kriteria);
+        $nilaiHitung = 0.0;
+        foreach ($kriteria as $row) {
             $bobot = (float) $row['bobot'];
-            $hasScore = ((int) $row['jumlah_penilai']) > 0 && $row['rata_skor'] !== null;
-            $skor = $hasScore ? round((float) $row['rata_skor'], 2) : null;
-            $nilai = $hasScore ? round($skor * $bobot, 2) : null;
+            $idKriteria = (int) $row['id'];
+            $hasScore = array_key_exists($idKriteria, $nilaiByKriteria);
+            $skor = $hasScore ? $nilaiByKriteria[$idKriteria] : null;
+            $nilai = $hasScore ? $skor * $bobot : null;
 
             if ($hasScore) {
                 $hasAnyScore = true;
-                $nilaiTotal += $nilai;
+                $nilaiHitung += $nilai;
             }
 
             $kriteriaList[] = [
@@ -131,8 +271,11 @@ class RekapHasilProposalModel
                 'bobot'          => $bobot,
                 'skor'           => $skor,
                 'nilai'          => $nilai,
-                'jumlah_penilai' => (int) $row['jumlah_penilai'],
+                'jumlah_penilai' => $hasScore ? 1 : 0,
             ];
+        }
+        if ($penilaianLengkap) {
+            $nilaiTotal = round($nilaiHitung, 2);
         }
 
         // 2. Dewan Penguji (penguji_1, penguji_2, penguji_3)
@@ -241,7 +384,8 @@ class RekapHasilProposalModel
             'header'        => $header,
             'kriteria'      => $kriteriaList,
             'has_any_score' => $hasAnyScore,
-            'nilai_total'   => round($nilaiTotal, 2),
+            'has_total'     => $nilaiTotal !== null,
+            'nilai_total'   => $nilaiTotal,
             'dewan'         => $dewanList,
             'catatan'       => $catatanList,
         ];

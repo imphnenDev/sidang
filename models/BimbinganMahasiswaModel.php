@@ -650,6 +650,11 @@ class BimbinganMahasiswaModel
     public function updateLogbookForResubmission($mahasiswaId, $tahap, $logbookId, $materiPembahasan, $capaian)
     {
         $this->assertStage($tahap);
+        $materiPembahasan = trim((string) $materiPembahasan);
+        $capaian = trim((string) $capaian);
+        if ($materiPembahasan === '' || $capaian === '') {
+            throw new InvalidArgumentException('Uraian bimbingan dan rencana pencapaian wajib diisi.');
+        }
 
         $this->db->beginTransaction();
         try {
@@ -686,6 +691,15 @@ class BimbinganMahasiswaModel
                 return false;
             }
 
+            if (
+                trim((string) $previous['materi_pembahasan']) === $materiPembahasan
+                && trim((string) $previous['capaian']) === $capaian
+            ) {
+                throw new InvalidArgumentException(
+                    'Perbarui uraian bimbingan atau rencana pencapaian sebelum mengajukan ulang.'
+                );
+            }
+
             $versionStmt = $this->db->prepare(
                 'SELECT COALESCE(MAX(versi), 0) + 1
                    FROM riwayat_logbook_mahasiswa
@@ -717,6 +731,8 @@ class BimbinganMahasiswaModel
                     SET materi_pembahasan = :materi,
                         capaian = :capaian,
                         status = 'menunggu',
+                        catatan_dosen = NULL,
+                        waktu_pembuatan = CURRENT_TIMESTAMP,
                         waktu_verifikasi = NULL
                   WHERE id = :logbook_id
                     AND status = 'revisi'"

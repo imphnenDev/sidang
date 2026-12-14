@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/RevisiSkripsiDosenModel.php';
 
 class RekapSkripsiDosenModel
 {
@@ -61,15 +62,9 @@ class RekapSkripsiDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
                   AND s.status <> 'dibatalkan'
-                  AND (
-                      ps.hasil IN ('lulus_revisi', 'lulus', 'tidak_lulus')
-                      OR s.status IN ('berlangsung', 'selesai')
-                      OR EXISTS (
-                          SELECT 1
-                            FROM penilaian_sidang pn
-                           WHERE pn.peserta_sidang_id = ps.id
-                      )
-                  )";
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL";
         $params = [];
 
         if ($dosenId !== null) {
@@ -79,6 +74,14 @@ class RekapSkripsiDosenModel
                            WHERE bm.mahasiswa_id = ps.mahasiswa_id
                              AND bm.dosen_id = :dosen_id
                              AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                             AND bm.id = (
+                                 SELECT bm2.id
+                                   FROM bimbingan_mahasiswa bm2
+                                  WHERE bm2.mahasiswa_id = bm.mahasiswa_id
+                                    AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                                  ORDER BY bm2.id DESC
+                                  LIMIT 1
+                             )
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -112,6 +115,7 @@ class RekapSkripsiDosenModel
 
     private function selectColumns()
     {
+        $revisiSelesai = RevisiSkripsiDosenModel::revisiSelesaiSql();
         return "SELECT ps.id,
                        ps.sidang_id,
                        ps.kelompok_id,
@@ -136,21 +140,8 @@ class RekapSkripsiDosenModel
                        COALESCE(NULLIF(pb.judul, ''), t.nama, '') AS judul,
                        CASE
                            WHEN ps.hasil = 'tidak_lulus' THEN 'tidak_lulus'
-                           WHEN EXISTS (
-                               SELECT 1
-                                 FROM revisi rv_pending
-                                WHERE rv_pending.peserta_sidang_id = ps.id
-                                  AND TRIM(COALESCE(rv_pending.catatan, '')) <> ''
-                                  AND rv_pending.status <> 'diterima'
-                           ) THEN 'revisi'
-                           WHEN EXISTS (
-                               SELECT 1
-                                 FROM revisi rv_done
-                                WHERE rv_done.peserta_sidang_id = ps.id
-                                  AND TRIM(COALESCE(rv_done.catatan, '')) <> ''
-                                  AND rv_done.status = 'diterima'
-                           ) THEN 'selesai'
-                           WHEN ps.hasil = 'lulus_revisi' THEN 'revisi'
+                           WHEN ps.hasil = 'lulus_revisi' THEN
+                               CASE WHEN {$revisiSelesai} THEN 'selesai' ELSE 'revisi' END
                            WHEN ps.hasil = 'lulus' THEN 'selesai'
                            WHEN s.status = 'selesai' THEN 'selesai'
                            ELSE 'revisi'
@@ -246,15 +237,9 @@ class RekapSkripsiDosenModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
                   AND s.status <> 'dibatalkan'
-                  AND (
-                      ps.hasil IN ('lulus_revisi', 'lulus', 'tidak_lulus')
-                      OR s.status IN ('berlangsung', 'selesai')
-                      OR EXISTS (
-                          SELECT 1
-                            FROM penilaian_sidang pn
-                           WHERE pn.peserta_sidang_id = ps.id
-                      )
-                  )";
+                  AND s.waktu_finalisasi IS NOT NULL
+                  AND ps.nilai_akhir IS NOT NULL
+                  AND ps.hasil IS NOT NULL";
         $params = [];
 
         if ($dosenId !== null) {
@@ -263,6 +248,10 @@ class RekapSkripsiDosenModel
                             FROM penguji_sidang pj
                            WHERE pj.sidang_id = ps.sidang_id
                              AND pj.dosen_id = :dosen_id
+                             AND pj.peran_penguji IN (
+                                 'ketua_penguji', 'anggota_1', 'anggota_2',
+                                 'penguji_1', 'penguji_2', 'penguji_3'
+                             )
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
