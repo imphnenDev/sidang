@@ -52,15 +52,53 @@ class MahasiswaBimbinganModel
 
     public function acceptPendingAssignment($dosenId, $mahasiswaId)
     {
+        return $this->respondPendingAssignment($dosenId, $mahasiswaId, true);
+    }
+
+    public function rejectPendingAssignment($dosenId, $mahasiswaId)
+    {
+        return $this->respondPendingAssignment($dosenId, $mahasiswaId, false);
+    }
+
+    private function respondPendingAssignment($dosenId, $mahasiswaId, bool $accept)
+    {
         $this->db->beginTransaction();
         try {
+            $stmtMahasiswa = $this->db->prepare("SELECT id FROM mahasiswa WHERE id = ? FOR UPDATE");
+            $stmtMahasiswa->execute([(int) $mahasiswaId]);
+            if ($stmtMahasiswa->fetchColumn() === false) {
+                $this->db->rollBack();
+                return false;
+            }
+
             $stmt = $this->db->prepare(
-                "SELECT id
-                   FROM bimbingan_mahasiswa
-                  WHERE dosen_id = :dosen_id
-                    AND mahasiswa_id = :mahasiswa_id
-                    AND LOWER(TRIM(status)) = 'diajukan'
-                  ORDER BY id DESC
+                "SELECT bm.id
+                   FROM bimbingan_mahasiswa bm
+                  WHERE bm.dosen_id = :dosen_id
+                    AND bm.mahasiswa_id = :mahasiswa_id
+                    AND LOWER(TRIM(bm.status)) = 'diajukan'
+                    AND EXISTS (
+                        SELECT 1
+                          FROM pendaftaran_pembahasan pp
+                          JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+                          JOIN pilihan_dosen pd ON pd.pendaftaran_id = p.id
+                           AND pd.dosen_id = bm.dosen_id
+                           AND (pd.mahasiswa_id = bm.mahasiswa_id OR (pd.mahasiswa_id IS NULL AND NOT EXISTS (
+                               SELECT 1 FROM pilihan_dosen pd_pribadi
+                                WHERE pd_pribadi.pendaftaran_id = pd.pendaftaran_id
+                                  AND pd_pribadi.mahasiswa_id = bm.mahasiswa_id
+                           )))
+                         WHERE pp.mahasiswa_id = bm.mahasiswa_id
+                           AND p.status = 'diterima'
+                           AND p.id = (
+                               SELECT MAX(p2.id)
+                                 FROM pendaftaran_pembahasan pp2
+                                 JOIN pendaftaran p2 ON p2.id = pp2.pendaftaran_id
+                                WHERE pp2.mahasiswa_id = bm.mahasiswa_id
+                                  AND p2.status NOT IN ('ditolak', 'dibatalkan')
+                           )
+                    )
+                  ORDER BY bm.id DESC
                   LIMIT 1
                   FOR UPDATE"
             );
@@ -87,22 +125,25 @@ class MahasiswaBimbinganModel
                 ':mahasiswa_id' => (int) $mahasiswaId,
                 ':assignment_id' => (int) $assignmentId,
             ]);
-            if ($stmtExisting->fetchColumn() !== false) {
+            if ($accept && $stmtExisting->fetchColumn() !== false) {
                 $this->db->rollBack();
                 return false;
             }
 
             $stmtUpdate = $this->db->prepare(
                 "UPDATE bimbingan_mahasiswa
-                    SET status = 'aktif'
+                    SET status = :status, ditolak_pada = " . ($accept ? 'NULL' : 'NOW()') . "
                   WHERE id = :assignment_id
                     AND LOWER(TRIM(status)) = 'diajukan'"
             );
-            $stmtUpdate->execute([':assignment_id' => (int) $assignmentId]);
-            $accepted = $stmtUpdate->rowCount() === 1;
+            $stmtUpdate->execute([
+                ':status' => $accept ? 'aktif' : 'selesai',
+                ':assignment_id' => (int) $assignmentId,
+            ]);
+            $updated = $stmtUpdate->rowCount() === 1;
             $this->db->commit();
 
-            return $accepted;
+            return $updated;
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();

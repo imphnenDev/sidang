@@ -370,52 +370,6 @@ class ManajemenSkripsiModel
             ");
             $stmt->execute([$now, $pendaftaranId]);
 
-            $stmtOldPendaftaran = $this->conn->prepare("
-                UPDATE pendaftaran p_lama
-                JOIN pendaftaran_pembahasan pp_lama ON pp_lama.pendaftaran_id = p_lama.id
-                JOIN pendaftaran_pembahasan pp_baru
-                  ON pp_baru.mahasiswa_id = pp_lama.mahasiswa_id
-                 AND pp_baru.pendaftaran_id = ?
-                SET p_lama.status = 'ditolak',
-                    p_lama.catatan_admin = 'Digantikan oleh pengajuan baru yang diterima',
-                    p_lama.updated_at = ?
-                WHERE p_lama.id <> ? AND p_lama.status = 'diterima'
-            ");
-            $stmtOldPendaftaran->execute([$pendaftaranId, $now, $pendaftaranId]);
-
-            $stmtCurrPmb = $this->conn->prepare("
-                SELECT DISTINCT pembahasan_id
-                FROM pendaftaran_pembahasan
-                WHERE pendaftaran_id = ?
-            ");
-            $stmtCurrPmb->execute([$pendaftaranId]);
-            $currentPmbIds = $stmtCurrPmb->fetchAll(PDO::FETCH_COLUMN);
-
-            foreach ($mahasiswaIds as $mId) {
-                if (!empty($currentPmbIds)) {
-                    $inClause = implode(',', array_fill(0, count($currentPmbIds), '?'));
-                    $stmtOld = $this->conn->prepare("SELECT id FROM pembahasan WHERE mahasiswa_id = ? AND id NOT IN ($inClause)");
-                    $stmtOld->execute(array_merge([$mId], $currentPmbIds));
-                } else {
-                    $stmtOld = $this->conn->prepare("SELECT id FROM pembahasan WHERE mahasiswa_id = ?");
-                    $stmtOld->execute([$mId]);
-                }
-                $oldPmbIds = $stmtOld->fetchAll(PDO::FETCH_COLUMN);
-
-                if (!empty($oldPmbIds)) {
-                    foreach ($oldPmbIds as $oldPmbId) {
-                        $delPP = $this->conn->prepare("DELETE FROM pendaftaran_pembahasan WHERE pembahasan_id = ?");
-                        $delPP->execute([$oldPmbId]);
-
-                        $delRP = $this->conn->prepare("DELETE FROM referensi_pembahasan WHERE pembahasan_id = ?");
-                        $delRP->execute([$oldPmbId]);
-
-                        $delPmb = $this->conn->prepare("DELETE FROM pembahasan WHERE id = ?");
-                        $delPmb->execute([$oldPmbId]);
-                    }
-                }
-            }
-
             $this->conn->commit();
             return true;
 

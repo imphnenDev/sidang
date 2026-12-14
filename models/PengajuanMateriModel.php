@@ -276,14 +276,15 @@ class PengajuanMateriModel
             $referensiInternasional = $refs['internasional'];
         }
 
-        // Ambil penugasan pembimbing yang belum selesai untuk step persetujuan.
+        // Ambil penugasan terbaru, termasuk penolakan yang menunggu penugasan ulang.
         $stmtPembimbing = $this->db->prepare(
-            "SELECT d.id, d.nama, bm.status
+            "SELECT d.id, d.nama, bm.status, bm.ditolak_pada
                FROM bimbingan_mahasiswa bm
                JOIN dosen d ON d.id = bm.dosen_id
               WHERE bm.mahasiswa_id = :mahasiswa_id
-                 AND LOWER(TRIM(bm.status)) NOT IN ('', 'selesai')
-              ORDER BY bm.id ASC"
+                AND (LOWER(TRIM(bm.status)) NOT IN ('', 'selesai') OR bm.ditolak_pada IS NOT NULL)
+              ORDER BY bm.id DESC
+              LIMIT 1"
         );
         $stmtPembimbing->execute([':mahasiswa_id' => $mahasiswaId]);
         $pembimbing = $stmtPembimbing->fetchAll(PDO::FETCH_ASSOC);
@@ -453,11 +454,18 @@ class PengajuanMateriModel
 
         $this->db->beginTransaction();
         try {
+            $stmtMahasiswa = $this->db->prepare("SELECT id FROM mahasiswa WHERE id = ? FOR UPDATE");
+            $stmtMahasiswa->execute([$mahasiswaId]);
+            if ($stmtMahasiswa->fetchColumn() === false) {
+                throw new RuntimeException('Mahasiswa tidak ditemukan.');
+            }
             $stmtGet = $this->db->prepare(
-                "SELECT id, kelompok_id, mahasiswa_id, status_konfirmasi
-                   FROM anggota_kelompok
-                  WHERE id = :id AND mahasiswa_id = :mahasiswa_id
-                  LIMIT 1"
+                "SELECT ak.id, ak.kelompok_id, ak.mahasiswa_id, ak.status_konfirmasi, p.status AS status_pendaftaran
+                   FROM anggota_kelompok ak
+                   JOIN pendaftaran p ON p.kelompok_id = ak.kelompok_id
+                  WHERE ak.id = :id AND ak.mahasiswa_id = :mahasiswa_id
+                  ORDER BY p.id DESC
+                  LIMIT 1 FOR UPDATE"
             );
             $stmtGet->execute([
                 ':id'           => $anggotaKelompokId,
@@ -471,8 +479,34 @@ class PengajuanMateriModel
                 $this->db->commit();
                 return $inv['status_konfirmasi'];
             }
+            if ($inv['status_pendaftaran'] !== 'menunggu_konfirmasi') {
+                throw new RuntimeException('Undangan tidak lagi dapat diproses.');
+            }
 
             $kelompokId = (int) $inv['kelompok_id'];
+
+            if ($statusBaru === 'disetujui') {
+                $stmtExisting = $this->db->prepare(
+                    "SELECT 1 FROM pendaftaran_pembahasan pp
+                      JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+                     WHERE pp.mahasiswa_id = ? AND p.status NOT IN ('ditolak', 'dibatalkan')
+                     LIMIT 1"
+                );
+                $stmtExisting->execute([$mahasiswaId]);
+                if ($stmtExisting->fetchColumn() !== false) {
+                    throw new RuntimeException('Anda masih memiliki pengajuan yang sedang diproses atau sudah diterima.');
+                }
+
+                $phDosen = implode(',', array_fill(0, count($dosenIds), '?'));
+                $stmtDosen = $this->db->prepare(
+                    "SELECT COUNT(*) FROM dosen d JOIN akun a ON a.id = d.akun_id
+                      WHERE d.id IN ({$phDosen}) AND a.status = 'aktif'"
+                );
+                $stmtDosen->execute($dosenIds);
+                if ((int) $stmtDosen->fetchColumn() !== count($dosenIds)) {
+                    throw new RuntimeException('Satu atau lebih dosen pilihan tidak tersedia.');
+                }
+            }
 
             $stmtUpd = $this->db->prepare(
                 "UPDATE anggota_kelompok
@@ -499,6 +533,9 @@ class PengajuanMateriModel
                 $stmtSrc->execute([':kelompok_id' => $kelompokId]);
                 $srcPmb = $stmtSrc->fetch(PDO::FETCH_ASSOC);
 
+                if ($srcPmb === false) {
+                    throw new RuntimeException('Pembahasan pengajuan kelompok tidak ditemukan.');
+                }
                 if ($srcPmb !== false) {
                     $finalJudul = $judul !== '' ? $judul : (string) $srcPmb['judul'];
                     $stmtPmb = $this->db->prepare(
@@ -684,6 +721,52 @@ class PengajuanMateriModel
 
         $this->db->beginTransaction();
         try {
+            $allMemberIds = array_merge([$mahasiswaId], $invitedIds);
+            sort($allMemberIds);
+            $phMembers = implode(',', array_fill(0, count($allMemberIds), '?'));
+            $stmtLockMembers = $this->db->prepare(
+                "SELECT id FROM mahasiswa WHERE id IN ({$phMembers}) ORDER BY id FOR UPDATE"
+            );
+            $stmtLockMembers->execute($allMemberIds);
+            if (count($stmtLockMembers->fetchAll(PDO::FETCH_COLUMN)) !== count($allMemberIds)) {
+                throw new RuntimeException('Mahasiswa atau anggota kelompok tidak ditemukan.');
+            }
+
+            $stmtExisting = $this->db->prepare(
+                "SELECT 1
+                   FROM pendaftaran_pembahasan pp
+                   JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+                  WHERE pp.mahasiswa_id = ?
+                    AND p.status NOT IN ('ditolak', 'dibatalkan')
+                  LIMIT 1"
+            );
+            $stmtExisting->execute([$mahasiswaId]);
+            if ($stmtExisting->fetchColumn() !== false) {
+                throw new RuntimeException('Anda masih memiliki pengajuan yang sedang diproses atau sudah diterima.');
+            }
+            $stmtInvitation = $this->db->prepare(
+                "SELECT 1 FROM anggota_kelompok ak
+                  JOIN pendaftaran p ON p.kelompok_id = ak.kelompok_id
+                 WHERE ak.mahasiswa_id = ?
+                   AND ak.status_konfirmasi = 'menunggu'
+                   AND p.status = 'menunggu_konfirmasi'
+                 LIMIT 1"
+            );
+            $stmtInvitation->execute([$mahasiswaId]);
+            if ($stmtInvitation->fetchColumn() !== false) {
+                throw new RuntimeException('Tanggapi undangan kelompok terlebih dahulu sebelum membuat pengajuan.');
+            }
+
+            $phDosen = implode(',', array_fill(0, count($dosenIds), '?'));
+            $stmtDosen = $this->db->prepare(
+                "SELECT COUNT(*) FROM dosen d JOIN akun a ON a.id = d.akun_id
+                  WHERE d.id IN ({$phDosen}) AND a.status = 'aktif'"
+            );
+            $stmtDosen->execute($dosenIds);
+            if ((int) $stmtDosen->fetchColumn() !== count($dosenIds)) {
+                throw new RuntimeException('Satu atau lebih dosen pilihan tidak tersedia.');
+            }
+
             if ($topikDosenId > 0) {
                 $selection = $this->getApprovedTopikDosenSelection($topikDosenId, true);
                 if ($selection === null) {
@@ -752,8 +835,6 @@ class PengajuanMateriModel
             }
 
             // Lepaskan keanggotaan lama pada periode yang sama jika pendaftarannya berstatus ditolak/dibatalkan (Ajukan Ulang)
-            $allMemberIds = array_merge([$mahasiswaId], $invitedIds);
-            $phMembers = implode(',', array_fill(0, count($allMemberIds), '?'));
             $stmtRelease = $this->db->prepare(
                 "UPDATE anggota_kelompok ak
                    JOIN pendaftaran p ON p.kelompok_id = ak.kelompok_id
@@ -826,65 +907,19 @@ class PengajuanMateriModel
                 }
             }
 
-            // Cek apakah mahasiswa sedang mengajukan ulang pengajuan yang berstatus 'ditolak'
-            $stmtRejected = $this->db->prepare(
-                "SELECT p.id AS pendaftaran_id, pp.pembahasan_id
-                   FROM pendaftaran p
-                   LEFT JOIN anggota_kelompok ak
-                     ON ak.kelompok_id = p.kelompok_id
-                    AND ak.mahasiswa_id = :mhs_kel
-                    AND ak.status_konfirmasi = 'disetujui'
-                   LEFT JOIN pendaftaran_pembahasan pp
-                     ON pp.pendaftaran_id = p.id
-                    AND pp.mahasiswa_id = :mhs_ind
-                  WHERE p.status = 'ditolak'
-                    AND (ak.id IS NOT NULL OR pp.id IS NOT NULL)
-                  ORDER BY p.id DESC
-                  LIMIT 1"
+            $stmtPmb = $this->db->prepare(
+                "INSERT INTO pembahasan (mahasiswa_id, topik_id, judul, sub_judul, abstrak, studi_kasus, status)
+                 VALUES (:mahasiswa_id, :topik_id, :judul, :sub_judul, :abstrak, :studi_kasus, 'diajukan')"
             );
-            $stmtRejected->execute([
-                ':mhs_kel' => $mahasiswaId,
-                ':mhs_ind' => $mahasiswaId,
+            $stmtPmb->execute([
+                ':mahasiswa_id' => $mahasiswaId,
+                ':topik_id'     => $resolvedTopikId,
+                ':judul'        => $judul,
+                ':sub_judul'    => $subJudul !== '' ? $subJudul : null,
+                ':abstrak'      => $abstrak,
+                ':studi_kasus'  => $studiKasus !== '' ? $studiKasus : null,
             ]);
-            $rejected = $stmtRejected->fetch(PDO::FETCH_ASSOC);
-
-            // 3. Buat atau perbarui pembahasan untuk pengaju
-            if ($rejected !== false && !empty($rejected['pembahasan_id'])) {
-                $pmbId = (int) $rejected['pembahasan_id'];
-                $this->db->prepare(
-                    "UPDATE pembahasan
-                        SET topik_id = :topik_id,
-                            judul = :judul,
-                            sub_judul = :sub_judul,
-                            abstrak = :abstrak,
-                            studi_kasus = :studi_kasus,
-                            status = 'diajukan'
-                      WHERE id = :id"
-                )->execute([
-                    ':topik_id'    => $resolvedTopikId,
-                    ':judul'       => $judul,
-                    ':sub_judul'   => $subJudul !== '' ? $subJudul : null,
-                    ':abstrak'     => $abstrak,
-                    ':studi_kasus' => $studiKasus !== '' ? $studiKasus : null,
-                    ':id'          => $pmbId,
-                ]);
-                $this->db->prepare("DELETE FROM referensi_pembahasan WHERE pembahasan_id = :id")
-                    ->execute([':id' => $pmbId]);
-            } else {
-                $stmtPmb = $this->db->prepare(
-                    "INSERT INTO pembahasan (mahasiswa_id, topik_id, judul, sub_judul, abstrak, studi_kasus, status)
-                     VALUES (:mahasiswa_id, :topik_id, :judul, :sub_judul, :abstrak, :studi_kasus, 'diajukan')"
-                );
-                $stmtPmb->execute([
-                    ':mahasiswa_id' => $mahasiswaId,
-                    ':topik_id'     => $resolvedTopikId,
-                    ':judul'        => $judul,
-                    ':sub_judul'    => $subJudul !== '' ? $subJudul : null,
-                    ':abstrak'      => $abstrak,
-                    ':studi_kasus'  => $studiKasus !== '' ? $studiKasus : null,
-                ]);
-                $pmbId = (int) $this->db->lastInsertId();
-            }
+            $pmbId = (int) $this->db->lastInsertId();
 
             $stmtRef = $this->db->prepare(
                 "INSERT INTO referensi_pembahasan (pembahasan_id, referensi, link, jenis)
@@ -907,64 +942,27 @@ class PengajuanMateriModel
                 ]);
             }
 
-            // 4. Buat atau ubah status pendaftaran yang ditolak kembali ke status pengajuan
+            // Setiap pengajuan ulang memiliki pendaftaran dan anggota tersendiri.
             $statusPendaftaran = empty($invitedIds) ? 'diajukan' : 'menunggu_konfirmasi';
-            if ($rejected !== false) {
-                $pendaftaranId = (int) $rejected['pendaftaran_id'];
-                $this->db->prepare(
-                    "UPDATE pendaftaran
-                        SET kelompok_id = :kelompok_id,
-                            status = :status,
-                            catatan_admin = NULL,
-                            tanggal_pengajuan = NOW()
-                      WHERE id = :id"
-                )->execute([
-                    ':kelompok_id' => $kelompokId,
-                    ':status'      => $statusPendaftaran,
-                    ':id'          => $pendaftaranId,
-                ]);
+            $stmtPend = $this->db->prepare(
+                "INSERT INTO pendaftaran (kelompok_id, status, tanggal_pengajuan)
+                 VALUES (:kelompok_id, :status, NULL)"
+            );
+            $stmtPend->execute([
+                ':kelompok_id' => $kelompokId,
+                ':status'      => empty($invitedIds) ? 'draft' : $statusPendaftaran,
+            ]);
+            $pendaftaranId = (int) $this->db->lastInsertId();
 
-                if (empty($rejected['pembahasan_id'])) {
-                    $this->db->prepare(
-                        "INSERT INTO pendaftaran_pembahasan (pendaftaran_id, mahasiswa_id, pembahasan_id)
-                         VALUES (:pendaftaran_id, :mahasiswa_id, :pembahasan_id)"
-                    )->execute([
-                        ':pendaftaran_id' => $pendaftaranId,
-                        ':mahasiswa_id'   => $mahasiswaId,
-                        ':pembahasan_id'  => $pmbId,
-                    ]);
-                }
-
-                $this->db->prepare(
-                    "DELETE FROM pilihan_dosen
-                      WHERE pendaftaran_id = :pendaftaran_id
-                        AND mahasiswa_id = :mahasiswa_id"
-                )->execute([
-                    ':pendaftaran_id' => $pendaftaranId,
-                    ':mahasiswa_id'   => $mahasiswaId,
-                ]);
-            } else {
-                $stmtPend = $this->db->prepare(
-                    "INSERT INTO pendaftaran (kelompok_id, status, tanggal_pengajuan)
-                     VALUES (:kelompok_id, :status, CASE WHEN :langsung = 1 THEN NOW() ELSE NULL END)"
-                );
-                $stmtPend->execute([
-                    ':kelompok_id' => $kelompokId,
-                    ':status'      => $statusPendaftaran,
-                    ':langsung'    => empty($invitedIds) ? 1 : 0,
-                ]);
-                $pendaftaranId = (int) $this->db->lastInsertId();
-
-                $stmtPP = $this->db->prepare(
-                    "INSERT INTO pendaftaran_pembahasan (pendaftaran_id, mahasiswa_id, pembahasan_id)
-                     VALUES (:pendaftaran_id, :mahasiswa_id, :pembahasan_id)"
-                );
-                $stmtPP->execute([
-                    ':pendaftaran_id' => $pendaftaranId,
-                    ':mahasiswa_id'   => $mahasiswaId,
-                    ':pembahasan_id'  => $pmbId,
-                ]);
-            }
+            $stmtPP = $this->db->prepare(
+                "INSERT INTO pendaftaran_pembahasan (pendaftaran_id, mahasiswa_id, pembahasan_id)
+                 VALUES (:pendaftaran_id, :mahasiswa_id, :pembahasan_id)"
+            );
+            $stmtPP->execute([
+                ':pendaftaran_id' => $pendaftaranId,
+                ':mahasiswa_id'   => $mahasiswaId,
+                ':pembahasan_id'  => $pmbId,
+            ]);
 
             $stmtPilihanDosen = $this->db->prepare(
                 "INSERT INTO pilihan_dosen (pendaftaran_id, mahasiswa_id, dosen_id)
@@ -976,6 +974,13 @@ class PengajuanMateriModel
                     ':mahasiswa_id'   => $mahasiswaId,
                     ':dosen_id'       => $dosenId,
                 ]);
+            }
+
+            if ($statusPendaftaran === 'diajukan') {
+                $stmtSubmit = $this->db->prepare(
+                    "UPDATE pendaftaran SET status = 'diajukan', tanggal_pengajuan = NOW() WHERE id = ? AND status = 'draft'"
+                );
+                $stmtSubmit->execute([$pendaftaranId]);
             }
 
             $this->db->commit();

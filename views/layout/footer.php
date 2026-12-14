@@ -302,7 +302,21 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             toggleDosenDropdown(open);
         }
 
+        function clearSelectedStudents() {
+            var previousStudents = form.querySelector('.js-selected-students');
+            if (previousStudents) {
+                previousStudents.querySelectorAll('[data-selected-student-id]').forEach(function (item) {
+                    item.remove();
+                });
+                var noStudents = previousStudents.querySelector('.js-no-students');
+                if (noStudents) noStudents.classList.remove('d-none');
+            }
+        }
+
         function selectDosen(choice) {
+            if (dosenHidden.value && dosenHidden.value !== choice.dataset.dosenId) {
+                clearSelectedStudents();
+            }
             dosenHidden.value = choice.dataset.dosenId;
             selectedDosenLabel = choice.dataset.label;
             dosenInput.value = selectedDosenLabel;
@@ -329,6 +343,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
         dosenInput.addEventListener('input', function () {
             dosenInput.setCustomValidity('');
             if (dosenInput.value !== selectedDosenLabel) {
+                if (dosenHidden.value) clearSelectedStudents();
                 dosenHidden.value = '';
                 selectedDosenLabel = '';
                 dosenChoices.forEach(function (c) {
@@ -401,9 +416,11 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
 
         function filterChoices(showOptions) {
             var query = search.value.trim().toLocaleLowerCase();
+            var dosenId = dosenHidden ? dosenHidden.value : form.dataset.dosenId;
             var matches = 0;
             choices.forEach(function (choice) {
                 var visible = !isSelected(choice.dataset.studentId)
+                    && dosenId && (choice.dataset.pilihanDosen || '').split(',').indexOf(dosenId) !== -1
                     && choice.dataset.search.toLocaleLowerCase().indexOf(query) !== -1;
                 choice.classList.toggle('d-none', !visible);
                 if (visible) matches++;
@@ -430,6 +447,12 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             sub.textContent = line;
             details.appendChild(name);
             details.appendChild(sub);
+            if (mahasiswa.pilihan_dosen_nama) {
+                var preferences = document.createElement('div');
+                preferences.className = 'small text-secondary';
+                preferences.textContent = 'Dosen pilihan: ' + mahasiswa.pilihan_dosen_nama;
+                details.appendChild(preferences);
+            }
 
             var remove = document.createElement('button');
             remove.type = 'button';
