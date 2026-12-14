@@ -416,7 +416,7 @@ if (is_file($formFile)) {
                 <form action="<?= BASE_URL ?>/<?= $slug ?>/import" method="POST" enctype="multipart/form-data">
                     <div class="modal-body p-4">
                         <p class="text-secondary small mb-3">
-                            Unggah file Excel (<strong>.xls</strong>) atau <strong>.csv</strong> sesuai template. Sistem akan otomatis menyimpan data diri dan <strong>membuatkan akun login dosen</strong> secara otomatis.
+                            Unggah file Excel (<strong>.xlsx</strong> atau template <strong>.xls SpreadsheetML</strong>) atau <strong>.csv</strong>. Sistem akan otomatis menyimpan data diri dan <strong>membuatkan akun login dosen</strong> secara otomatis.
                         </p>
 
                         <div class="p-3 mb-3 rounded-3" style="background-color: var(--color-secondary); border: 1px dashed var(--primary);">
@@ -429,8 +429,8 @@ if (is_file($formFile)) {
                         </div>
 
                         <div class="mb-3">
-                            <label for="file_excel_dosen" class="form-label fw-semibold small">Pilih File (.xls / .csv)</label>
-                            <input type="file" class="form-control" id="file_excel_dosen" name="file_excel" accept=".xls,.csv" required>
+                            <label for="file_excel_dosen" class="form-label fw-semibold small">Pilih File (.xlsx / template .xls / .csv)</label>
+                            <input type="file" class="form-control" id="file_excel_dosen" name="file_excel" accept=".xlsx,.xls,.csv" required>
                             <div class="form-text small text-muted">
                                 <i class="fa-solid fa-circle-info me-1"></i> Password awal dibuat acak dan dikirim ke email akun.
                             </div>

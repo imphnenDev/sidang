@@ -82,7 +82,7 @@ Pendekatan ini dirancang sebagai pendamping koordinasi: sistem memastikan data, 
 
 | Fitur | Deskripsi | Keunggulan |
 |----------|--------------|---------------|
-| **Manajemen Akun, RBAC Dinamis & Audit Log** | Pengelolaan akun Mahasiswa, Dosen, Komite, dan Superadmin; impor/ekspor Excel (`.xls`/`.csv`), pengiriman *password sementara* otomatis via email, wajib ganti password saat login pertama, matriks izin role per modul, dan log aktivitas sistem | Otorisasi granular (`view`, `create`, `update`, `delete`) dengan hierarki `authority_level`, kebijakan password ketat (`PasswordPolicy` min. 12 karakter, huruf besar/kecil, angka, simbol), serta *audit trail* otomatis tiap aksi `POST` |
+| **Manajemen Akun, RBAC Dinamis & Audit Log** | Pengelolaan akun Mahasiswa, Dosen, Komite, dan Superadmin; impor/ekspor Excel (`.xlsx`, `.xls` SpreadsheetML, dan `.csv`), pengiriman *password sementara* otomatis via email, wajib ganti password saat login pertama, matriks izin role per modul, dan log aktivitas sistem | Otorisasi granular (`view`, `create`, `update`, `delete`) dengan hierarki `authority_level`, kebijakan password ketat (`PasswordPolicy` min. 12 karakter, huruf besar/kecil, angka, simbol), serta *audit trail* otomatis tiap aksi `POST` |
 | **Pengajuan Materi & Bimbingan Proposal/Skripsi** | Pengajuan topik/judul individu atau kelompok (lengkap dengan undangan & konfirmasi anggota), usulan topik dosen, pembagian dosen pembimbing per mahasiswa (memperhatikan kuota), jadwal bimbingan, dan logbook + riwayat logbook | Validasi anti-bentrok jadwal bimbingan dosen (`sp_validasi_jadwal_bimbingan`) dan pemantauan syarat minimal bimbingan (3× proposal, 10× skripsi) secara otomatis melalui *SQL functions* & `v_kesiapan_sidang` |
 | **Penjadwalan Seminar Proposal & Sidang Skripsi** | Persetujuan kelayakan dari pembimbing, verifikasi pengajuan oleh komite, serta penjadwalan tanggal, sesi jam, gedung/ruangan, dan dewan penguji (Ketua Sidang, Penguji 2, Penguji 3) untuk sidang tunggal maupun multi-peserta | Validasi bentrok jadwal penguji, bentrok penggunaan ruangan di jam yang tumpang tindih, dan validasi periode akademik langsung di level database (`sp_validasi_jadwal_sidang`, `sp_validasi_periode_sidang`) |
 | **Penilaian Berbasis Rubrik & Finalisasi Nilai** | Pengelolaan versi rubrik Proposal (5 kriteria berbobot) dan Skripsi (12 kriteria: Tata Tulis, Keterampilan, Etika Kerja); input nilai oleh Pembimbing dan Penguji 1–3; rekap & finalisasi oleh Ketua Sidang | Perhitungan nilai terbobot *live* di antarmuka, penguncian nilai pasca-submit (`penilaian_skripsi_terkunci`), validasi rentang skor via `sp_validasi_penilaian`, serta rumus resmi `NS = (2 × NRP + NB) / 3` dengan konversi huruf mutu `A`–`E` |
@@ -94,7 +94,7 @@ Pendekatan ini dirancang sebagai pendamping koordinasi: sistem memastikan data, 
 - **Dasbor Multi-Peran** — Ringkasan metrik, jadwal aktif, dan aktivitas terbaru khusus untuk Komite, Dosen Pembimbing, Dosen Penguji, dan Mahasiswa.
 - **Satu Akun Dosen untuk Pembimbing & Penguji** — Dosen cukup memiliki satu role `dosen`; menu bimbingan, pengujian, penilaian, revisi, dan rekap menyesuaikan penugasan secara dinamis.
 - **Manajemen Master Akademik & Lokasi** — Pengelolaan terpusat untuk Periode & Jadwal Kegiatan, Program Studi (`TI`, `TMD`, `TMJ`), Kelas Mahasiswa, Gedung, dan Ruangan melalui *base controller* `MasterAkademikController`.
-- **Import & Export Excel Anti-Scientific Notation** — `ExcelHelper` menghasilkan dan membaca `.xls` (SpreadsheetML XML) dan `.csv` dengan format teks murni (`@`) sehingga NIM, NIP, dan nomor telepon tetap utuh.
+- **Import & Export Excel Anti-Scientific Notation** — `ExcelHelper` menghasilkan `.xls` (SpreadsheetML XML) dan membaca `.xlsx`, `.xls` SpreadsheetML, serta `.csv` dengan format teks murni (`@`) sehingga NIM, NIP, dan nomor telepon tetap utuh.
 - **Perhitungan Kompen Keterlambatan Skripsi** — View `v_kompen_skripsi` menghitung keterlambatan pemenuhan syarat skripsi terhadap `aturan_kompen` per periode akademik.
 - **Landing Page Publik Informatif** — Halaman publik `/`, `/tentang`, dan `/fitur` responsif dengan *Design System* JTIK PNJ (`#004684`).
 - **CLI Generator & Seeder Internal** — Skrip Composer (`makeMVC`, `makeModel`, `makeController`, `makeSeeder`, `seed`) untuk mempercepat pembuatan modul CRUD dan pengisian data demo.
@@ -185,7 +185,7 @@ Testing      : PHP Lint (php -l) + Black-Box, End-to-End & Security Test Script 
 | **MySQL (Views, Functions, Procedures, Triggers)** | Menjaga integritas data dan aturan akademik (anti-bentrok jadwal, minimal bimbingan, validasi skor rubrik, penguncian finalisasi) langsung di lapisan database. |
 | **Phinx Migration** | Memastikan perubahan skema 49 tabel dan rutin SQL tersinkronisasi secara konsisten antar anggota tim melalui migrasi terversi (`composer migrate` / `rollback`). |
 | **Bootstrap 5.3 + Vanilla JS** | Cepat dalam menyusun antarmuka responsif, konsisten dengan *Design System* JTIK PNJ (`#004684`), dan ringan tanpa proses *build* JavaScript kompleks. |
-| **Custom MailHelper & ExcelHelper** | Mendukung pengiriman email HTML SMTP (inline image CID) dan impor/ekspor Excel SpreadsheetML/CSV secara mandiri dengan format teks murni untuk NIM/NIP. |
+| **Custom MailHelper & ExcelHelper** | Mendukung pengiriman email HTML SMTP (inline image CID) dan impor `.xlsx`, Excel SpreadsheetML/CSV, serta ekspor SpreadsheetML dengan format teks murni untuk NIM/NIP. |
 
 ### Dependencies Utama
 
@@ -338,7 +338,7 @@ pbl1/
 │   ├── AccessControl.php           # Otorisasi RBAC dinamis & penyaring menu sidebar
 │   ├── ActivityLogger.php          # Pencatatan audit trail ke tabel log_aktivitas
 │   ├── DokumenSidangHelper.php     # Validasi kelengkapan & tombol cetak dokumen F2–F11
-│   ├── ExcelHelper.php             # Export, template & import Excel (.xls SpreadsheetML / .csv)
+│   ├── ExcelHelper.php             # Export & template Excel (.xls SpreadsheetML); import .xlsx, .xls XML, dan CSV
 │   ├── MailHelper.php              # SMTP STARTTLS client & template email HTML inline-CID
 │   ├── NotificationMailer.php      # Pengirim notifikasi email lintas peristiwa akademik
 │   ├── CredentialHelper.php        # Generator password sementara akun baru
