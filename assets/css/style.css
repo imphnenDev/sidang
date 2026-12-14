@@ -461,7 +461,18 @@ body {
 }
 
 .badge-aktif > .bi-circle-fill,
-.badge-nonaktif > .bi-circle-fill {
+.badge-nonaktif > .bi-circle-fill,
+.badge-terjadwal > .bi-circle-fill,
+.badge-draft > .bi-circle-fill,
+.badge-berlangsung > .bi-circle-fill,
+.badge-berjalan > .bi-circle-fill,
+.badge-selesai > .bi-circle-fill,
+.mhs-status-badge > .bi-circle-fill,
+.rhs-page .rhs-badge-valid > .bi-circle-fill,
+.rhs-page .rhs-badge-wait > .bi-circle-fill,
+.pm-acc-status .badge > .bi-circle-fill,
+.badge.bg-secondary-subtle.text-secondary > .bi-circle-fill,
+.badge.bg-warning-subtle.text-warning-emphasis > .bi-circle-fill {
     display: none;
 }
 
