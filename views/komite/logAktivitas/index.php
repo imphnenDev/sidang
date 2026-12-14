@@ -7,7 +7,7 @@ $rows          = $rows ?? [];
 $total         = (int) ($total ?? 0);
 $currentPage   = (int) ($currentPage ?? 1);
 $totalPages    = (int) ($totalPages ?? 1);
-$perPage       = (int) ($perPage ?? 20);
+$perPage       = (int) ($perPage ?? 10);
 $filters       = $filters ?? ['search' => '', 'aktivitas' => '', 'role' => '', 'dari' => '', 'sampai' => ''];
 $filterOptions = $filterOptions ?? ['aktivitas' => [], 'roles' => []];
 

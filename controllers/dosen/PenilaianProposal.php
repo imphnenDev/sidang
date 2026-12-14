@@ -48,6 +48,9 @@ class PenilaianProposal
             ($currentPage - 1) * $this->perPage
         );
         foreach ($rows as &$row) {
+            if (empty($row['boleh_menilai'])) {
+                continue;
+            }
             $progress = $this->getProgress($dosenId, (int) $row['id']);
             $row['resume_stage'] = $progress['stage'];
             $row['resume_peserta_sidang_id'] = $progress['peserta_sidang_id'];

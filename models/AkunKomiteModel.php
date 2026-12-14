@@ -30,7 +30,7 @@ class AkunKomiteModel
         ];
     }
 
-    public function getList($search = '', $status = '', $page = 1, $perPage = 15)
+    public function getList($search = '', $status = '', $page = 1, $perPage = 10)
     {
         $page    = max(1, (int) $page);
         $perPage = max(5, min(100, (int) $perPage));

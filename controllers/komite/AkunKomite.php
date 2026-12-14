@@ -22,7 +22,7 @@ class AkunKomite
         $search  = trim((string) ($_GET['search'] ?? ''));
         $status  = trim((string) ($_GET['status'] ?? ''));
         $page    = max(1, (int) ($_GET['page'] ?? 1));
-        $perPage = 15;
+        $perPage = 10;
 
         $summary = $this->model->getSummary();
         $result  = $this->model->getList($search, $status, $page, $perPage);

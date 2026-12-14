@@ -268,7 +268,7 @@ class ManajemenSkripsiModel
     // DOSEN PILIHAN: Diambil dari tabel pilihan_dosen per mahasiswa
     // (1 mahasiswa memiliki 3 baris di tabel pilihan_dosen)
     // ================================================================
-    private function getDosenPilihan($pendaftaranId)
+    private function getDosenPilihan($pendaftaranId, $mahasiswaId = null)
     {
         if (!$pendaftaranId) return [];
 
@@ -278,10 +278,15 @@ class ManajemenSkripsiModel
             JOIN dosen d ON d.id = pd.dosen_id
             LEFT JOIN mahasiswa m ON m.id = pd.mahasiswa_id
             WHERE pd.pendaftaran_id = ?
+              " . ($mahasiswaId !== null ? "AND pd.mahasiswa_id = ?" : "") . "
             ORDER BY pd.mahasiswa_id ASC, pd.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute([$pendaftaranId]);
+        $params = [$pendaftaranId];
+        if ($mahasiswaId !== null) {
+            $params[] = $mahasiswaId;
+        }
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     // ================================================================
@@ -499,6 +504,9 @@ class ManajemenSkripsiModel
         foreach ($rows as &$row) {
             $row['anggota']   = $this->getAnggota($row, true);
             $row['dosen']     = $this->getDosenPembimbing($row);
+            $row['dosen_pilihan'] = !$row['dosen']
+                ? $this->getDosenPilihan($row['id'], $row['mahasiswa_id'])
+                : [];
             $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
 
             $st = strtolower($row['status_pembahasan'] ?? '');
@@ -535,6 +543,9 @@ class ManajemenSkripsiModel
 
         $row['anggota']   = $this->getAnggota($row, true);
         $row['dosen']     = $this->getDosenPembimbing($row);
+        $row['dosen_pilihan'] = !$row['dosen']
+            ? $this->getDosenPilihan($row['id'], $row['mahasiswa_id'])
+            : [];
         $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
 
         $st = strtolower($row['status_pembahasan'] ?? '');

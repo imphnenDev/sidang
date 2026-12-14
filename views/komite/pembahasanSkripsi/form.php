@@ -76,12 +76,18 @@ $renderInfo = static function ($item) use ($show, $formatTanggal) {
     <?php endif; ?>
 
     <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
-        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Dosen Pembimbing</h6>
         <?php
         $dosenList = !empty($item['dosen']) && is_array($item['dosen'])
             ? (isset($item['dosen']['nama']) ? [$item['dosen']] : $item['dosen'])
             : [];
+        $isPilihan = $dosenList === [] && !empty($item['dosen_pilihan']);
+        if ($isPilihan) {
+            $dosenList = $item['dosen_pilihan'];
+        }
         ?>
+        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">
+            <?= $isPilihan ? 'Pilihan Dosen Pembimbing (Belum Ada Pembimbing Aktif)' : 'Dosen Pembimbing' ?>
+        </h6>
         <div class="d-flex flex-column gap-2">
             <?php if ($dosenList !== []): ?>
                 <?php foreach ($dosenList as $index => $dosen): ?>

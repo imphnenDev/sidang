@@ -136,7 +136,7 @@ class JadwalPengujiModel
         return (int) $stmt->fetchColumn();
     }
 
-    public function getAssignedStudents($akunId, $limit = 5, $offset = 0)
+    public function getAssignedStudents($akunId, $limit = 10, $offset = 0)
     {
         $stmt = $this->db->prepare(
             "SELECT ps.id AS peserta_sidang_id,

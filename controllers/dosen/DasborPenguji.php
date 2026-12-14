@@ -5,7 +5,7 @@ class DasborPenguji
     private $load;
     private $model;
 
-    private const PER_PAGE = 5;
+    private const PER_PAGE = 10;
 
     public function __construct()
     {

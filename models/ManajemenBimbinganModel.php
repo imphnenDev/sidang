@@ -110,6 +110,7 @@ class ManajemenBimbinganModel
                   LIMIT 1
               )
             LEFT JOIN dosen d ON d.id = bm.dosen_id
+            WHERE bm.id IS NULL
             ORDER BY m.nama ASC, m.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
@@ -150,13 +151,10 @@ class ManajemenBimbinganModel
                  VALUES (?, ?, 'diajukan')"
             );
             foreach ($mahasiswaIds as $mahasiswaId) {
-                foreach ($stmtAssignments[$mahasiswaId] ?? [] as $assignment) {
-                    if ((int) $assignment['dosen_id'] === (int) $dosenId) {
-                        $this->conn->rollBack();
-                        return false;
-                    }
+                if (!empty($stmtAssignments[$mahasiswaId])) {
+                    $this->conn->rollBack();
+                    return false;
                 }
-                $this->selesaikanPenugasanLain($mahasiswaId, (int) $dosenId);
                 $stmt->execute([$mahasiswaId, (int) $dosenId]);
             }
 
@@ -219,6 +217,14 @@ class ManajemenBimbinganModel
                 return false;
             }
 
+            $mahasiswaBaru = array_values(array_diff($mahasiswaIds, $mahasiswaSaatIni));
+            foreach ($mahasiswaBaru as $mahasiswaId) {
+                if (!empty($stmtAssignments[$mahasiswaId])) {
+                    $this->conn->rollBack();
+                    return false;
+                }
+            }
+
             $mahasiswaDilepas = array_values(array_diff($mahasiswaSaatIni, $mahasiswaIds));
             if ($mahasiswaDilepas) {
                 $placeholders = implode(',', array_fill(0, count($mahasiswaDilepas), '?'));
@@ -231,7 +237,6 @@ class ManajemenBimbinganModel
                 $stmt->execute(array_merge([(int) $dosenId], $mahasiswaDilepas));
             }
 
-            $mahasiswaBaru = array_values(array_diff($mahasiswaIds, $mahasiswaSaatIni));
             foreach (array_intersect($mahasiswaIds, $mahasiswaSaatIni) as $mahasiswaId) {
                 $this->selesaikanPenugasanLain($mahasiswaId, (int) $dosenId);
             }
@@ -241,7 +246,6 @@ class ManajemenBimbinganModel
                      VALUES (?, ?, 'diajukan')"
                 );
                 foreach ($mahasiswaBaru as $mahasiswaId) {
-                    $this->selesaikanPenugasanLain($mahasiswaId, (int) $dosenId);
                     $stmtInsert->execute([$mahasiswaId, (int) $dosenId]);
                 }
             }

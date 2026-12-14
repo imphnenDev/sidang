@@ -9,6 +9,13 @@ require_once __DIR__ . '/../../layout/header.php';
 $e = static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+$formatEventDate = static function ($value) {
+    if ($value === null || $value === '') {
+        return '-';
+    }
+    $timestamp = strtotime((string) $value);
+    return $timestamp === false ? (string) $value : date('d/m/Y', $timestamp);
+};
 
 $hariIniLabel      = $hariIniLabel      ?? date('d M Y');
 $monthLabel        = $monthLabel        ?? date('F Y');
@@ -97,7 +104,7 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 <div class="mhs-jadwal-page d-flex flex-column gap-3">
 
     <?php if (!empty($flash['message'])): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification flash-notification-reference js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
@@ -213,6 +220,24 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
                                 <span class="cal-ev type-<?= $e($evType) ?><?= ($hasOverflow && $evIndex >= 2) ? ' cal-ev-overflow' : '' ?>"
                                       title="<?= $e($ev['label'] ?? '') ?>">
                                     <?= $e($ev['label'] ?? '') ?>
+                                    <template data-cal-detail>
+                                        <div class="card border bg-white shadow-sm rounded-3 p-4">
+                                            <div class="mb-3">
+                                                <div class="form-label fw-semibold small">Nama Kegiatan</div>
+                                                <div class="form-control form-control-custom form-detail"><?= $e($ev['nama_kegiatan'] ?? $ev['label'] ?? '') ?></div>
+                                            </div>
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <div class="form-label fw-semibold small">Tanggal Mulai</div>
+                                                    <div class="form-control form-control-custom form-detail"><?= $e($formatEventDate($ev['tanggal_mulai'] ?? null)) ?></div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-label fw-semibold small">Tanggal Selesai</div>
+                                                    <div class="form-control form-control-custom form-detail"><?= $e($formatEventDate($ev['tanggal_selesai'] ?? null)) ?></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
                                 </span>
                             <?php endforeach; ?>
 
@@ -259,6 +284,30 @@ $dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
             <?php endif; ?>
         </div>
 
+    </div>
+</div>
+
+<div class="modal fade" id="calDayEventsModal" tabindex="-1"
+     aria-labelledby="mjAgendaTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-scroll-body">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header px-4 py-3 border-bottom align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="flex-shrink-0" style="width: 8px; height: 32px; background-color: var(--primary); border-radius: 4px;"></div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-primary" id="mjAgendaTitle">Detail Kegiatan</h5>
+                        <small style="font-size: 0.7rem; color: var(--color-text-desc);">Sistem SIDANG TIK PNJ &bull; <span id="calDayEventsModalLabel"></span></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body bg-light scroll-thin">
+                <div id="calDayEventsModalBody"></div>
+            </div>
+            <div class="modal-footer px-4 py-2 bg-white border-top">
+                <button type="button" class="btn text-white px-4" data-bs-dismiss="modal" style="background-color: var(--danger);">Tutup</button>
+            </div>
+        </div>
     </div>
 </div>
 

@@ -85,14 +85,9 @@ if (is_file($formFile)) {
 .bp-btn-revision:hover { background: #b45309; }
 .bp-session-modal { font-family:inherit; }
 .bp-session-modal .modal-dialog { max-width: min(828px, calc(100vw - 1rem)); }
-.bp-session-modal .modal-content { background:#fff; border:1px solid var(--color-border); border-radius:12px; overflow:hidden; }
-.bp-session-modal .modal-header,.bp-session-modal .modal-footer { background:#fff; border-color:var(--color-border); color:var(--color-text); }
-.bp-session-modal .modal-header { padding: 17px 20px 10px; }
-.bp-session-modal .modal-body { background:#fff; color:var(--color-text); padding: 12px 20px 15px; }
-.bp-session-modal .btn-close { filter:none; }
-.bp-modal-title { border-left: 4px solid var(--primary); color: var(--primary); font-size: 18px; font-weight: 700; line-height: 1.3; padding-left: 9px; }
-.bp-modal-subtitle { color: var(--color-text-desc); font-size: 12px; margin: 2px 0 0 13px; }
-.bp-modal-section { border: 1px solid var(--color-border); border-radius: 8px; margin-bottom: 9px; padding: 11px; }
+.bp-modal-title { color: var(--primary); font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.bp-modal-subtitle { color: var(--color-text-desc); font-size: 12px; margin: 2px 0 0; }
+.bp-modal-section { background:var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; box-shadow:var(--shadow-sm); margin-bottom: 1rem; padding: 1.5rem; }
 .bp-modal-section h4 { border-bottom: 1px solid var(--color-border); color: var(--primary); font-size: 12px; font-weight: 700; margin: 0 0 8px; padding-bottom: 7px; }
 .bp-modal-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bp-modal-field { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); font-size: 14px; line-height: 1.5; padding: 8px 9px; }
@@ -232,7 +227,7 @@ if (is_file($formFile)) {
             </div>
         </article>
 
-        <div class="modal fade bp-session-modal" id="modalSesi<?= $e($entry['no']) ?>" tabindex="-1" aria-labelledby="modalSesiLabel<?= $e($entry['no']) ?>" aria-hidden="true">
+        <div class="modal fade bp-session-modal modal-form-komite" id="modalSesi<?= $e($entry['no']) ?>" tabindex="-1" aria-labelledby="modalSesiLabel<?= $e($entry['no']) ?>" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-lg">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -301,7 +296,7 @@ if (is_file($formFile)) {
             </div>
         </div>
 
-        <div class="modal fade bp-session-modal" id="modalCatatanRevisi<?= (int) $entry['id'] ?>" tabindex="-1" aria-labelledby="modalCatatanRevisiLabel<?= (int) $entry['id'] ?>" aria-hidden="true">
+        <div class="modal fade bp-session-modal modal-form-komite" id="modalCatatanRevisi<?= (int) $entry['id'] ?>" tabindex="-1" aria-labelledby="modalCatatanRevisiLabel<?= (int) $entry['id'] ?>" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <form method="post" action="<?= $e(BASE_URL) ?>/dosen/<?= $e($routeSlug) ?>/<?= (int) $student['id'] ?>/revision">

@@ -381,6 +381,9 @@ class DasborModel
                     'date'  => $keg['tgl_mulai'],
                     'type'  => $type,
                     'label' => $keg['nama'],
+                    'nama_kegiatan' => $keg['nama'],
+                    'tanggal_mulai' => $keg['tgl_mulai'],
+                    'tanggal_selesai' => $keg['tgl_selesai'],
                 ];
             }
             if (!empty($keg['tgl_selesai']) && $keg['tgl_selesai'] !== $keg['tgl_mulai']) {
@@ -388,6 +391,9 @@ class DasborModel
                     'date'  => $keg['tgl_selesai'],
                     'type'  => 'deadline',
                     'label' => 'Batas Akhir: ' . $keg['nama'],
+                    'nama_kegiatan' => $keg['nama'],
+                    'tanggal_mulai' => $keg['tgl_mulai'],
+                    'tanggal_selesai' => $keg['tgl_selesai'],
                 ];
             }
         }
@@ -411,6 +417,8 @@ class DasborModel
                 'date'  => $bim['tanggal'],
                 'type'  => 'selected',
                 'label' => 'Jadwal Bimbingan (' . ucfirst($bim['tahap']) . ')',
+                'tanggal_mulai' => $bim['tanggal'],
+                'tanggal_selesai' => $bim['tanggal'],
             ];
         }
 
@@ -430,6 +438,8 @@ class DasborModel
                 'date'  => $sid['tanggal'],
                 'type'  => $isProposal ? 'sempro' : 'sidang',
                 'label' => ($isProposal ? 'Seminar Proposal' : 'Sidang Skripsi') . ($sid['lokasi'] ? ' (' . $sid['lokasi'] . ')' : ''),
+                'tanggal_mulai' => $sid['tanggal'],
+                'tanggal_selesai' => $sid['tanggal'],
             ];
         }
 

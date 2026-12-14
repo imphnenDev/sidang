@@ -185,7 +185,7 @@ $notifBadgeLabel  = $notifUnreadCount > 99 ? '99+' : (string) $notifUnreadCount;
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= BASE_URL ?>/assets/css/style.css?v=<?= filemtime(__DIR__ . '/../../assets/css/style.css') ?>" rel="stylesheet">
 </head>
-<body>
+<body<?= ($slug === 'dosen' || strpos($slug, 'dosen/') === 0) ? ' class="area-dosen"' : '' ?>>
 
 <div class="d-flex vh-100 overflow-hidden" id="appShell">
 

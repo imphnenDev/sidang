@@ -100,7 +100,7 @@ document.querySelectorAll('.js-flash-notification').forEach(function (notificati
         }
 
         if (open && focusChoice) {
-            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled)'));
+            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled):not([hidden])'));
             var selected = choices.find(function (choice) {
                 return choice.getAttribute('aria-selected') === 'true';
             });
@@ -142,7 +142,10 @@ document.querySelectorAll('.js-flash-notification').forEach(function (notificati
         function syncSelection() {
             var selectedOption = select.options[select.selectedIndex];
             label.textContent = selectedOption ? selectedOption.textContent.trim() : '';
-            Array.prototype.forEach.call(options.querySelectorAll('.js-rubrik-select-choice'), function (choice) {
+            Array.prototype.forEach.call(options.querySelectorAll('.js-rubrik-select-choice'), function (choice, index) {
+                var option = select.options[index];
+                choice.disabled = option.disabled;
+                choice.hidden = option.hidden;
                 var selected = selectedOption && choice.dataset.value === selectedOption.value;
                 choice.classList.toggle('active', Boolean(selected));
                 choice.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -194,23 +197,28 @@ document.querySelectorAll('.js-flash-notification').forEach(function (notificati
             var choice = event.target.closest('.js-rubrik-select-choice');
             if (!choice) return;
 
-            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled)'));
+            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled):not([hidden])'));
             var index = choices.indexOf(choice);
             if (event.key === 'Escape') {
                 event.preventDefault();
                 setDropdownOpen(wrapper, false, false);
                 trigger.focus();
-            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && choices.length) {
                 event.preventDefault();
                 var direction = event.key === 'ArrowDown' ? 1 : -1;
                 choices[(index + direction + choices.length) % choices.length].focus();
-            } else if (event.key === 'Home' || event.key === 'End') {
+            } else if ((event.key === 'Home' || event.key === 'End') && choices.length) {
                 event.preventDefault();
                 choices[event.key === 'Home' ? 0 : choices.length - 1].focus();
             }
         });
 
         select.addEventListener('change', syncSelection);
+        new MutationObserver(syncSelection).observe(select, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['disabled', 'hidden']
+        });
 
         if (form && !form.dataset.rubrikSelectValidationBound) {
             form.dataset.rubrikSelectValidationBound = 'true';
@@ -1003,6 +1011,12 @@ document.querySelectorAll('[data-auto-show="1"]').forEach(function (element) {
         list.className = 'd-flex flex-column gap-2 mt-2';
 
         activeEvents.forEach(function (ev) {
+            var detailTemplate = ev.querySelector('template[data-cal-detail]');
+            if (detailTemplate) {
+                list.appendChild(detailTemplate.content.cloneNode(true));
+                return;
+            }
+
             var targetSelector = ev.getAttribute('data-bs-target');
             var isActionable = Boolean(targetSelector);
             var item = document.createElement(isActionable ? 'button' : 'div');

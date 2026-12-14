@@ -239,17 +239,14 @@ if (is_file($formFile)) {
         .mb-search-toolbar { align-items:stretch;flex-direction:column; }
         .mb-search-submit { align-self:flex-end; }
     }
-    #modalDetailMahasiswa .modal-dialog { max-width:520px; }
-    #modalDetailMahasiswa .modal-content { border-radius:8px; }
-    #modalDetailMahasiswa .modal-header { align-items:flex-start; }
-    #modalDetailMahasiswa .modal-title { border-left:3px solid var(--primary); padding-left:10px; }
+    #modalDetailMahasiswa .modal-dialog { max-width:828px; }
     #modalDetailMahasiswa .modal-body { gap:12px !important; }
-    #modalDetailMahasiswa .mb-detail-section { border-color:#E4EAF1 !important; }
-    #modalDetailMahasiswa .mb-detail-section h6 { border-bottom:1px solid #DCE5EF; padding-bottom:8px; }
-    #modalDetailMahasiswa .mb-detail-label { color:#718096; font-size:11px; margin-bottom:4px; }
+    #modalDetailMahasiswa .mb-detail-section { background:var(--color-surface); border-color:#E4EAF1 !important; box-shadow:var(--shadow-sm); padding:1.5rem !important; }
+    #modalDetailMahasiswa .mb-detail-section h6 { border-bottom:1px solid #DCE5EF; font-size:.875rem !important; padding-bottom:8px; }
+    #modalDetailMahasiswa .mb-detail-label { color:var(--color-text); font-size:.875em; font-weight:600; margin-bottom:4px; }
     #modalDetailMahasiswa .mb-detail-value {
         background:#F5F8FC;border:1px solid #E5ECF4;border-radius:5px;color:#182230;
-        font-size:11px;line-height:1.45;min-height:30px;overflow-wrap:anywhere;padding:7px;
+        font-size:14px;line-height:1.45;min-height:38px;overflow-wrap:anywhere;padding:8px 12px;
     }
     #modalDetailMahasiswa .mb-reference { background:#F5F8FC;border:1px solid #E5ECF4;border-radius:5px; }
     @media(max-width:575.98px) {
@@ -258,18 +255,16 @@ if (is_file($formFile)) {
     }
 </style>
 
-<div class="modal fade" id="modalDetailMahasiswa" tabindex="-1"
+<div class="modal fade modal-form-komite" id="modalDetailMahasiswa" tabindex="-1"
      aria-labelledby="modalDetailMahasiswaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow overflow-hidden">
             <div class="modal-header px-3 pt-3 pb-2 border-0">
                 <div>
-                    <h5 class="modal-title fw-bold mb-1" id="modalDetailMahasiswaLabel" style="font-size:15px;color:var(--primary);">Data Mahasiswa Bimbingan</h5>
-                    <p class="small mb-0" style="font-size:10px;color:var(--color-text-desc);">Sistem SIDANG TIK PNJ &bull; Informasi Skripsi Mahasiswa</p>
+                    <h5 class="modal-title fw-bold mb-0 text-primary" id="modalDetailMahasiswaLabel">Data Mahasiswa Bimbingan</h5>
+                    <small style="font-size:0.7rem;color:var(--color-text-desc);">Sistem SIDANG TIK PNJ &bull; Informasi Skripsi Mahasiswa</small>
                 </div>
-                <button type="button" class="btn btn-link text-danger p-0 border-0" data-bs-dismiss="modal" aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
-                </button>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
 
             <div class="modal-body px-3 pt-2 pb-3 d-flex flex-column">

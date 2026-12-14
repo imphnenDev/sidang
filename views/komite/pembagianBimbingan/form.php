@@ -223,7 +223,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                         </div>
                         <small class="form-text text-secondary mt-1">
                             <i class="bi bi-info-circle me-1"></i>
-                            Pilih mahasiswa dari pendaftaran yang telah diterima. Jika sudah memiliki pembimbing, menyimpan akan memindahkannya ke dosen ini.
+                            Pilih mahasiswa dari pendaftaran yang telah diterima dan belum memiliki pembimbing.
                         </small>
                     </section>
 
@@ -457,7 +457,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                             </div>
                             <small class="form-text text-secondary mt-1">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Pilih mahasiswa yang diterima; jika sudah memiliki pembimbing, menyimpan perubahan akan memindahkannya ke dosen ini.
+                                Pilih mahasiswa yang diterima dan belum memiliki pembimbing.
                             </small>
                         </section>
 

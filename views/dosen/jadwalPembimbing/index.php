@@ -100,13 +100,6 @@ $initialSlotsJson = json_encode(
     .jb-booking-stage { background:#E8F8F7;border-radius:5px;color:#087F8C;display:inline-block;font-size:9px;margin-bottom:5px;padding:3px 6px; }
     .jb-booking-stage.skripsi { background:#FFF7E8;color:#B45309; }
     .jb-modal .modal-dialog { max-width:min(620px,calc(100vw - 1rem)); }
-    .jb-modal .modal-content { background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:0;box-shadow:0 18px 48px rgba(15,23,42,.2);overflow:hidden; }
-    .jb-modal .modal-header { align-items:flex-start;background:#fff;border:0;border-bottom:1px solid #E8F1FA;color:#111827;gap:.8rem;padding:14px 18px; }
-    .jb-modal .modal-title { color:#111827;font-size:16px;font-weight:700;margin:0 0 3px; }
-    .jb-modal .modal-header .jb-muted { font-size:11px; }
-    .jb-modal .btn-close { filter:none; }
-    .jb-modal .modal-body { background:#fff;border-radius:0;color:#111827;padding:14px 18px; }
-    .jb-modal .modal-footer { background:#fff;border:0;border-top:1px solid #E8F1FA;gap:.55rem;padding:10px 18px; }
     .jb-modal-title-icon { align-items:center;background:#EAF3FD;border-radius:9px;color:#004684;display:flex;flex:0 0 38px;height:38px;justify-content:center; }
     .jb-modal-grid { display:grid;grid-template-columns:minmax(200px,.85fr) minmax(0,1.15fr);gap:12px; }
     .jb-date-panel { border:1px solid #E8F1FA;border-radius:8px;padding:10px; }
@@ -207,7 +200,7 @@ $initialSlotsJson = json_encode(
     </div>
 
     <?php if (!empty($flash)): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'info') ?> alert-dismissible fade show" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'info') ?> alert-dismissible fade show flash-notification flash-notification-reference js-flash-notification" role="alert">
             <?= $e($flash['message'] ?? '') ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
@@ -412,7 +405,7 @@ $initialSlotsJson = json_encode(
     </div>
 </main>
 
-<div class="modal fade jb-modal" id="modalTambahJadwal" tabindex="-1" aria-hidden="true">
+<div class="modal fade jb-modal modal-form-komite" id="modalTambahJadwal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" id="slotForm">
@@ -513,7 +506,7 @@ $initialSlotsJson = json_encode(
         $detailTitle = 'Detail Bimbingan Skripsi';
     }
     ?>
-    <div class="modal fade" id="detailSlot<?= (int) $slot['id'] ?>" tabindex="-1" aria-hidden="true">
+    <div class="modal fade modal-form-komite" id="detailSlot<?= (int) $slot['id'] ?>" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
                 <div class="modal-header px-4 py-3 border-bottom">

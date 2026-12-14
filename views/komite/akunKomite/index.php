@@ -6,7 +6,7 @@ $rows        = $rows ?? [];
 $total       = (int) ($total ?? 0);
 $currentPage = (int) ($currentPage ?? 1);
 $totalPages  = (int) ($totalPages ?? 1);
-$perPage     = (int) ($perPage ?? 15);
+$perPage     = (int) ($perPage ?? 10);
 $search      = $search ?? '';
 $status      = $status ?? '';
 $flash       = $flash ?? null;
@@ -32,7 +32,7 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
 
     <?php if (!empty($flash['message'])): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'info') ?> alert-dismissible fade show mb-0" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'info') ?> alert-dismissible fade show flash-notification flash-notification-reference js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>

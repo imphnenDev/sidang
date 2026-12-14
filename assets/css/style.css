@@ -808,6 +808,134 @@ body {
     padding: 1.5rem 2.5rem !important;
 }
 
+.modal-form-komite .modal-content {
+    background: var(--color-surface);
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, .175);
+    overflow: hidden;
+}
+
+.modal-form-komite .modal-header {
+    align-items: center;
+    gap: .75rem;
+    padding: 1rem 1.5rem !important;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border) !important;
+}
+
+.modal-form-komite .modal-header::before {
+    content: "";
+    align-self: stretch;
+    flex: 0 0 4px;
+    min-height: 2rem;
+    border-radius: 4px;
+    background: var(--primary);
+}
+
+.modal-form-komite .modal-title {
+    color: var(--primary) !important;
+    font-size: 1.25rem !important;
+    font-weight: 700;
+}
+
+.modal-form-komite .modal-body {
+    padding: 1.5rem !important;
+    background: var(--bs-light);
+}
+
+.modal-form-komite .modal-footer {
+    padding: 1rem 1.5rem !important;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border) !important;
+}
+
+.modal-form-komite .jb-date-panel,
+.modal-form-komite .jb-slot-panel {
+    background: var(--color-surface);
+}
+
+.area-dosen .modal-header h5,
+.area-dosen .modal-header .modal-title,
+.area-dosen .modal-header .bp-modal-title {
+    font-size: 1.25rem !important;
+}
+
+.area-dosen .modal-header .bp-modal-title {
+    line-height: 1.2;
+}
+
+.area-dosen .modal-header small,
+.area-dosen .modal-header p.small,
+.area-dosen .modal-header .bp-modal-subtitle,
+.area-dosen .modal-header .jb-muted,
+.area-dosen .modal-header .text-muted.small {
+    font-size: .7rem !important;
+}
+
+.area-dosen .modal-header > div,
+.area-dosen .modal-header .d-flex.align-items-center.gap-3 > div {
+    min-width: 0;
+}
+
+.area-dosen .modal-header .d-flex.align-items-center.gap-3 > :first-child {
+    flex-shrink: 0;
+}
+
+.area-dosen .modal-form-komite .modal-header::before,
+.area-dosen #calDayEventsModal .modal-header::before {
+    content: "";
+    align-self: center;
+    flex: 0 0 8px;
+    height: 32px;
+    border-radius: 4px;
+    background: var(--primary);
+}
+
+.area-dosen .modal-form-komite .modal-header,
+.area-dosen #calDayEventsModal .modal-header {
+    justify-content: flex-start;
+    gap: 1rem;
+}
+
+.area-dosen .modal-form-komite .modal-header > button:last-child,
+.area-dosen #calDayEventsModal .modal-header > button:last-child {
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.area-dosen .modal-form-komite .jb-modal-title-icon,
+.area-dosen [id^="detailSlot"] .modal-header > span {
+    display: none;
+}
+
+.area-dosen #calDayEventsModal .modal-header {
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem !important;
+    border-bottom: 1px solid var(--color-border) !important;
+}
+
+.area-dosen .assessment-confirm-header {
+    padding: 1rem 1.5rem;
+}
+
+.area-dosen .assessment-confirm-header .modal-title {
+    font-weight: 600;
+}
+
+.area-dosen .modal-header .btn-close-white {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+@media (max-width: 575.98px) {
+    .modal-form-komite .modal-header,
+    .modal-form-komite .modal-body,
+    .modal-form-komite .modal-footer {
+        padding: 1rem !important;
+    }
+}
+
 .modal-xl {
     --bs-modal-width: 1020px;
 }
@@ -1493,6 +1621,11 @@ button.cal-modal-item:hover {
     animation: flash-notification-in 300ms ease-out forwards;
 }
 
+.flash-notification-reference {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 1rem;
+}
+
 .flash-notification.is-hiding {
     animation: flash-notification-out 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
@@ -2079,9 +2212,9 @@ button.cal-modal-item:hover {
 
 .assessment-confirm-modal {
     overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
+    border: 0;
+    border-radius: .5rem;
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, .175);
 }
 
 .assessment-confirm-header {
@@ -2092,6 +2225,10 @@ button.cal-modal-item:hover {
 .assessment-confirm-header .modal-title {
     font-size: 1rem;
     font-weight: 700;
+}
+
+.assessment-confirm-header .btn-close-white {
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
 
 .assessment-confirm-modal .modal-footer {

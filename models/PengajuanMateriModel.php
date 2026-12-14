@@ -945,12 +945,13 @@ class PengajuanMateriModel
                 ]);
             } else {
                 $stmtPend = $this->db->prepare(
-                    "INSERT INTO pendaftaran (kelompok_id, status)
-                     VALUES (:kelompok_id, :status)"
+                    "INSERT INTO pendaftaran (kelompok_id, status, tanggal_pengajuan)
+                     VALUES (:kelompok_id, :status, CASE WHEN :langsung = 1 THEN NOW() ELSE NULL END)"
                 );
                 $stmtPend->execute([
                     ':kelompok_id' => $kelompokId,
                     ':status'      => $statusPendaftaran,
+                    ':langsung'    => empty($invitedIds) ? 1 : 0,
                 ]);
                 $pendaftaranId = (int) $this->db->lastInsertId();
 

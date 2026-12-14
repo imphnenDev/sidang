@@ -121,7 +121,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </button>
                                             </td>
                                             <td class="py-3 text-center">
-                                                <?php if (!empty($row['input_nilai_bisa'])): ?>
+                                                <?php if (empty($row['boleh_menilai'])): ?>
+                                                    <span class="text-secondary small">Hanya informasi</span>
+                                                <?php elseif (!empty($row['input_nilai_bisa'])): ?>
                                                     <a class="btn btn-sidang btn-sm px-3"
                                                        href="<?= $e($inputUrl) ?>">
                                                         Input Nilai

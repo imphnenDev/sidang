@@ -49,7 +49,7 @@ class LogAktivitasModel
         ];
     }
 
-    public function getLogs(array $filters = [], $page = 1, $perPage = 20)
+    public function getLogs(array $filters = [], $page = 1, $perPage = 10)
     {
         $page    = max(1, (int) $page);
         $perPage = max(5, min(100, (int) $perPage));

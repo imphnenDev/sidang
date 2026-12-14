@@ -669,13 +669,20 @@ class PenilaianProposalModel
         [$where, $params] = $this->buildWhere($dosenId, $search);
         $orderBy = $this->sorts[$sort] ?? $this->sorts['tanggal_asc'];
         $stmt = $this->db->prepare(
-            "SELECT s.id, s.lokasi, s.tanggal, s.jam_mulai, s.jam_selesai, s.status
+            "SELECT s.id, s.lokasi, s.tanggal, s.jam_mulai, s.jam_selesai, s.status,
+                    EXISTS (
+                        SELECT 1 FROM penguji_sidang pj_ketua
+                        WHERE pj_ketua.sidang_id = s.id
+                          AND pj_ketua.dosen_id = :dosen_ketua
+                          AND pj_ketua.peran_penguji = 'ketua_penguji'
+                    ) AS boleh_menilai
                FROM sidang s
                {$where}
               ORDER BY {$orderBy}
               LIMIT :limit OFFSET :offset"
         );
         $this->bindParams($stmt, $params);
+        $stmt->bindValue(':dosen_ketua', (int) $dosenId, PDO::PARAM_INT);
         $stmt->bindValue(':limit', max(1, (int) $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, (int) $offset), PDO::PARAM_INT);
         $stmt->execute();
@@ -686,7 +693,7 @@ class PenilaianProposalModel
         }
 
         $sidangIds = array_column($rows, 'id');
-        $pesertaBySidang = $this->getPesertaBySidangIds($sidangIds);
+        $pesertaBySidang = $this->getPesertaBySidangIds($sidangIds, $dosenId);
         $pengujiBySidang = $this->getPengujiBySidangIds($sidangIds);
 
         foreach ($rows as &$row) {
@@ -705,6 +712,7 @@ class PenilaianProposalModel
                 $row['jam_mulai'],
                 $row['jam_selesai']
             );
+            $row['input_nilai_bisa'] = $row['input_nilai_bisa'] && (bool) $row['boleh_menilai'];
             $row['lokasi_tautan'] = $this->validTautan($row['lokasi']);
         }
         unset($row);
@@ -715,19 +723,28 @@ class PenilaianProposalModel
     private function buildWhere($dosenId, $search)
     {
         $where = " WHERE s.jenis_sidang = 'proposal'
-                    AND EXISTS (
-                        SELECT 1
-                          FROM penguji_sidang pj
-                         WHERE pj.sidang_id = s.id
-                           AND pj.dosen_id = :dosen_id
-                           AND pj.peran_penguji = 'ketua_penguji'
+                    AND (
+                        EXISTS (
+                            SELECT 1 FROM penguji_sidang pj
+                            WHERE pj.sidang_id = s.id AND pj.dosen_id = :dosen_penguji
+                              AND pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                        )
+                        OR EXISTS (
+                            SELECT 1 FROM peserta_sidang ps_bimbingan
+                            JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps_bimbingan.mahasiswa_id
+                            WHERE ps_bimbingan.sidang_id = s.id
+                              AND bm.dosen_id = :dosen_pembimbing AND bm.status = 'aktif'
+                        )
                     )
                     AND EXISTS (
                         SELECT 1
                           FROM peserta_sidang ps
                          WHERE ps.sidang_id = s.id
                     )";
-        $params = [':dosen_id' => (int) $dosenId];
+        $params = [
+            ':dosen_penguji' => (int) $dosenId,
+            ':dosen_pembimbing' => (int) $dosenId,
+        ];
 
         if ($search !== '') {
             $where .= " AND (
@@ -736,15 +753,22 @@ class PenilaianProposalModel
                                 SELECT 1
                                   FROM peserta_sidang ps
                                   JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+                                  LEFT JOIN kelompok k ON k.id = ps.kelompok_id
                                  WHERE ps.sidang_id = s.id
-                                   AND (m.nama LIKE :q_nama OR m.nim LIKE :q_nim)
-                            )
-                            OR EXISTS (
-                                SELECT 1
-                                  FROM peserta_sidang ps
-                                  JOIN kelompok k ON k.id = ps.kelompok_id
-                                 WHERE ps.sidang_id = s.id
-                                   AND k.nama_kelompok LIKE :q_kelompok
+                                   AND (m.nama LIKE :q_nama OR m.nim LIKE :q_nim OR k.nama_kelompok LIKE :q_kelompok)
+                                   AND (
+                                       EXISTS (
+                                           SELECT 1 FROM penguji_sidang pj_cari
+                                           WHERE pj_cari.sidang_id = ps.sidang_id
+                                             AND pj_cari.dosen_id = :cari_penguji
+                                             AND pj_cari.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                                       )
+                                       OR EXISTS (
+                                           SELECT 1 FROM bimbingan_mahasiswa bm_cari
+                                           WHERE bm_cari.mahasiswa_id = ps.mahasiswa_id
+                                             AND bm_cari.dosen_id = :cari_pembimbing AND bm_cari.status = 'aktif'
+                                       )
+                                   )
                             )
                         )";
             $like = '%' . $search . '%';
@@ -753,16 +777,20 @@ class PenilaianProposalModel
                 ':q_nama' => $like,
                 ':q_nim' => $like,
                 ':q_kelompok' => $like,
+                ':cari_penguji' => (int) $dosenId,
+                ':cari_pembimbing' => (int) $dosenId,
             ];
         }
 
         return [$where, $params];
     }
 
-    private function getPesertaBySidangIds(array $sidangIds)
+    private function getPesertaBySidangIds(array $sidangIds, $dosenId)
     {
         $params = [];
         $in = $this->inClause($sidangIds, 'peserta', $params);
+        $params[':peserta_penguji'] = (int) $dosenId;
+        $params[':peserta_pembimbing'] = (int) $dosenId;
         $stmt = $this->db->prepare(
             "SELECT ps.id AS peserta_sidang_id,
                     ps.sidang_id,
@@ -776,6 +804,18 @@ class PenilaianProposalModel
                JOIN program_studi prodi ON prodi.id = m.program_studi_id
                LEFT JOIN kelas ON kelas.id = m.kelas_id
               WHERE ps.sidang_id IN ({$in})
+                AND (
+                    EXISTS (
+                        SELECT 1 FROM penguji_sidang pj
+                        WHERE pj.sidang_id = ps.sidang_id AND pj.dosen_id = :peserta_penguji
+                          AND pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM bimbingan_mahasiswa bm
+                        WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                          AND bm.dosen_id = :peserta_pembimbing AND bm.status = 'aktif'
+                    )
+                )
               ORDER BY ps.sidang_id, m.nama, m.id"
         );
         $this->bindParams($stmt, $params);

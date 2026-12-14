@@ -25,6 +25,23 @@ $pendingInvitations = $pendingInvitations ?? [];
 $flash              = $flash ?? null;
 
 $isReadOnly = ($step === 'confirm' || $step === 'status');
+$renderSelectControls = static function ($id, $required = false) use ($e) {
+    ?>
+    <button type="button" class="form-control js-rubrik-select-trigger pe-5 d-none"
+            id="<?= $e($id . '-trigger') ?>" aria-labelledby="<?= $e($id . '-label') ?>"
+            role="combobox" aria-haspopup="listbox" aria-expanded="false"
+            aria-controls="<?= $e($id . '-options') ?>" aria-describedby="<?= $e($id . '-error') ?>"
+            <?= $required ? 'aria-required="true"' : '' ?>>
+        <span class="js-rubrik-select-label"></span>
+    </button>
+    <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
+        <i class="bi bi-chevron-down js-combobox-arrow" aria-hidden="true"></i>
+    </span>
+    <div class="list-group position-absolute start-0 w-100 shadow-sm d-none js-rubrik-select-options"
+         id="<?= $e($id . '-options') ?>" role="listbox"></div>
+    <div class="invalid-feedback d-none js-rubrik-select-error" id="<?= $e($id . '-error') ?>" role="alert">Pilih salah satu pilihan.</div>
+    <?php
+};
 ?>
 
 <style>
@@ -161,7 +178,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
 <div class="pm-page d-flex flex-column gap-3">
 
     <?php if (!empty($flash['message'])): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification flash-notification-reference js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
@@ -230,13 +247,16 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                     <div class="row g-3">
                         <?php for ($idx = 1; $idx <= 3; $idx++): ?>
                             <div class="col-md-4">
-                                <label class="pm-label" for="inv-dosen-<?= $idx ?>">Pilihan Pembimbing <?= $idx ?> <span class="text-danger">*</span></label>
-                                <select id="inv-dosen-<?= $idx ?>" name="dosen_<?= $idx ?>" class="form-select form-select-sm js-inv-dosen" required>
+                                <label class="pm-label" id="inv-dosen-<?= $idx ?>-label" for="inv-dosen-<?= $idx ?>">Pilihan Pembimbing <?= $idx ?> <span class="text-danger">*</span></label>
+                                <div class="position-relative js-rubrik-select">
+                                <select id="inv-dosen-<?= $idx ?>" name="dosen_<?= $idx ?>" class="form-control select-sidang js-rubrik-select-native js-inv-dosen" required>
                                     <option value="">Pilih dosen pembimbing <?= $idx ?>...</option>
                                     <?php foreach ($dosenList as $d): ?>
                                         <option value="<?= (int) $d['id'] ?>"><?= $e($d['nama']) ?></option>
                                     <?php endforeach; ?>
                                 </select>
+                                <?php $renderSelectControls('inv-dosen-' . $idx, true); ?>
+                                </div>
                             </div>
                         <?php endfor; ?>
                     </div>
@@ -389,7 +409,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                     </div>
 
                     <!-- Modal Terima Undangan: wajib isi Sub Judul & 3 Dosen Pembimbing -->
-                    <div class="modal fade" id="<?= $e($invModalId) ?>" tabindex="-1" aria-hidden="true">
+                    <div class="modal fade modal-form-komite" id="<?= $e($invModalId) ?>" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content border-0 shadow rounded-4">
                                 <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/respon-undangan') ?>" class="js-invite-accept-form">
@@ -417,14 +437,18 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                         </div>
 
                                         <?php for ($idx = 1; $idx <= 3; $idx++): ?>
+                                            <?php $selectId = 'inv-modal-' . (int) $inv['anggota_kelompok_id'] . '-dosen-' . $idx; ?>
                                             <div class="mb-2">
-                                                <label class="pm-label">Pilihan Dosen Pembimbing <?= $idx ?> <span class="text-danger">*</span></label>
-                                                <select name="dosen_<?= $idx ?>" class="form-select form-select-sm js-inv-dosen" required>
+                                                <label class="pm-label" id="<?= $e($selectId . '-label') ?>" for="<?= $e($selectId) ?>">Pilihan Dosen Pembimbing <?= $idx ?> <span class="text-danger">*</span></label>
+                                                <div class="position-relative js-rubrik-select">
+                                                <select id="<?= $e($selectId) ?>" name="dosen_<?= $idx ?>" class="form-control select-sidang js-rubrik-select-native js-inv-dosen" required>
                                                     <option value="">Pilih dosen pembimbing <?= $idx ?>...</option>
                                                     <?php foreach ($dosenList as $d): ?>
                                                         <option value="<?= (int) $d['id'] ?>"><?= $e($d['nama']) ?></option>
                                                     <?php endforeach; ?>
                                                 </select>
+                                                <?php $renderSelectControls($selectId, true); ?>
+                                                </div>
                                             </div>
                                         <?php endfor; ?>
 
@@ -592,8 +616,9 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                 $selectedVal = (int) ($selDosen[$idx] ?? 0);
                         ?>
                         <div class="mb-3">
-                            <label class="pm-label" for="<?= $field ?>">Pilihan Dosen Pembimbing <?= $idx + 1 ?> <span class="text-danger">*</span></label>
-                            <select class="form-select form-select-sm rounded-3 js-pengajuan-dosen" name="<?= $field ?>" id="<?= $field ?>" required>
+                            <label class="pm-label" id="<?= $field ?>-label" for="<?= $field ?>">Pilihan Dosen Pembimbing <?= $idx + 1 ?> <span class="text-danger">*</span></label>
+                            <div class="position-relative js-rubrik-select">
+                            <select class="form-control select-sidang js-rubrik-select-native js-pengajuan-dosen" name="<?= $field ?>" id="<?= $field ?>" required>
                                 <option value="">Pilih Dosen <?= $idx + 1 ?></option>
                                 <?php foreach ($dosenList as $d): ?>
                                     <option value="<?= (int) $d['id'] ?>" <?= $selectedVal === (int) $d['id'] ? 'selected' : '' ?>>
@@ -601,6 +626,8 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php $renderSelectControls($field, true); ?>
+                            </div>
                         </div>
                         <?php endfor; ?>
                         <div class="text-danger small mb-3 d-none js-dosen-error">
@@ -659,9 +686,10 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                         </div>
 
                         <div class="mb-3">
-                            <label class="pm-label" for="topik_dosen_id">Topik dari Dosen <span class="text-danger">*</span></label>
+                            <label class="pm-label" id="topik_dosen_id-label" for="topik_dosen_id">Topik dari Dosen <span class="text-danger">*</span></label>
                             <?php $selTopik = (int) ($draft['topik_dosen_id'] ?? $draft['topik_usulan_id'] ?? 0); ?>
-                            <select class="form-select form-select-sm rounded-3" name="topik_dosen_id" id="topik_dosen_id">
+                            <div class="position-relative js-rubrik-select">
+                            <select class="form-control select-sidang js-rubrik-select-native" name="topik_dosen_id" id="topik_dosen_id">
                                 <option value="">Pilih topik dari dosen...</option>
                                 <?php foreach ($topikList as $t): ?>
                                     <option value="<?= (int) $t['id'] ?>" <?= $selTopik === (int) $t['id'] ? 'selected' : '' ?>>
@@ -669,6 +697,8 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php $renderSelectControls('topik_dosen_id'); ?>
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -723,7 +753,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                 </div>
 
                 <div class="pm-sub-heading">Jurnal Nasional (Min. 3 Input)</div>
-                <div class="d-flex flex-column gap-2 mb-4">
+                <div class="d-flex flex-column gap-2 mb-2 js-reference-list" data-label="Nasional">
                     <?php
                         $nasDraft = $draft['referensi_nasional'] ?? [];
                         $nasRows = max(3, count($nasDraft));
@@ -731,7 +761,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                             $rj = $nasDraft[$i]['judul'] ?? '';
                             $ru = $nasDraft[$i]['url'] ?? '';
                     ?>
-                    <div class="row g-2">
+                    <div class="row g-2 js-reference-row">
                         <div class="col-12 col-md-5">
                             <input type="text" class="form-control form-control-sm rounded-3"
                                    name="ref_nas_judul[]" placeholder="Judul Jurnal Nasional <?= $i + 1 ?>"
@@ -743,14 +773,18 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                 <input type="url" class="form-control rounded-end-3"
                                        name="ref_nas_url[]" placeholder="https://..."
                                        value="<?= $e($ru) ?>" <?= $i < 3 ? 'required' : '' ?>>
+                                <?php if ($i >= 3): ?>
+                                    <button type="button" class="btn btn-outline-danger js-remove-reference" aria-label="Hapus referensi"><i class="bi bi-x-lg"></i></button>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
                     <?php endfor; ?>
                 </div>
+                <button type="button" class="btn btn-outline-primary btn-sm mb-4 js-add-reference">Tambah Referensi Nasional</button>
 
                 <div class="pm-sub-heading">Jurnal Internasional (Min. 2 Input)</div>
-                <div class="d-flex flex-column gap-2">
+                <div class="d-flex flex-column gap-2 mb-2 js-reference-list" data-label="Internasional">
                     <?php
                         $intDraft = $draft['referensi_internasional'] ?? [];
                         $intRows = max(2, count($intDraft));
@@ -758,7 +792,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                             $rj = $intDraft[$i]['judul'] ?? '';
                             $ru = $intDraft[$i]['url'] ?? '';
                     ?>
-                    <div class="row g-2">
+                    <div class="row g-2 js-reference-row">
                         <div class="col-12 col-md-5">
                             <input type="text" class="form-control form-control-sm rounded-3"
                                    name="ref_int_judul[]" placeholder="Judul Jurnal Internasional <?= $i + 1 ?>"
@@ -770,11 +804,15 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                 <input type="url" class="form-control rounded-end-3"
                                        name="ref_int_url[]" placeholder="https://..."
                                        value="<?= $e($ru) ?>" <?= $i < 2 ? 'required' : '' ?>>
+                                <?php if ($i >= 2): ?>
+                                    <button type="button" class="btn btn-outline-danger js-remove-reference" aria-label="Hapus referensi"><i class="bi bi-x-lg"></i></button>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
                     <?php endfor; ?>
                 </div>
+                <button type="button" class="btn btn-outline-primary btn-sm js-add-reference">Tambah Referensi Internasional</button>
             </div>
 
             <div class="d-flex justify-content-end">
@@ -1004,8 +1042,44 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
         if (topikError) topikError.classList.add('d-none');
     });
     topikUsulan.addEventListener('input', function () {
-        if (this.value.trim()) topikDosen.value = '';
+        if (this.value.trim() && topikDosen.value) {
+            topikDosen.value = '';
+            topikDosen.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (topikError) topikError.classList.add('d-none');
+    });
+
+    form.querySelectorAll('.js-add-reference').forEach(function (button) {
+        const list = button.previousElementSibling;
+        function renumberReferences() {
+            list.querySelectorAll('.js-reference-row').forEach(function (row, index) {
+                row.querySelector('input[type="text"]').placeholder = 'Judul Jurnal ' + list.dataset.label + ' ' + (index + 1);
+            });
+        }
+        button.addEventListener('click', function () {
+            const row = list.querySelector('.js-reference-row').cloneNode(true);
+            row.querySelectorAll('input').forEach(function (input) {
+                input.value = '';
+                input.required = false;
+            });
+            const title = row.querySelector('input[type="text"]');
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-outline-danger js-remove-reference';
+            remove.setAttribute('aria-label', 'Hapus referensi');
+            remove.innerHTML = '<i class="bi bi-x-lg"></i>';
+            row.querySelector('.input-group').appendChild(remove);
+            list.appendChild(row);
+            renumberReferences();
+            title.focus();
+        });
+        list.addEventListener('click', function (event) {
+            const remove = event.target.closest('.js-remove-reference');
+            if (remove) {
+                remove.closest('.js-reference-row').remove();
+                renumberReferences();
+            }
+        });
     });
 
     form.addEventListener('submit', function (event) {
@@ -1026,7 +1100,8 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                     : 'Topik dari dosen atau topik usulan wajib diisi salah satunya.';
                 topikError.classList.remove('d-none');
             }
-            topikDosen.focus();
+            const topikTrigger = document.getElementById('topik_dosen_id-trigger');
+            (topikTrigger && !topikTrigger.classList.contains('d-none') ? topikTrigger : topikDosen).focus();
         }
         if (!hasDosenBerbeda) {
             event.preventDefault();
