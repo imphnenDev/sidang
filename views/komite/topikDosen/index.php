@@ -53,11 +53,11 @@ require_once __DIR__ . '/../../layout/header.php';
                         <table class="table tbl-sidang table-hover align-middle mb-0" style="min-width: 860px;">
                             <thead>
                                 <tr>
-                                    <th class="py-2" style="width: 34%;">Topik</th>
-                                    <th class="py-2" style="width: 24%;">Dosen</th>
-                                    <th class="py-2 text-center" style="width: 17%;">Tanggal Pengajuan</th>
+                                    <th class="py-2" style="width: 31%;">Topik</th>
+                                    <th class="py-2" style="width: 22%;">Dosen</th>
+                                    <th class="py-2 text-center" style="width: 16%;">Tanggal Pengajuan</th>
                                     <th class="py-2 text-center" style="width: 13%;">Status</th>
-                                    <th class="py-2 text-center" style="width: 12%;">Aksi</th>
+                                    <th class="py-2 text-center" style="width: 18%;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -87,14 +87,16 @@ require_once __DIR__ . '/../../layout/header.php';
                                         </td>
                                         <td class="py-2 text-center">
                                             <?php if ($status === 'diajukan'): ?>
-                                                <div class="d-flex justify-content-center gap-2 flex-wrap">
-                                                    <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/' . $proposalId . '/reject') ?>"
-                                                          onsubmit="return confirm('Tolak usulan topik ini?');">
-                                                        <button type="submit" class="btn btn-hapus btn-sm px-3">Tolak</button>
+                                                <div class="d-inline-flex justify-content-center align-items-center gap-2 text-nowrap">
+                                                    <form class="m-0 d-inline-flex" method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/' . $proposalId . '/accept') ?>">
+                                                        <button type="submit" class="btn btn-sidang btn-sm px-2">Setujui</button>
                                                     </form>
-                                                    <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/' . $proposalId . '/accept') ?>">
-                                                        <button type="submit" class="btn btn-sidang btn-sm px-3">Setujui</button>
-                                                    </form>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm px-2"
+                                                            data-bs-toggle="modal" data-bs-target="#modalTolakTopik"
+                                                            data-reject-action="<?= $e(BASE_URL . '/' . $slug . '/' . $proposalId . '/reject') ?>"
+                                                            data-topic-name="<?= $e($proposal['nama_topik'] ?? '-') ?>">
+                                                        Tolak
+                                                    </button>
                                                 </div>
                                             <?php else: ?>
                                                 <span class="text-muted small">Sudah diproses</span>
@@ -109,6 +111,68 @@ require_once __DIR__ . '/../../layout/header.php';
             <?php endif; ?>
         </div>
     </div>
+
+    <div class="modal fade" id="modalTolakTopik" tabindex="-1" aria-labelledby="modalTolakTopikLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+                <form id="formTolakTopik" action="" method="POST">
+                    <div class="modal-header px-4 py-3 border-0" style="background-color: var(--primary);">
+                        <h5 class="modal-title fw-semibold text-white mb-0" id="modalTolakTopikLabel">Konfirmasi Penolakan</h5>
+                        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body bg-white p-4">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                                 style="width: 48px; height: 48px; background-color: var(--color-secondary); color: var(--primary);">
+                                <i class="bi bi-exclamation-triangle fs-4" aria-hidden="true"></i>
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <p class="fw-medium text-dark mb-1">
+                                    Yakin ingin menolak usulan topik <span id="namaTopikDitolak" class="fw-semibold"></span>?
+                                </p>
+                                <p class="text-muted small mb-0">Status topik akan berubah menjadi Ditolak.</p>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-hapus px-4" id="btnKonfirmasiTolakTopik" disabled>Tolak Topik</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('modalTolakTopik');
+    const form = document.getElementById('formTolakTopik');
+    const topicName = document.getElementById('namaTopikDitolak');
+    const confirmButton = document.getElementById('btnKonfirmasiTolakTopik');
+    if (!modal || !form || !topicName || !confirmButton) return;
+
+    modal.addEventListener('show.bs.modal', function (event) {
+        const trigger = event.relatedTarget;
+        const action = trigger instanceof HTMLElement ? trigger.dataset.rejectAction : '';
+        const name = trigger instanceof HTMLElement ? trigger.dataset.topicName : '';
+        if (!action || !name) {
+            event.preventDefault();
+            console.error('Data konfirmasi penolakan topik tidak lengkap.');
+            return;
+        }
+
+        form.action = action;
+        topicName.textContent = name;
+        confirmButton.disabled = false;
+    });
+
+    modal.addEventListener('hidden.bs.modal', function () {
+        form.action = '';
+        topicName.textContent = '';
+        confirmButton.disabled = true;
+    });
+});
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

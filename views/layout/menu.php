@@ -45,8 +45,8 @@ return [
         ]],
 
         ['label' => 'Manajemen Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
-            ['label' => 'Pengajuan Proposal', 'url' => 'komite/pendaftaran-pembahasan'],
             ['label' => 'Approval Topik Dosen', 'url' => 'komite/topik-dosen'],
+            ['label' => 'Pengajuan Proposal', 'url' => 'komite/pendaftaran-pembahasan'],
             ['label' => 'Data Skripsi Mahasiswa',            'url' => 'komite/pembahasan-skripsi'],
         ]],
 

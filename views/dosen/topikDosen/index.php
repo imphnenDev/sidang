@@ -77,14 +77,14 @@ require_once __DIR__ . '/../../layout/header.php';
                                         <td class="py-2 text-center"><?= $e($formatDate($proposal['created_at'] ?? null)) ?></td>
                                         <td class="py-2 text-center">
                                             <?php if (!empty($proposal['jumlah_mahasiswa'])): ?>
-                                                <button type="button" class="btn btn-sidang btn-sm btn-topic-count"
+                                                <button type="button" class="btn btn-sidang-outline btn-sm btn-topic-count text-nowrap"
                                                         data-bs-toggle="modal" data-bs-target="#<?= $e($studentModalId) ?>"
                                                         aria-label="Lihat <?= (int) $proposal['jumlah_mahasiswa'] ?> mahasiswa yang memilih topik <?= $e($proposal['nama_topik'] ?? '') ?>">
                                                     <i class="bi bi-eye me-1" aria-hidden="true"></i>
                                                      <?= (int) $proposal['jumlah_mahasiswa'] ?> Mahasiswa
                                                 </button>
                                             <?php else: ?>
-                                                <span class="text-muted">0 mahasiswa</span>
+                                                <span class="text-muted">0 Mahasiswa</span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="py-2 text-center">
