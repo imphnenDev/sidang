@@ -106,7 +106,51 @@ class TopikDosenModel
               ORDER BY td.created_at DESC, td.id DESC"
         );
         $stmt->execute([':dosen_id' => (int) $dosenId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $topics = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($topics === []) {
+            return [];
+        }
+
+        $stmtSelections = $this->db->prepare(
+            "SELECT selections.topik_id,
+                    m.id AS mahasiswa_id,
+                    m.nama AS mahasiswa_nama,
+                    m.nim,
+                    ps.nama AS program_studi,
+                    k.nama AS kelas,
+                    p.status AS status_pengajuan,
+                    p.catatan_admin
+               FROM (
+                    SELECT pmb.topik_id, pp.mahasiswa_id, MAX(p.id) AS pendaftaran_id
+                      FROM pendaftaran p
+                      JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = p.id
+                      JOIN pembahasan pmb ON pmb.id = pp.pembahasan_id
+                     WHERE p.status IN ('diajukan', 'diterima', 'ditolak')
+                     GROUP BY pmb.topik_id, pp.mahasiswa_id
+               ) selections
+               JOIN pendaftaran p ON p.id = selections.pendaftaran_id
+               JOIN mahasiswa m ON m.id = selections.mahasiswa_id
+               LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
+               LEFT JOIN kelas k ON k.id = m.kelas_id
+               JOIN topik_dosen td ON td.topik_id = selections.topik_id
+                                  AND td.dosen_id = :dosen_id
+              ORDER BY selections.topik_id, m.nama, m.id"
+        );
+        $stmtSelections->execute([':dosen_id' => (int) $dosenId]);
+
+        $studentsByTopic = [];
+        foreach ($stmtSelections->fetchAll(PDO::FETCH_ASSOC) as $student) {
+            $studentsByTopic[(int) $student['topik_id']][] = $student;
+        }
+
+        foreach ($topics as &$topic) {
+            $students = $studentsByTopic[(int) $topic['topik_id']] ?? [];
+            $topic['mahasiswa_memilih'] = $students;
+            $topic['jumlah_mahasiswa'] = count($students);
+        }
+        unset($topic);
+
+        return $topics;
     }
 
     public function getForKomite()

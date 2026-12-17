@@ -20,12 +20,14 @@ $columns = [
     'mahasiswa' => 'Mahasiswa',    
     'judul'     => 'Topik/Judul',
     'dosen'     => 'Dosen Pembimbing',
+    'status_label' => 'Status Skripsi',
 ];
 
 $widths = [
-    'mahasiswa' => 20,
-    'dosen'     => 20,
-    'judul'     => 20,
+    'mahasiswa'   => 22,
+    'dosen'       => 22,
+    'judul'       => 22,
+    'status_label' => 18,
 ];
 
 // Isi sel Mahasiswa: [teks utama, teks kecil di bawahnya]
@@ -205,6 +207,10 @@ if (is_file($formFile)) {
                                                         <?php [$main, $sub] = $mahasiswaCell($row); ?>
                                                         <div class="cell-ellipsis" title="<?= htmlspecialchars($main) ?>"><?= htmlspecialchars($main) ?></div>
                                                         <div class="cell-sub cell-ellipsis"><?= htmlspecialchars($sub) ?></div>
+                                                    <?php elseif ($key === 'status_label'): ?>
+                                                        <span class="badge rounded-pill <?= htmlspecialchars($row['status_badge'] ?? 'badge-draft') ?>">
+                                                            <?= htmlspecialchars($row['status_label'] ?? '-') ?>
+                                                        </span>
                                                     <?php else: ?>
                                                         <?php $cell = (string) ($row[$key] ?? ''); ?>
                                                         <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>

@@ -287,6 +287,12 @@ body {
     color: var(--primary) !important;
 }
 
+.btn-topic-count {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
 .btn-hapus {
     background-color: var(--danger) !important;
     border-color: var(--danger) !important;

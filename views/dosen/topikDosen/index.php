@@ -60,19 +60,33 @@ require_once __DIR__ . '/../../layout/header.php';
                         <table class="table tbl-sidang table-hover align-middle mb-0" style="min-width: 700px;">
                             <thead>
                                 <tr>
-                                    <th class="py-2" style="width: 46%;">Topik</th>
-                                    <th class="py-2 text-center" style="width: 24%;">Tanggal Pengajuan</th>
-                                    <th class="py-2 text-center" style="width: 30%;">Status</th>
+                                    <th class="py-2" style="width: 34%;">Topik</th>
+                                    <th class="py-2 text-center" style="width: 20%;">Tanggal Pengajuan</th>
+                                    <th class="py-2 text-center" style="width: 22%;">Dipilih Mahasiswa</th>
+                                    <th class="py-2 text-center" style="width: 24%;">Status</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php foreach ($proposals as $proposal): ?>
                                     <?php $status = $proposal['topik_status'] ?? 'diajukan'; ?>
+                                    <?php $studentModalId = 'modalMahasiswaTopik-' . (int) $proposal['id']; ?>
                                     <tr>
                                         <td class="py-2 fw-semibold text-break">
                                             <?= $e($proposal['nama_topik'] ?? '-') ?>
                                         </td>
                                         <td class="py-2 text-center"><?= $e($formatDate($proposal['created_at'] ?? null)) ?></td>
+                                        <td class="py-2 text-center">
+                                            <?php if (!empty($proposal['jumlah_mahasiswa'])): ?>
+                                                <button type="button" class="btn btn-sidang btn-sm btn-topic-count"
+                                                        data-bs-toggle="modal" data-bs-target="#<?= $e($studentModalId) ?>"
+                                                        aria-label="Lihat <?= (int) $proposal['jumlah_mahasiswa'] ?> mahasiswa yang memilih topik <?= $e($proposal['nama_topik'] ?? '') ?>">
+                                                    <i class="bi bi-eye me-1" aria-hidden="true"></i>
+                                                     <?= (int) $proposal['jumlah_mahasiswa'] ?> Mahasiswa
+                                                </button>
+                                            <?php else: ?>
+                                                <span class="text-muted">0 mahasiswa</span>
+                                            <?php endif; ?>
+                                        </td>
                                         <td class="py-2 text-center">
                                             <?php if ($status === 'aktif'): ?>
                                                 <span class="badge rounded-pill badge-aktif fw-semibold">
@@ -94,6 +108,69 @@ require_once __DIR__ . '/../../layout/header.php';
                         </table>
                     </div>
                 </div>
+
+                <?php foreach ($proposals as $proposal): ?>
+                    <?php $students = $proposal['mahasiswa_memilih'] ?? []; ?>
+                    <?php if ($students !== []): ?>
+                        <?php $studentModalId = 'modalMahasiswaTopik-' . (int) $proposal['id']; ?>
+                        <div class="modal fade" id="<?= $e($studentModalId) ?>" tabindex="-1"
+                             aria-labelledby="<?= $e($studentModalId) ?>Label" aria-hidden="true">
+                            <div class="modal-dialog modal-lg modal-dialog-centered modal-scroll-body">
+                                <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                                    <div class="modal-header px-4 py-3 border-bottom">
+                                        <div>
+                                            <h5 class="modal-title fw-bold" id="<?= $e($studentModalId) ?>Label" style="color: var(--primary);">
+                                                Mahasiswa Pemilih Topik
+                                            </h5>
+                                            <p class="small text-muted mb-0 mt-1"><?= $e($proposal['nama_topik'] ?? '-') ?></p>
+                                        </div>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                                    </div>
+                                    <div class="modal-body bg-light p-4">
+                                        <div class="d-flex flex-column gap-3">
+                                            <?php foreach ($students as $student): ?>
+                                                <?php
+                                                $applicationStatus = (string) ($student['status_pengajuan'] ?? '');
+                                                $statusLabel = [
+                                                    'diajukan' => 'Menunggu keputusan komite',
+                                                    'diterima' => 'Disetujui komite',
+                                                    'ditolak' => 'Ditolak komite',
+                                                ][$applicationStatus] ?? $applicationStatus;
+                                                ?>
+                                                <div class="rounded-3 border bg-white p-3">
+                                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                                        <div>
+                                                            <div class="fw-semibold"><?= $e($student['mahasiswa_nama'] ?? '-') ?></div>
+                                                            <div class="small text-muted">
+                                                                NIM <?= $e($student['nim'] ?? '-') ?>
+                                                                &middot; <?= $e($student['program_studi'] ?? '-') ?>
+                                                                &middot; <?= $e($student['kelas'] ?? '-') ?>
+                                                            </div>
+                                                        </div>
+                                                        <span class="badge rounded-pill <?= $applicationStatus === 'ditolak' ? 'badge-nonaktif' : ($applicationStatus === 'diterima' ? 'badge-aktif' : 'badge-draft') ?>">
+                                                            <?= $e($statusLabel) ?>
+                                                        </span>
+                                                    </div>
+                                                    <?php if ($applicationStatus === 'ditolak'): ?>
+                                                        <div class="mt-3">
+                                                            <div class="small fw-semibold text-danger">Alasan penolakan pengajuan materi oleh komite</div>
+                                                            <div class="small text-muted">
+                                                                <?= $e($student['catatan_admin'] ?? '') ?: 'Tidak ada catatan penolakan yang tercatat.' ?>
+                                                            </div>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer px-4 py-3 bg-white border-top">
+                                        <button type="button" class="btn btn-sidang-outline btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
             <?php endif; ?>
         </div>
     </div>

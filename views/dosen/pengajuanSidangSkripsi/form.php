@@ -74,7 +74,7 @@ $formatDate = static fn($value) => $value
 
                         <?php if (!empty($item['catatan'])): ?>
                             <div class="mt-3">
-                                <div class="form-label fw-semibold small">Catatan Penolakan</div>
+                                <div class="form-label fw-semibold small">Catatan Penolakan Dosen Pembimbing</div>
                                 <div class="rounded-2 border bg-light px-3 py-2 text-danger small"><?= $show($item['catatan']) ?></div>
                             </div>
                         <?php endif; ?>
