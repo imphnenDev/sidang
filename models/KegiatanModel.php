@@ -13,25 +13,50 @@ class KegiatanModel
         $this->db = $conn;
     }
 
+    public function getPeriodeList()
+    {
+        $stmt = $this->db->query(
+            "SELECT id,
+                    tahun_ajaran,
+                    semester,
+                    status,
+                    CONCAT(tahun_ajaran, ' - ', UPPER(LEFT(semester, 1)), LOWER(SUBSTRING(semester, 2)), ' (', status, ')') AS label
+             FROM periode_akademik
+             ORDER BY (status = 'aktif') DESC, tanggal_mulai DESC, id DESC"
+        );
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function periodeExists($periodeId)
+    {
+        $stmt = $this->db->prepare("SELECT 1 FROM periode_akademik WHERE id = ? LIMIT 1");
+        $stmt->execute([(int) $periodeId]);
+        return $stmt->fetchColumn() !== false;
+    }
+
     /**
      * Mengambil semua kegiatan dengan pencarian dan pagination
      */
     public function getAll($search = '', $sort = '', $limit = 10, $offset = 0)
     {
         $like = '%' . $search . '%';
-        $stmt = $this->db->prepare("SELECT id,
-                                           nama,
-                                           nama AS nama_kegiatan,
-                                           deskripsi,
-                                           jenis_kegiatan,
-                                           DATE_FORMAT(tanggal_mulai, '%Y-%m-%d') AS mulai,
-                                           DATE_FORMAT(tanggal_selesai, '%Y-%m-%d') AS selesai,
-                                           tanggal_mulai,
-                                           tanggal_selesai,
-                                           status
-                                    FROM {$this->table}
-                                    WHERE nama LIKE :q
-                                    ORDER BY tanggal_mulai ASC, id DESC
+        $stmt = $this->db->prepare("SELECT jk.id,
+                                           jk.periode_akademik_id,
+                                           CONCAT(p.tahun_ajaran, ' (', p.semester, ')') AS periode_label,
+                                           jk.nama,
+                                           jk.nama AS nama_kegiatan,
+                                           jk.deskripsi,
+                                           jk.jenis_kegiatan,
+                                           DATE_FORMAT(jk.tanggal_mulai, '%Y-%m-%d') AS mulai,
+                                           DATE_FORMAT(jk.tanggal_selesai, '%Y-%m-%d') AS selesai,
+                                           jk.tanggal_mulai,
+                                           jk.tanggal_selesai,
+                                           jk.status AS status_aktif,
+                                           jk.status
+                                    FROM {$this->table} jk
+                                    LEFT JOIN periode_akademik p ON p.id = jk.periode_akademik_id
+                                    WHERE jk.nama LIKE :q
+                                    ORDER BY jk.tanggal_mulai ASC, jk.id DESC
                                     LIMIT :limit OFFSET :offset");
         $stmt->bindValue(':q', $like);
         $stmt->bindValue(':limit', (int) $limit, PDO::PARAM_INT);
@@ -43,18 +68,23 @@ class KegiatanModel
 
     public function getAllForCalendar()
     {
-        $query = "SELECT id,
-                         nama,
-                         nama AS nama_kegiatan,
-                         nama AS title,
-                         DATE_FORMAT(tanggal_mulai, '%Y-%m-%d') AS mulai,
-                         DATE_FORMAT(tanggal_selesai, '%Y-%m-%d') AS selesai,
-                         tanggal_mulai AS start,
-                         tanggal_selesai AS end,
-                         deskripsi,
-                         status
-                  FROM {$this->table}
-                  ORDER BY tanggal_mulai ASC";
+        $query = "SELECT jk.id,
+                         jk.periode_akademik_id,
+                         CONCAT(p.tahun_ajaran, ' (', p.semester, ')') AS periode_label,
+                         jk.nama,
+                         jk.nama AS nama_kegiatan,
+                         jk.nama AS title,
+                         jk.jenis_kegiatan,
+                         DATE_FORMAT(jk.tanggal_mulai, '%Y-%m-%d') AS mulai,
+                         DATE_FORMAT(jk.tanggal_selesai, '%Y-%m-%d') AS selesai,
+                         jk.tanggal_mulai AS start,
+                         jk.tanggal_selesai AS end,
+                         jk.deskripsi,
+                         jk.status AS status_aktif,
+                         jk.status
+                  FROM {$this->table} jk
+                  LEFT JOIN periode_akademik p ON p.id = jk.periode_akademik_id
+                  ORDER BY jk.tanggal_mulai ASC";
         $stmt = $this->db->prepare($query);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -101,30 +131,38 @@ class KegiatanModel
      */
     public function create($data)
     {
-        // Ambil periode_akademik_id aktif secara otomatis jika tidak dikirim dari form
-        $periodeId = $data['periode_akademik_id'] ?? null;
+        $periodeId = isset($data['periode_akademik_id']) && $data['periode_akademik_id'] !== ''
+            ? (int) $data['periode_akademik_id']
+            : null;
         if ($periodeId === null) {
-            $qPeriode = $this->db->query("SELECT id FROM periode_akademik ORDER BY id DESC LIMIT 1");
-            $periodeId = $qPeriode ? ($qPeriode->fetchColumn() ?: 1) : 1;
+            $qPeriode = $this->db->query("SELECT id FROM periode_akademik ORDER BY (status = 'aktif') DESC, id DESC LIMIT 1");
+            $periodeId = $qPeriode ? ((int) $qPeriode->fetchColumn() ?: 1) : 1;
         }
+
+        $mulai   = (string) ($data['mulai'] ?? $data['tanggal_mulai'] ?? '');
+        $selesai = (string) ($data['selesai'] ?? $data['tanggal_selesai'] ?? '');
+        $mulaiDt   = strlen($mulai) === 10 ? ($mulai . ' 00:00:00') : $mulai;
+        $selesaiDt = strlen($selesai) === 10 ? ($selesai . ' 23:59:59') : $selesai;
+        $jenis     = $data['jenis_kegiatan'] ?? 'umum';
+        $status    = $data['status_aktif'] ?? $data['status'] ?? 'aktif';
 
         $stmt = $this->db->prepare("INSERT INTO {$this->table} (periode_akademik_id, nama, deskripsi, jenis_kegiatan, tanggal_mulai, tanggal_selesai, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $ok = $stmt->execute([
             $periodeId,
             $data['nama_kegiatan'] ?? $data['nama'],
             $data['deskripsi'] ?? null,
-            $data['jenis_kegiatan'] ?? 'umum',
-            $data['mulai'] ?? $data['tanggal_mulai'],
-            $data['selesai'] ?? $data['tanggal_selesai'],
-            $data['status'] ?? 'aktif'
+            $jenis,
+            $mulaiDt,
+            $selesaiDt,
+            $status,
         ]);
 
         if ($ok) {
             $this->syncRubrikFromKegiatan(
                 (int) $periodeId,
                 (string) ($data['nama_kegiatan'] ?? $data['nama'] ?? ''),
-                (string) ($data['jenis_kegiatan'] ?? 'umum'),
-                (string) ($data['mulai'] ?? $data['tanggal_mulai'] ?? '')
+                (string) $jenis,
+                $mulai
             );
         }
 
@@ -178,14 +216,48 @@ class KegiatanModel
      */
     public function update($id, $data)
     {
-        $stmt = $this->db->prepare("UPDATE {$this->table} SET nama = ?, deskripsi = ?, tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?");
-        return $stmt->execute([
+        $periodeId = isset($data['periode_akademik_id']) && $data['periode_akademik_id'] !== ''
+            ? (int) $data['periode_akademik_id']
+            : null;
+        $mulai     = (string) ($data['mulai'] ?? $data['tanggal_mulai'] ?? '');
+        $selesai   = (string) ($data['selesai'] ?? $data['tanggal_selesai'] ?? '');
+        $mulaiDt   = strlen($mulai) === 10 ? ($mulai . ' 00:00:00') : $mulai;
+        $selesaiDt = strlen($selesai) === 10 ? ($selesai . ' 23:59:59') : $selesai;
+        $jenis     = $data['jenis_kegiatan'] ?? 'umum';
+        $status    = $data['status_aktif'] ?? $data['status'] ?? 'aktif';
+
+        $stmt = $this->db->prepare(
+            "UPDATE {$this->table}
+             SET periode_akademik_id = COALESCE(?, periode_akademik_id),
+                 nama = ?,
+                 deskripsi = ?,
+                 jenis_kegiatan = ?,
+                 tanggal_mulai = ?,
+                 tanggal_selesai = ?,
+                 status = ?
+             WHERE id = ?"
+        );
+        $ok = $stmt->execute([
+            $periodeId,
             $data['nama_kegiatan'] ?? $data['nama'],
             $data['deskripsi'] ?? null,
-            $data['mulai'] ?? $data['tanggal_mulai'],
-            $data['selesai'] ?? $data['tanggal_selesai'],
-            $id
+            $jenis,
+            $mulaiDt,
+            $selesaiDt,
+            $status,
+            $id,
         ]);
+
+        if ($ok && $periodeId !== null) {
+            $this->syncRubrikFromKegiatan(
+                (int) $periodeId,
+                (string) ($data['nama_kegiatan'] ?? $data['nama'] ?? ''),
+                (string) $jenis,
+                $mulai
+            );
+        }
+
+        return $ok;
     }
 
     /**

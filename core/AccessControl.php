@@ -41,6 +41,7 @@ class AccessControl
                 'komite/dasbor',
                 'komite/akun-komite',
                 'komite/log-aktivitas',
+                'komite/pengaturan-sistem',
                 'komite/role',
             ];
             return in_array($module, $superadminModules, true)

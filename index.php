@@ -20,6 +20,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/core/Loader.php';
 require_once __DIR__ . '/core/AccessControl.php';
 require_once __DIR__ . '/core/ActivityLogger.php';
+require_once __DIR__ . '/core/KegiatanGuard.php';
 
 // URL parser
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -228,6 +229,29 @@ if ($requiredRole !== '' && in_array($requiredRole, ['komite', 'dosen', 'mahasis
         $requiredPermission
     )) {
         renderForbidden('Role Anda belum diberikan izin untuk halaman atau tindakan ini.');
+    }
+
+    if ($method === 'POST') {
+        $kegiatanCheck = KegiatanGuard::checkModule($accessModule);
+        if (!$kegiatanCheck['allowed']) {
+            $acceptsJson = strpos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false
+                || strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+            if ($acceptsJson) {
+                http_response_code(403);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['error' => $kegiatanCheck['message'], 'message' => $kegiatanCheck['message']], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+
+            $_SESSION['flash'] = [
+                'type' => 'warning',
+                'message' => $kegiatanCheck['message'] . ' Aksi tidak dapat diproses di luar jadwal kegiatan.',
+            ];
+            $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+            $fallback = BASE_URL . '/' . $accessModule;
+            header('Location: ' . ($referer !== '' ? $referer : $fallback));
+            exit;
+        }
     }
 }
 

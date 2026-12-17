@@ -53,7 +53,41 @@ $slug    = $slug ?? '';
                                     Nama Kegiatan <span class="text-danger js-edit-only">*</span>
                                 </label>
                                 <input type="text" id="field-nama_kegiatan" name="nama_kegiatan" class="form-control bg-detail form-control-custom"
-                                       placeholder="Masukkan nama kegiatan akademik..." required>
+                                       maxlength="120" placeholder="Masukkan nama kegiatan akademik..." required>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold small" for="field-periode_akademik_id">
+                                        Periode Akademik <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select id="field-periode_akademik_id" name="periode_akademik_id" class="form-select bg-detail form-control-custom" required>
+                                        <option value="">-- Pilih Periode --</option>
+                                        <?php foreach ($periodeList ?? [] as $p): ?>
+                                            <option value="<?= (int) $p['id'] ?>"><?= htmlspecialchars((string) $p['label']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold small" for="field-jenis_kegiatan">
+                                        Jenis Kegiatan / Integrasi Modul <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select id="field-jenis_kegiatan" name="jenis_kegiatan" class="form-select bg-detail form-control-custom" required>
+                                        <option value="">-- Pilih Jenis Kegiatan --</option>
+                                        <?php foreach ($jenisOptions ?? [] as $key => $optLabel): ?>
+                                            <option value="<?= htmlspecialchars((string) $key) ?>"><?= htmlspecialchars((string) $optLabel) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-semibold small" for="field-status_aktif">
+                                        Status Aktivasi <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select id="field-status_aktif" name="status_aktif" class="form-select bg-detail form-control-custom" required>
+                                        <option value="aktif">Aktif</option>
+                                        <option value="nonaktif">Nonaktif</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <div class="row g-3 mb-3">

@@ -353,3 +353,26 @@ $notifBadgeLabel  = $notifUnreadCount > 99 ? '99+' : (string) $notifUnreadCount;
         </header>
 
         <div class="flex-grow-1 overflow-auto p-4 content-wrapper">
+            <?php
+            if (class_exists('KegiatanGuard') && !empty($slug)) {
+                $guardSlug = preg_replace('/\/\d+.*$/', '', trim((string) $slug, '/'));
+                $kegiatanGuardStatus = KegiatanGuard::checkModule($guardSlug);
+                if ($kegiatanGuardStatus['gated'] && !$kegiatanGuardStatus['allowed']): ?>
+                    <div class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+                        <i class="bi bi-calendar-x fs-5 flex-shrink-0" aria-hidden="true"></i>
+                        <div>
+                            <strong>Di Luar Jadwal Kegiatan:</strong>
+                            <?= $e($kegiatanGuardStatus['message']) ?>
+                            Perubahan atau pengajuan pada modul ini sementara dinonaktifkan.
+                        </div>
+                    </div>
+                <?php elseif ($kegiatanGuardStatus['gated'] && !$kegiatanGuardStatus['enforcement_enabled']): ?>
+                    <div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-3" role="alert">
+                        <i class="bi bi-tools flex-shrink-0" aria-hidden="true"></i>
+                        <div class="small">
+                            <strong>Mode Testing Aktif:</strong> Pembatasan jadwal kegiatan sedang dinonaktifkan oleh Super Admin.
+                        </div>
+                    </div>
+                <?php endif;
+            }
+            ?>

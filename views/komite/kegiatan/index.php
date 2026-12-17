@@ -22,15 +22,20 @@ $kegiatanKalender = $kegiatanKalender ?? $rows; // SEMUA kegiatan (tanpa paginat
 // Kolom tabel:  'kunci_kolom_db' => 'Judul Kolom'
 $columns = [
         'nama_kegiatan' => 'Nama Kegiatan',
+        'jenis_label'   => 'Modul / Jenis',
         'mulai'         => 'Mulai',
         'selesai'       => 'Selesai',
         'status'        => 'Status',
 ];
 
+$subText = [
+        'nama_kegiatan' => ['key' => 'periode_label', 'prefix' => 'Periode: '],
+];
+
 // Kunci data yang dikirim ke modal form saat klik Edit / Lihat Detail.
 // Atribut name pada input di form.php harus sama dengan kunci ini.
 // (deskripsi tidak tampil di tabel, tapi dibutuhkan form)
-$formFields = array_merge(array_keys($columns), ['deskripsi']);
+$formFields = ['nama_kegiatan', 'periode_akademik_id', 'jenis_kegiatan', 'mulai', 'selesai', 'status_aktif', 'deskripsi'];
 
 // Pilihan urutan:  'kunci' => 'Label'
 // Kunci harus sama dengan $orderMap di model. Kosongkan ([]) untuk menyembunyikan dropdown urutan.
@@ -262,6 +267,8 @@ if (is_file($formFile)) {
                                                             <span class="badge rounded-pill badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Berlangsung</span>
                                                         <?php elseif ($cell === 'selesai'): ?>
                                                             <span class="badge rounded-pill badge-aktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Selesai</span>
+                                                        <?php elseif ($cell === 'nonaktif'): ?>
+                                                            <span class="badge rounded-pill bg-secondary text-white fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Nonaktif</span>
                                                         <?php else: ?>
                                                             <span class="badge rounded-pill badge-draft fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Terjadwal</span>
                                                         <?php endif; ?>

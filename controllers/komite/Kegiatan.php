@@ -50,6 +50,8 @@ class Kegiatan
 
         $this->load->view('views/komite/kegiatan/index.php', [
             'rows'             => $rows,
+            'periodeList'      => $this->model->getPeriodeList(),
+            'jenisOptions'     => KegiatanGuard::jenisOptions(),
             'search'           => $search,
             'sort'             => $sort,
             'total'            => $total,
@@ -125,24 +127,39 @@ class Kegiatan
     private function getFormData()
     {
         return [
-            'nama_kegiatan' => trim($_POST['nama_kegiatan'] ?? ''),
-            'mulai'         => trim($_POST['mulai'] ?? ''),
-            'selesai'       => trim($_POST['selesai'] ?? ''),
-            'deskripsi'     => trim($_POST['deskripsi'] ?? ''),
+            'nama_kegiatan'       => trim($_POST['nama_kegiatan'] ?? ''),
+            'periode_akademik_id' => trim($_POST['periode_akademik_id'] ?? ''),
+            'jenis_kegiatan'      => trim($_POST['jenis_kegiatan'] ?? ''),
+            'mulai'               => trim($_POST['mulai'] ?? ''),
+            'selesai'             => trim($_POST['selesai'] ?? ''),
+            'status_aktif'        => trim($_POST['status_aktif'] ?? 'aktif'),
+            'deskripsi'           => trim($_POST['deskripsi'] ?? ''),
         ];
     }
 
     // return pesan error, atau null kalau valid
     private function validate($data)
     {
-        foreach (['nama_kegiatan', 'mulai', 'selesai'] as $field) {
+        foreach (['nama_kegiatan', 'periode_akademik_id', 'jenis_kegiatan', 'mulai', 'selesai'] as $field) {
             if ($data[$field] === '') {
                 return 'Semua bidang bertanda bintang wajib diisi.';
             }
         }
 
-        if (mb_strlen($data['nama_kegiatan']) > 150) {   // sesuaikan dengan panjang kolom di database
-            return 'Nama kegiatan maksimal 150 karakter.';
+        if (!ctype_digit($data['periode_akademik_id']) || !$this->model->periodeExists($data['periode_akademik_id'])) {
+            return 'Periode akademik tidak valid.';
+        }
+
+        if (!array_key_exists($data['jenis_kegiatan'], KegiatanGuard::jenisOptions())) {
+            return 'Jenis kegiatan / modul terkait tidak valid.';
+        }
+
+        if (!in_array($data['status_aktif'], ['aktif', 'nonaktif'], true)) {
+            return 'Status kegiatan tidak valid.';
+        }
+
+        if (mb_strlen($data['nama_kegiatan']) > 120) {
+            return 'Nama kegiatan maksimal 120 karakter.';
         }
 
         $mulai   = DateTime::createFromFormat('Y-m-d', $data['mulai']);
@@ -172,13 +189,22 @@ class Kegiatan
 
     private function withStatus(array $rows)
         {
+            $jenisOptions = KegiatanGuard::jenisOptions();
             foreach ($rows as &$row) {
-                // Pastikan kuncinya ada agar tidak muncul warning/error
                 $mulai = $row['mulai'] ?? null;
                 $selesai = $row['selesai'] ?? null;
+                $statusAktif = $row['status_aktif'] ?? ($row['status'] ?? 'aktif');
+                $row['status_aktif'] = $statusAktif;
 
-                // Jalankan hitungStatus hanya jika data tanggalnya ada
-                $row['status'] = ($mulai && $selesai) ? $this->hitungStatus($mulai, $selesai) : '-';
+                $jenis = (string) ($row['jenis_kegiatan'] ?? 'umum');
+                $row['jenis_label'] = $jenisOptions[$jenis] ?? ucwords(str_replace('_', ' ', $jenis));
+                $row['periode_label'] = $row['periode_label'] ?? '-';
+
+                if ($statusAktif !== 'aktif') {
+                    $row['status'] = 'nonaktif';
+                } else {
+                    $row['status'] = ($mulai && $selesai) ? $this->hitungStatus($mulai, $selesai) : '-';
+                }
             }
             unset($row);
 

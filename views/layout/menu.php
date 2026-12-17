@@ -30,6 +30,7 @@ return [
         ['label' => 'Manajemen Komite',   'icon' => 'bi-person-badge', 'url' => 'komite/akun-komite'],
         ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'komite/role'],
         ['label' => 'Log Aktivitas',      'icon' => 'bi-journal-text', 'url' => 'komite/log-aktivitas'],
+        ['label' => 'Pengaturan Sistem',  'icon' => 'bi-sliders',      'url' => 'komite/pengaturan-sistem'],
         ['label' => 'Manajemen Kegiatan', 'icon' => 'bi-calendar3',    'url' => 'komite/kegiatan'],
 
         ['label' => 'Manajemen Akademik & Lokasi', 'icon' => 'bi-buildings', 'children' => [
