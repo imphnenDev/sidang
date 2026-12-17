@@ -129,9 +129,10 @@ $initialSlotsJson = json_encode(
     .jb-slot-card label { color:#64748B;display:block;font-size:9px;margin-bottom:3px; }
     .jb-slot-card .form-control { font-size:11px;min-height:30px;padding:4px 6px; }
     .jb-slot-location { margin-top:6px; }
-    .jb-quota { align-items:center;border:1px solid #E8F1FA;border-radius:8px;display:flex;justify-content:space-between;margin-top:10px;padding:8px 10px; }
+    .jb-quota { align-items:center;border:1px solid #E8F1FA;border-radius:8px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:10px;padding:8px 10px; }
     .jb-quota-title { margin:0; }
     .jb-quota-note { color:#64748B;font-size:9px;margin-top:3px; }
+    .jb-quota-summary { color:#004684;font-size:10px;font-weight:600;margin-top:3px; }
     .jb-quota-control { align-items:center;display:flex;gap:8px; }
     .jb-quota-control button { align-items:center;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;color:#004684;display:flex;height:28px;justify-content:center;width:28px; }
     .jb-quota-control output { color:#1E293B;font-size:11px;font-weight:700;min-width:20px;text-align:center; }
@@ -442,8 +443,9 @@ $initialSlotsJson = json_encode(
                     </div>
                     <section class="jb-quota">
                         <div>
-                            <h6 class="jb-quota-title">KUOTA SLOT MAHASISWA</h6>
-                            <div class="jb-quota-note">Maksimum per sesi: 8 orang</div>
+                            <h6 class="jb-quota-title">KUOTA PER SESI</h6>
+                            <div class="jb-quota-note">Berlaku untuk setiap slot. Maksimum 8 mahasiswa per sesi.</div>
+                            <div class="jb-quota-summary" id="slotCapacitySummary" aria-live="polite">Tambahkan slot untuk melihat total kuota.</div>
                         </div>
                         <div class="jb-quota-control" aria-label="Kuota mahasiswa per sesi">
                             <button type="button" data-quota-change="-1" aria-label="Kurangi kuota"><i class="bi bi-dash"></i></button>
@@ -623,10 +625,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const previousMonthButton = document.querySelector('[data-calendar-prev]');
     const nextMonthButton = document.querySelector('[data-calendar-next]');
     const quotaValue = document.getElementById('slotQuotaValue');
+    const capacitySummary = document.getElementById('slotCapacitySummary');
     const emptyState = document.getElementById('slotEmptyState');
     const form = document.getElementById('slotForm');
     const formError = document.getElementById('slotFormError');
-    if (!container || !template || !calendarGrid || !calendarMonth || !form) return;
+    if (!container || !template || !calendarGrid || !calendarMonth || !capacitySummary || !form || !formError) return;
 
     const minDate = calendarGrid.dataset.minDate;
     const selectedSlots = new Map();
@@ -635,6 +638,21 @@ document.addEventListener('DOMContentLoaded', function () {
     let quota = 4;
     let unassignedDraft = null;
     let calendarView;
+    const updateCapacitySummary = function () {
+        const slotCount = selectedSlots.size;
+        capacitySummary.textContent = slotCount === 0
+            ? 'Tambahkan slot untuk melihat total kuota.'
+            : 'Total kuota: ' + (slotCount * quota) + ' pemesanan mahasiswa ('
+                + slotCount + ' sesi × ' + quota + ' per sesi).';
+    };
+    const showFormError = function (message) {
+        formError.textContent = message;
+        formError.classList.remove('d-none');
+    };
+    const clearFormError = function () {
+        formError.textContent = '';
+        formError.classList.add('d-none');
+    };
     const weekdayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     const monthNames = [
         'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -913,6 +931,7 @@ document.addEventListener('DOMContentLoaded', function () {
         updateNames();
         initializeTimePickers(container);
         emptyState.classList.toggle('d-none', selectedSlots.size > 0);
+        updateCapacitySummary();
     };
 
     const renderCalendar = function () {
@@ -975,7 +994,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const date = parseDate(key);
         calendarView = new Date(date.getFullYear(), date.getMonth(), 1);
 
-        formError.classList.add('d-none');
+        clearFormError();
         renderSlots();
         renderCalendar();
     });
@@ -1000,10 +1019,12 @@ document.addEventListener('DOMContentLoaded', function () {
         if (removeButton) {
             syncSlotsFromForm();
             selectedSlots.delete(removeButton.closest('[data-slot-row]').dataset.slotKey);
+            clearFormError();
             renderSlots();
             renderCalendar();
         }
     });
+    container.addEventListener('input', clearFormError);
 
     document.querySelectorAll('[data-quota-change]').forEach(function (button) {
         button.addEventListener('click', function () {
@@ -1014,6 +1035,7 @@ document.addEventListener('DOMContentLoaded', function () {
             container.querySelectorAll('[data-field="kuota"]').forEach(function (input) {
                 input.value = String(quota);
             });
+            updateCapacitySummary();
         });
     });
 
@@ -1022,31 +1044,38 @@ document.addEventListener('DOMContentLoaded', function () {
         updateNames();
         if (selectedSlots.size === 0) {
             event.preventDefault();
-            formError.textContent = 'Pilih setidaknya satu tanggal bimbingan.';
-            formError.classList.remove('d-none');
+            showFormError('Pilih setidaknya satu tanggal bimbingan.');
             return;
         }
 
         const slotsByDate = new Map();
+        let hasInvalidTime = false;
         selectedSlots.forEach(function (slot) {
             const start = timeToMinutes(slot.jam_mulai);
             const end = timeToMinutes(slot.jam_selesai);
-            if (start === null || end === null || start >= end) return;
+            if (start === null || end === null || start >= end) {
+                hasInvalidTime = true;
+                return;
+            }
             if (!slotsByDate.has(slot.tanggal)) slotsByDate.set(slot.tanggal, []);
             slotsByDate.get(slot.tanggal).push({ start: start, end: end });
         });
+        if (hasInvalidTime) {
+            event.preventDefault();
+            showFormError('Pastikan jam mulai dan selesai valid, serta jam selesai setelah jam mulai.');
+            return;
+        }
         for (const slots of slotsByDate.values()) {
             slots.sort(function (a, b) { return a.start - b.start; });
             for (let index = 1; index < slots.length; index++) {
                 if (slots[index].start < slots[index - 1].end) {
                     event.preventDefault();
-                    formError.textContent = 'Jadwal pada tanggal yang sama tidak boleh memiliki waktu yang bertabrakan.';
-                    formError.classList.remove('d-none');
+                    showFormError('Jadwal pada tanggal yang sama tidak boleh memiliki waktu yang bertabrakan.');
                     return;
                 }
             }
         }
-        formError.classList.add('d-none');
+        clearFormError();
     });
 
     let activeCategory = 'all';
