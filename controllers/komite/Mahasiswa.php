@@ -214,13 +214,13 @@ class Mahasiswa
         require_once __DIR__ . '/../../core/NotificationMailer.php';
 
         if (empty($_FILES['file_excel']['tmp_name'])) {
-            $this->redirect('danger', 'Silakan pilih file Excel (.xls) atau CSV untuk diimpor.');
+            $this->redirect('danger', 'Belum ada file dipilih. Pilih file Excel atau CSV terlebih dahulu.');
         }
 
         try {
             $rows = ExcelHelper::parseUploadedFile($_FILES['file_excel']['tmp_name']);
             if (empty($rows)) {
-                $this->redirect('warning', 'File yang diunggah tidak memiliki data atau format tidak sesuai template.');
+                $this->redirect('danger', 'File tidak berisi data mahasiswa. Buka template aplikasi, isi data mahasiswa, simpan file, lalu coba lagi.');
             }
 
             $res = $this->model->importFromRows($rows);
@@ -231,28 +231,98 @@ class Mahasiswa
                 }
             }
 
-            $msg = "Impor selesai: {$res['success']} data baru berhasil disimpan dan akun otomatis dibuat.";
-            if ($res['success'] > 0) {
-                $msg .= " Kredensial password acak dikirim melalui email untuk {$sentCredentials} akun.";
-            }
-            $failedEmails = count($res['credentials']) - $sentCredentials;
-            if ($failedEmails > 0) {
-                $msg .= " {$failedEmails} email gagal dikirim; periksa konfigurasi email.";
-            }
-            if ($res['skipped'] > 0) {
-                $msg .= " ({$res['skipped']} data telah diperbarui/dilewati).";
-            }
-            if (!empty($res['errors'])) {
-                $msg .= " Catatan kendala: " . implode(', ', array_slice($res['errors'], 0, 3));
+            $credentialCount = count($res['credentials']);
+            $failedEmails = $credentialCount - $sentCredentials;
+            $errorCount = count($res['errors']);
+
+            if ((int) $res['success'] === 0 && $errorCount > 0) {
+                $msg = "Belum ada data mahasiswa yang ditambahkan. ";
+                $msg .= $this->friendlyImportErrors($res['errors'], $errorCount);
+                $this->redirect('danger', $msg);
             }
 
-            $this->redirect(
-                $sentCredentials === count($res['credentials']) ? 'success' : 'warning',
-                $msg
-            );
+            if ((int) $res['success'] === 0) {
+                $msg = "Tidak ada data baru yang ditambahkan.";
+                if ((int) $res['skipped'] > 0) {
+                    $msg .= " {$res['skipped']} data dilewati karena mahasiswa sudah ada atau nama/NIM belum lengkap.";
+                } else {
+                    $msg .= " Pastikan file berisi nama dan NIM mahasiswa.";
+                }
+                $msg .= " Periksa kolom Nama Lengkap dan NIM, lalu pastikan format file sesuai template.";
+                $this->redirect('warning', $msg);
+            }
+
+            $msg = "Berhasil. {$res['success']} data mahasiswa baru sudah ditambahkan.";
+            if ($failedEmails > 0) {
+                $msg .= " Informasi masuk belum terkirim ke {$failedEmails} alamat email.";
+            } elseif ($credentialCount > 0) {
+                $msg .= " Informasi masuk sudah dikirim ke email.";
+            }
+            if ((int) $res['skipped'] > 0) {
+                $msg .= " Ada {$res['skipped']} data yang sudah ada atau dilewati.";
+            }
+            if ($errorCount > 0) {
+                $msg .= " Ada {$errorCount} data lain yang tidak dapat ditambahkan. ";
+                $msg .= $this->friendlyImportErrors($res['errors'], $errorCount);
+            }
+
+            $type = ($failedEmails > 0 || $errorCount > 0) ? 'warning' : 'success';
+            $this->redirect($type, $msg);
         } catch (Throwable $e) {
-            $this->redirect('danger', 'Gagal memproses file: ' . $e->getMessage());
+            $this->redirect('danger', $this->friendlyFileError($e));
         }
+    }
+
+    private function friendlyFileError(Throwable $e)
+    {
+        $error = $e->getMessage();
+
+        if (stripos($error, '.xls biner') !== false) {
+            return 'File Excel .xls ini tidak didukung. Simpan ulang sebagai .xlsx atau unduh template .xls dari aplikasi, lalu coba lagi.';
+        }
+        if (stripos($error, '.xlsx tidak valid') !== false || stripos($error, 'Arsip Excel') !== false) {
+            return 'File Excel rusak atau bukan file .xlsx yang benar. Buka file di Excel, simpan ulang sebagai .xlsx, lalu coba lagi.';
+        }
+        if (stripos($error, 'Worksheet') !== false || stripos($error, 'XML Spreadsheet') !== false) {
+            return 'Isi Excel tidak dapat dibaca. Unduh template aplikasi, pindahkan data ke template tersebut, lalu coba lagi.';
+        }
+        if (stripos($error, 'tidak dapat dibaca') !== false || stripos($error, 'Gagal membaca') !== false || stripos($error, 'Gagal membuka') !== false) {
+            return 'File tidak dapat dibuka oleh aplikasi. Tutup file di Excel jika masih terbuka, pilih ulang file, lalu coba lagi.';
+        }
+
+        return 'File tidak dapat diproses. Pastikan file sesuai template aplikasi dan tidak rusak, lalu coba lagi.';
+    }
+
+    private function friendlyImportErrors(array $errors, int $errorCount)
+    {
+        $messages = [];
+        foreach (array_slice($errors, 0, 3) as $error) {
+            preg_match('/Baris\s+(\d+)/i', $error, $lineMatch);
+            $location = isset($lineMatch[1]) ? "Pada baris {$lineMatch[1]} " : 'Ada data ';
+
+            if (stripos($error, 'tanggal lahir') !== false) {
+                $messages[] = "{$location}tanggal lahir belum ditulis benar. Gunakan format tahun-bulan-tanggal (contoh: 2005-08-17), lalu coba lagi.";
+            } elseif (stripos($error, 'String data') !== false || stripos($error, 'too long') !== false) {
+                if (stripos($error, "column 'nama'") !== false) {
+                    $field = 'Nama Lengkap';
+                } elseif (stripos($error, "column 'nim'") !== false) {
+                    $field = 'NIM';
+                } else {
+                    $field = 'salah satu kolom';
+                }
+                $messages[] = "{$location}kolom {$field} terlalu panjang. Perpendek isian pada file, lalu coba lagi.";
+            } elseif (stripos($error, 'duplicate') !== false || stripos($error, 'sudah') !== false) {
+                $messages[] = "{$location}data mahasiswa sudah ada dalam daftar.";
+            } else {
+                $messages[] = "{$location}ada isian yang belum sesuai. Periksa kolom yang dimaksud pada file dan coba lagi.";
+            }
+        }
+
+        $msg = implode(' ', array_values(array_unique($messages)));
+        if ($errorCount > 3) {
+            $msg .= ' Ada data lain yang perlu diperiksa.';
+        }
+        return $msg;
     }
 
     public function generateAkun()

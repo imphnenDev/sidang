@@ -61,12 +61,19 @@ document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
 });
 
 document.querySelectorAll('.js-flash-notification').forEach(function (notification) {
+    var type = notification.classList.contains('alert-danger') ? 'danger'
+        : (notification.classList.contains('alert-warning') ? 'warning'
+        : (notification.classList.contains('alert-success') ? 'success' : 'info'));
+    var baseDuration = {danger: 12000, warning: 9000, success: 6000, info: 7000}[type];
+    var lengthDuration = notification.textContent.trim().length > 180 ? 4000 : 0;
+    var duration = baseDuration + lengthDuration;
+
     window.setTimeout(function () {
         notification.classList.add('is-hiding');
         window.setTimeout(function () {
             if (notification.parentNode) notification.parentNode.removeChild(notification);
         }, 500);
-    }, 2000);
+    }, duration);
 });
 
 (function () {

@@ -231,7 +231,7 @@ if (is_file($formFile)) {
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                     <li>
-                                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="<?= BASE_URL ?>/<?= $slug ?>/template">
+                                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="#" data-bs-toggle="modal" data-bs-target="#modalPanduanImportMahasiswa">
                                             <i class="fa-solid fa-download text-primary"></i> Download Template Excel
                                         </a>
                                     </li>
@@ -464,6 +464,7 @@ if (is_file($formFile)) {
                                 <i class="fa-solid fa-circle-info me-1"></i> Password awal dibuat acak dan dikirim ke email akun.
                             </div>
                         </div>
+
                     </div>
                     <div class="modal-footer border-top bg-light">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
@@ -472,6 +473,54 @@ if (is_file($formFile)) {
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Panduan Import Excel Mahasiswa -->
+    <div class="modal fade" id="modalPanduanImportMahasiswa" tabindex="-1" aria-labelledby="modalPanduanImportMahasiswaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="modalPanduanImportMahasiswaLabel">
+                        <i class="fa-solid fa-circle-info text-primary me-2"></i> Cara Mengisi Template Mahasiswa
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-secondary small mb-3">Isi satu mahasiswa pada satu baris. Gunakan template yang baru diunduh agar nama kolom tidak berubah.</p>
+                    <div class="p-3 mb-3 rounded-3" style="background-color: var(--color-secondary); border: 1px dashed var(--primary);">
+                        <div class="d-flex align-items-center justify-content-between gap-3">
+                            <span class="small fw-medium" style="color: var(--primary);">Belum punya template?</span>
+                            <a href="<?= BASE_URL ?>/<?= $slug ?>/template" class="btn btn-sm btn-sidang text-nowrap">
+                                <i class="fa-solid fa-download me-1"></i> Unduh Template
+                            </a>
+                        </div>
+                    </div>
+                    <ol class="small mb-4 ps-3">
+                        <li class="mb-2">Unduh dan buka template Excel.</li>
+                        <li class="mb-2">Isi data mahasiswa mulai dari baris setelah judul kolom. Jangan ubah atau hapus judul kolom.</li>
+                        <li class="mb-2">Isi kolom yang bertanda <strong>*</strong> sebagai kolom wajib.</li>
+                        <li class="mb-2">Simpan file, kembali ke halaman ini, pilih file, lalu tekan <strong>Mulai Impor &amp; Buat Akun</strong>.</li>
+                    </ol>
+                    <div class="table-responsive rounded-3 border">
+                        <table class="table table-sm align-middle mb-0 small">
+                            <thead class="table-light"><tr><th>Kolom</th><th>Keterangan</th></tr></thead>
+                            <tbody>
+                                <tr><td><strong>NIM*</strong></td><td>Isi nomor NIM dengan angka, tanpa spasi atau tanda hubung.</td></tr>
+                                <tr><td><strong>Nama Lengkap*</strong></td><td>Isi nama mahasiswa sesuai data yang digunakan.</td></tr>
+                                <tr><td><strong>Email*</strong></td><td>Contoh: <code>nama@example.com</code>. Jangan ada spasi.</td></tr>
+                                <tr><td><strong>Tanggal Lahir</strong></td><td>Gunakan format <code>tahun-bulan-tanggal</code>, contoh <code>2005-08-17</code>.</td></tr>
+                                <tr><td><strong>Program Studi &amp; Kelas</strong></td><td>Isi sesuai pilihan yang tersedia pada aplikasi.</td></tr>
+                                <tr><td><strong>Semester &amp; Tahun Akademik</strong></td><td>Semester berupa angka. Tahun akademik contoh <code>2026/2027</code>.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-info small mb-0 mt-3" role="alert">Jangan menambahkan judul atau keterangan di atas tabel template.</div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Saya Sudah Mengerti</button>
+                </div>
             </div>
         </div>
     </div>
