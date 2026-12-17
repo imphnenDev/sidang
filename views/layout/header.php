@@ -321,20 +321,33 @@ $notifBadgeLabel  = $notifUnreadCount > 99 ? '99+' : (string) $notifUnreadCount;
                 </div>
                 <?php endif; ?>
 
-                <div class="ps-4 border-start">
-                    <?php if ($profileHref !== null): ?>
-                    <a href="<?= $e($profileHref) ?>" class="d-flex align-items-center gap-3 text-body text-decoration-none" aria-label="Buka profil">
+                <div class="dropdown ps-4 border-start">
+                    <button type="button"
+                            class="btn account-menu-trigger d-flex align-items-center gap-3 text-body border-0 bg-transparent p-0"
+                            data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu akun pengguna">
                         <span class="small fw-medium d-none d-sm-inline"><?= $e($userName) ?></span>
-                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
+                        <span class="rounded-circle account-avatar d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
                               style="width: 35px; height: 35px; background-color: #0B4A8B; font-size: .8rem;"><?= $e($initials) ?></span>
-                    </a>
-                    <?php else: ?>
-                    <div class="d-flex align-items-center gap-3 text-body">
-                        <span class="small fw-medium d-none d-sm-inline"><?= $e($userName) ?></span>
-                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
-                              style="width: 35px; height: 35px; background-color: #0B4A8B; font-size: .8rem;"><?= $e($initials) ?></span>
-                    </div>
-                    <?php endif; ?>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end account-menu shadow-sm border-0 p-2 mt-2">
+                        <?php if ($profileHref !== null): ?>
+                            <li>
+                                <a class="dropdown-item rounded-2 px-3 py-2"
+                                   href="<?= $e($profileHref) ?>">
+                                    Profil
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider my-2"></li>
+                        <?php endif; ?>
+                        <li>
+                            <form action="<?= $e(BASE_URL . '/auth/logout') ?>" method="POST" class="m-0">
+                                <button type="submit"
+                                        class="dropdown-item account-menu-logout rounded-2 px-3 py-2">
+                                    Keluar
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </header>
