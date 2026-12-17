@@ -558,10 +558,40 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                     </a>
                 </div>
             <?php endif; ?>
-            <?php if (($existing['status_pendaftaran'] ?? '') === 'diterima' && !empty($existing['pembimbing'][0]['ditolak_pada'])): ?>
-                <div class="alert alert-warning mt-3 mb-0">
-                    Penugasan kepada <?= $e($existing['pembimbing'][0]['nama']) ?> ditolak. Komite akan menetapkan kembali dosen dari pilihan Anda.
-                </div>
+            <?php
+            $latestPembimbing = $existing['pembimbing'][0] ?? null;
+            $latestPembimbingStatus = strtolower(trim((string) ($latestPembimbing['status'] ?? '')));
+            ?>
+            <?php if (($existing['status_pendaftaran'] ?? '') === 'diterima'): ?>
+                <?php if ($latestPembimbing !== null && !empty($latestPembimbing['ditolak_pada'])): ?>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        Penugasan kepada <strong><?= $e($latestPembimbing['nama']) ?></strong> ditolak. Komite akan menetapkan kembali dosen pembimbing untuk Anda.
+                    </div>
+                <?php elseif ($latestPembimbing !== null && $latestPembimbingStatus === 'aktif'): ?>
+                    <div class="alert alert-success border-0 rounded-3 mt-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span class="small">
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            Dosen pembimbing Anda (<strong><?= $e($latestPembimbing['nama']) ?></strong>) telah menyetujui bimbingan. Anda kini dapat memulai proses bimbingan.
+                        </span>
+                        <a href="<?= $e(BASE_URL . '/mahasiswa/bimbingan-proposal') ?>" class="btn btn-sm btn-success rounded-3 px-3 fw-semibold">
+                            Buka Bimbingan Proposal <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                <?php elseif ($latestPembimbing !== null && $latestPembimbingStatus === 'diajukan'): ?>
+                    <div class="alert alert-info border-0 rounded-3 mt-3 mb-0 d-flex align-items-center gap-2" style="background-color: #eaf3fd; color: #004684;">
+                        <i class="bi bi-hourglass-split"></i>
+                        <span class="small">
+                            Komite telah menetapkan <strong><?= $e($latestPembimbing['nama']) ?></strong> sebagai calon dosen pembimbing Anda (Tahap 2). Saat ini menunggu persetujuan (ACC) dari dosen pembimbing (Tahap 3).
+                        </span>
+                    </div>
+                <?php else: ?>
+                    <div class="alert alert-info border-0 rounded-3 mt-3 mb-0 d-flex align-items-center gap-2" style="background-color: #eaf3fd; color: #004684;">
+                        <i class="bi bi-hourglass-split"></i>
+                        <span class="small">
+                            Pengajuan materi Anda telah disetujui Komite (Tahap 1). Saat ini menunggu Komite menetapkan dosen pembimbing untuk Anda (Tahap 2).
+                        </span>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     <?php endif; ?>

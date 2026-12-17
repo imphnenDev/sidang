@@ -276,9 +276,13 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
     // =============================================================
     // 1. COMBOBOX DOSEN (pada form Tambah)
     // =============================================================
+    var modalEl      = form.closest('.modal');
     var dosenWrapper = form.querySelector('.js-dosen-wrapper');
     var dosenInput, dosenOptions, dosenArrow, dosenHidden, dosenChoices, dosenEmpty;
     var selectedDosenLabel = '';
+    var toggleDosenDropdown = function () {};
+    var toggleMhsDropdown   = function () {};
+    var isSubmitting = false;
 
     if (dosenWrapper) {
         dosenInput   = dosenWrapper.querySelector('.js-dosen-search');
@@ -288,11 +292,12 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
         dosenChoices = Array.prototype.slice.call(dosenOptions.querySelectorAll('.js-dosen-choice'));
         dosenEmpty   = dosenOptions.querySelector('.js-dosen-empty');
 
-        function toggleDosenDropdown(open) {
+        toggleDosenDropdown = function (open) {
+            if (open) toggleMhsDropdown(false);
             dosenOptions.classList.toggle('d-none', !open);
             if (dosenArrow) dosenArrow.classList.toggle('is-open', open);
             dosenInput.setAttribute('aria-expanded', open ? 'true' : 'false');
-        }
+        };
 
         function filterDosenChoices(open) {
             var query = dosenInput.value.trim().toLocaleLowerCase();
@@ -309,21 +314,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             toggleDosenDropdown(open);
         }
 
-        function clearSelectedStudents() {
-            var previousStudents = form.querySelector('.js-selected-students');
-            if (previousStudents) {
-                previousStudents.querySelectorAll('[data-selected-student-id]').forEach(function (item) {
-                    item.remove();
-                });
-                var noStudents = previousStudents.querySelector('.js-no-students');
-                if (noStudents) noStudents.classList.remove('d-none');
-            }
-        }
-
         function selectDosen(choice) {
-            if (dosenHidden.value && dosenHidden.value !== choice.dataset.dosenId) {
-                clearSelectedStudents();
-            }
             dosenHidden.value = choice.dataset.dosenId;
             selectedDosenLabel = choice.dataset.label;
             dosenInput.value = selectedDosenLabel;
@@ -350,7 +341,6 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
         dosenInput.addEventListener('input', function () {
             dosenInput.setCustomValidity('');
             if (dosenInput.value !== selectedDosenLabel) {
-                if (dosenHidden.value) clearSelectedStudents();
                 dosenHidden.value = '';
                 selectedDosenLabel = '';
                 dosenChoices.forEach(function (c) {
@@ -377,14 +367,6 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
                 if (firstChoice) selectDosen(firstChoice);
             }
         });
-
-        form.addEventListener('submit', function (event) {
-            if (!dosenHidden.value || dosenHidden.value === '0') {
-                event.preventDefault();
-                dosenInput.setCustomValidity('Pilih dosen pembimbing terlebih dahulu.');
-                dosenInput.reportValidity();
-            }
-        });
     }
 
     // =============================================================
@@ -395,6 +377,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
     var options    = form.querySelector('.js-student-options');
     var selected   = form.querySelector('.js-selected-students');
     var mhsArrow   = mhsWrapper ? mhsWrapper.querySelector('.js-combobox-arrow') : null;
+    var initialSelectedHtml = selected ? selected.innerHTML : '';
 
     if (search && options && selected) {
         var choices     = Array.prototype.slice.call(options.querySelectorAll('.js-student-choice'));
@@ -415,24 +398,26 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             if (emptyStudents) emptyStudents.classList.toggle('d-none', Boolean(hasStudents));
         }
 
-        function toggleMhsDropdown(open) {
+        toggleMhsDropdown = function (open) {
+            if (open) toggleDosenDropdown(false);
             options.classList.toggle('d-none', !open);
             if (mhsArrow) mhsArrow.classList.toggle('is-open', open);
             search.setAttribute('aria-expanded', open ? 'true' : 'false');
-        }
+        };
 
         function filterChoices(showOptions) {
             var query = search.value.trim().toLocaleLowerCase();
-            var dosenId = dosenHidden ? dosenHidden.value : form.dataset.dosenId;
             var matches = 0;
             choices.forEach(function (choice) {
                 var visible = !isSelected(choice.dataset.studentId)
-                    && dosenId && (choice.dataset.pilihanDosen || '').split(',').indexOf(dosenId) !== -1
                     && choice.dataset.search.toLocaleLowerCase().indexOf(query) !== -1;
                 choice.classList.toggle('d-none', !visible);
                 if (visible) matches++;
             });
-            if (emptyChoice) emptyChoice.classList.toggle('d-none', matches > 0);
+            if (emptyChoice) {
+                emptyChoice.textContent = 'Tidak ada pilihan yang cocok.';
+                emptyChoice.classList.toggle('d-none', matches > 0);
+            }
             toggleMhsDropdown(showOptions);
         }
 
@@ -440,6 +425,13 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             var row = document.createElement('div');
             row.className = 'd-flex align-items-center gap-3 border-bottom py-2 js-selected-student';
             row.dataset.selectedStudentId = studentId;
+
+            var hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'mahasiswa_ids[]';
+            hidden.value = studentId;
+            hidden.dataset.selectedStudentId = studentId;
+            row.appendChild(hidden);
 
             var details = document.createElement('div');
             details.className = 'flex-grow-1 min-w-0';
@@ -457,7 +449,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             if (mahasiswa.pilihan_dosen_nama) {
                 var preferences = document.createElement('div');
                 preferences.className = 'small text-secondary';
-                preferences.textContent = 'Dosen pilihan: ' + mahasiswa.pilihan_dosen_nama;
+                preferences.textContent = 'Referensi pilihan mahasiswa: ' + mahasiswa.pilihan_dosen_nama;
                 details.appendChild(preferences);
             }
 
@@ -480,17 +472,11 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             var studentId = choice.dataset.studentId;
             if (isSelected(studentId)) return;
 
-            var hidden = document.createElement('input');
-            hidden.type = 'hidden';
-            hidden.name = 'mahasiswa_ids[]';
-            hidden.value = studentId;
-            hidden.dataset.selectedStudentId = studentId;
-            selected.insertBefore(hidden, selected.firstChild);
-
             var mahasiswa = JSON.parse(choice.dataset.student || '{}');
             selected.appendChild(createStudentRow(mahasiswa, studentId));
 
             search.value = '';
+            search.setCustomValidity('');
             updateEmptyState();
             filterChoices(false);
         }
@@ -518,6 +504,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
         });
 
         search.addEventListener('click', function () {
+            search.setCustomValidity('');
             var isOpen = !options.classList.contains('d-none');
             if (isOpen) {
                 toggleMhsDropdown(false);
@@ -527,14 +514,19 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
         });
 
         search.addEventListener('input', function () {
+            search.setCustomValidity('');
             filterChoices(true);
         });
 
         search.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 toggleMhsDropdown(false);
-            } else if (event.key === 'Enter' && !options.classList.contains('d-none')) {
+            } else if (event.key === 'Enter') {
                 event.preventDefault();
+                if (options.classList.contains('d-none')) {
+                    filterChoices(true);
+                    return;
+                }
                 var firstChoice = choices.find(function (choice) {
                     return !choice.classList.contains('d-none');
                 });
@@ -546,7 +538,66 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
     }
 
     // =============================================================
-    // 3. TUTUP DROPDOWN SAAT TIDAK TERPILIH (KLIK DI LUAR COMBOBOX)
+    // 3. RESET STATE MODAL SAAT DIBUKA / DITUTUP & VALIDASI SUBMIT
+    // =============================================================
+    function resetPembagianForm() {
+        isSubmitting = false;
+        var submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = false;
+
+        if (dosenWrapper) {
+            dosenHidden.value = '';
+            selectedDosenLabel = '';
+            dosenInput.value = '';
+            dosenInput.setCustomValidity('');
+            dosenChoices.forEach(function (c) {
+                c.classList.remove('active', 'd-none');
+                c.setAttribute('aria-selected', 'false');
+            });
+            if (dosenEmpty) dosenEmpty.classList.add('d-none');
+            toggleDosenDropdown(false);
+        }
+
+        if (search && options && selected) {
+            selected.innerHTML = initialSelectedHtml;
+            search.value = '';
+            search.setCustomValidity('');
+            toggleMhsDropdown(false);
+            updateEmptyState();
+        }
+    }
+
+    if (modalEl) {
+        modalEl.addEventListener('show.bs.modal', resetPembagianForm);
+        modalEl.addEventListener('hidden.bs.modal', resetPembagianForm);
+    }
+
+    form.addEventListener('submit', function (event) {
+        if (isSubmitting) {
+            event.preventDefault();
+            return;
+        }
+        if (dosenWrapper && (!dosenHidden.value || dosenHidden.value === '0')) {
+            event.preventDefault();
+            dosenInput.setCustomValidity('Pilih dosen pembimbing terlebih dahulu.');
+            dosenInput.reportValidity();
+            return;
+        }
+        if (dosenWrapper && selected && selected.querySelectorAll('input[name="mahasiswa_ids[]"]').length === 0) {
+            event.preventDefault();
+            if (search) {
+                search.setCustomValidity('Pilih minimal satu mahasiswa terlebih dahulu.');
+                search.reportValidity();
+            }
+            return;
+        }
+        isSubmitting = true;
+        var submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+    });
+
+    // =============================================================
+    // 4. TUTUP DROPDOWN SAAT TIDAK TERPILIH (KLIK DI LUAR COMBOBOX)
     // =============================================================
     document.addEventListener('click', function (event) {
         if (dosenWrapper && !dosenWrapper.contains(event.target)) {
@@ -558,9 +609,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             }
         }
         if (mhsWrapper && !mhsWrapper.contains(event.target)) {
-            if (typeof toggleMhsDropdown === 'function') {
-                toggleMhsDropdown(false);
-            }
+            toggleMhsDropdown(false);
         }
     });
 });

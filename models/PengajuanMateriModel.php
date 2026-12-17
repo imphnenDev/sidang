@@ -41,6 +41,24 @@ class PengajuanMateriModel
                FROM dosen d
                JOIN akun a ON a.id = d.akun_id
               WHERE a.status = 'aktif'
+                AND (
+                    EXISTS (
+                        SELECT 1
+                          FROM akun_role ar
+                          JOIN role r ON r.id = ar.role_id
+                         WHERE ar.akun_id = d.akun_id
+                           AND r.nama = 'pembimbing'
+                           AND r.status = 'aktif'
+                    )
+                    OR NOT EXISTS (
+                        SELECT 1
+                          FROM akun_role ar_any
+                          JOIN role r_any ON r_any.id = ar_any.role_id
+                         WHERE ar_any.akun_id = d.akun_id
+                           AND r_any.nama IN ('pembimbing', 'penguji')
+                           AND r_any.status = 'aktif'
+                    )
+                )
               ORDER BY d.nama ASC"
         );
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -276,18 +294,24 @@ class PengajuanMateriModel
             $referensiInternasional = $refs['internasional'];
         }
 
-        // Ambil penugasan terbaru, termasuk penolakan yang menunggu penugasan ulang.
+        // Ambil penugasan terbaru saja; jika dilepas manual oleh komite (selesai tanpa ditolak_pada), abaikan.
         $stmtPembimbing = $this->db->prepare(
             "SELECT d.id, d.nama, bm.status, bm.ditolak_pada
                FROM bimbingan_mahasiswa bm
                JOIN dosen d ON d.id = bm.dosen_id
               WHERE bm.mahasiswa_id = :mahasiswa_id
-                AND (LOWER(TRIM(bm.status)) NOT IN ('', 'selesai') OR bm.ditolak_pada IS NOT NULL)
               ORDER BY bm.id DESC
               LIMIT 1"
         );
         $stmtPembimbing->execute([':mahasiswa_id' => $mahasiswaId]);
-        $pembimbing = $stmtPembimbing->fetchAll(PDO::FETCH_ASSOC);
+        $latestPembimbingRow = $stmtPembimbing->fetch(PDO::FETCH_ASSOC);
+        $pembimbing = [];
+        if ($latestPembimbingRow !== false) {
+            $latestStatus = strtolower(trim((string) ($latestPembimbingRow['status'] ?? '')));
+            if (!in_array($latestStatus, ['', 'selesai'], true) || !empty($latestPembimbingRow['ditolak_pada'])) {
+                $pembimbing[] = $latestPembimbingRow;
+            }
+        }
 
         return [
             'pendaftaran_id'         => (int) $header['pendaftaran_id'],

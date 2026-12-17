@@ -7,16 +7,20 @@ $up        = '../..';
 $columns = [
     'dosen'           => 'Pembimbing',
     'total_mahasiswa' => 'Total Mahasiswa',
+    'status'          => 'Status',
 ];
 $widths = [
-    'dosen'           => 50,
-    'total_mahasiswa' => 20,
+    'dosen'           => 40,
+    'total_mahasiswa' => 16,
+    'status'          => 20,
 ];
+$centeredColumns = ['total_mahasiswa', 'status'];
 $searchPlaceholder = 'Cari nama dosen atau NIP...';
 $itemLabel         = 'dosen pembimbing';
 $modalFormId       = 'modalForm' . $modalName;
 
 $rows           = $rows ?? [];
+$summary        = $summary ?? [];
 $dosenList      = $dosenList ?? [];
 $pilihanMahasiswa = $pilihanMahasiswa ?? [];
 $search         = $search ?? '';
@@ -25,6 +29,11 @@ $perPage        = (int) ($perPage ?? 10);
 $currentPage    = (int) ($currentPage ?? 1);
 $totalPages     = (int) ($totalPages ?? 1);
 $flash          = $flash ?? null;
+
+$statTotalDosen     = (int) ($summary['total_dosen'] ?? $total);
+$statTotalMahasiswa = (int) ($summary['total_mahasiswa'] ?? array_sum(array_column($rows, 'total_mahasiswa')));
+$statMenungguAcc    = (int) ($summary['menunggu_acc'] ?? array_sum(array_column($rows, 'menunggu_acc')));
+$statMenungguTetap  = count($pilihanMahasiswa);
 
 $from   = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
 $to     = $total > 0 ? $from + count($rows) - 1 : 0;
@@ -56,15 +65,15 @@ require __DIR__ . '/form.php';
     <div id="content" class="main-content">
 
         <!-- ===================== KARTU STATISTIK ===================== -->
-        <?php if ($total > 0): ?>
-        <div class="row g-3 mb-1">
-            <div class="col-md-6">
+        <?php if ($statTotalDosen > 0 || $statMenungguTetap > 0): ?>
+        <div class="row g-3">
+            <div class="col-md-4">
                 <div class="card border-0 shadow-sm stat-card h-100">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <div class="stat-label">Total Dosen Aktif</div>
-                                <div class="stat-value"><?= $total ?></div>
+                                <div class="stat-label">Total Dosen Pembimbing</div>
+                                <div class="stat-value"><?= $statTotalDosen ?></div>
                             </div>
                             <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
                         </div>
@@ -72,20 +81,63 @@ require __DIR__ . '/form.php';
                     </div>
                 </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="card border-0 shadow-sm stat-card h-100">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <div class="stat-label">Total Mahasiswa</div>
-                                <div class="stat-value"><?= array_sum(array_column($rows, 'total_mahasiswa')) ?></div>
+                                <div class="stat-label">Total Mahasiswa Bimbingan</div>
+                                <div class="stat-value"><?= $statTotalMahasiswa ?></div>
                             </div>
                             <div class="stat-icon"><i class="bi bi-mortarboard-fill"></i></div>
                         </div>
-                        <div class="stat-desc mt-2">Mahasiswa sudah terdaftar bimbingan</div>
+                        <div class="stat-desc mt-2">
+                            <?= $statMenungguAcc > 0
+                                ? ($statMenungguAcc . ' mahasiswa menunggu ACC dosen pembimbing')
+                                : 'Seluruh penugasan telah disetujui dosen' ?>
+                        </div>
                     </div>
                 </div>
             </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm stat-card h-100">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Menunggu Penetapan (Tahap 2)</div>
+                                <div class="stat-value"><?= $statMenungguTetap ?></div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-person-plus-fill"></i></div>
+                        </div>
+                        <div class="stat-desc mt-2">Pengajuan diterima &amp; belum ditetapkan pembimbing</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- ===================== INFO MAHASISWA MENUNGGU PENETAPAN (TAHAP 2) ===================== -->
+        <?php if (!empty($pilihanMahasiswa)): ?>
+        <?php
+        $statPenugasanUlang = count(array_filter(
+            $pilihanMahasiswa,
+            static fn($calon) => !empty($calon['dosen_terakhir_menolak'])
+        ));
+        ?>
+        <div class="alert alert-info border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0"
+             style="background-color: var(--color-secondary); color: var(--primary); border-radius: 10px;">
+            <div class="d-flex align-items-center gap-2 small">
+                <i class="bi bi-hourglass-split fs-5"></i>
+                <span>
+                    Terdapat <strong><?= $statMenungguTetap ?> mahasiswa</strong> yang pengajuannya telah diterima dan menunggu penetapan dosen pembimbing<?php if ($statPenugasanUlang > 0): ?> (<strong><?= $statPenugasanUlang ?></strong> penugasan ulang)<?php endif; ?>.
+                </span>
+            </div>
+            <button type="button"
+                    class="btn btn-sidang btn-sm text-nowrap"
+                    data-bs-toggle="modal"
+                    data-bs-target="#<?= $e($modalFormId . '-tambah') ?>">
+                <i class="bi bi-person-plus me-1"></i>Tetapkan Sekarang
+            </button>
         </div>
         <?php endif; ?>
 
@@ -146,12 +198,13 @@ require __DIR__ . '/form.php';
                                 <thead>
                                     <tr>
                                         <?php foreach ($columns as $key => $label): ?>
-                                            <th class="py-2" style="width: <?= (int) ($widths[$key] ?? 0) ?>%;">
+                                            <th class="py-2 <?= in_array($key, $centeredColumns, true) ? 'text-center' : '' ?>"
+                                                style="width: <?= (int) ($widths[$key] ?? 0) ?>%;">
                                                 <?= $e($label) ?>
                                             </th>
                                         <?php endforeach; ?>
-                                        <th class="py-2 text-center" style="width:15%;">Detail</th>
-                                        <th class="py-2 text-center" style="width:15%;">Aksi</th>
+                                        <th class="py-2 text-center" style="width:12%;">Detail</th>
+                                        <th class="py-2 text-center" style="width:12%;">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -186,6 +239,19 @@ require __DIR__ . '/form.php';
                                                       style="background:var(--color-secondary);color:var(--primary);font-size:.82rem;">
                                                     <?= (int) $row['total_mahasiswa'] ?>
                                                 </span>
+                                            </td>
+
+                                            <!-- Kolom: Status -->
+                                            <td class="py-2 text-center">
+                                                <?php if (!empty($row['menunggu_acc'])): ?>
+                                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
+                                                        <?= (int) $row['menunggu_acc'] ?> Menunggu ACC
+                                                    </span>
+                                                <?php else: ?>
+                                                    <span class="badge rounded-pill badge-aktif">
+                                                        Semua Disetujui
+                                                    </span>
+                                                <?php endif; ?>
                                             </td>
 
                                             <!-- Kolom: Detail -->

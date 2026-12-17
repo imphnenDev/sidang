@@ -221,34 +221,61 @@ class NotifikasiModel
             return $result;
         });
 
-        // 3. Penetapan dosen pembimbing oleh Komite
+        // 3. Penetapan & keputusan dosen pembimbing (Tahap 2 & Tahap 3)
         $this->safeCollect($items, function () use ($mahasiswaId) {
             $stmt = $this->db->prepare(
                 "SELECT bm.id,
                         bm.dosen_id,
+                        bm.status,
+                        bm.ditolak_pada,
                         d.nama AS nama_dosen,
-                        COALESCE(bm.updated_at, bm.created_at) AS event_time
+                        COALESCE(bm.ditolak_pada, bm.updated_at, bm.created_at) AS event_time
                    FROM bimbingan_mahasiswa bm
                    JOIN dosen d ON d.id = bm.dosen_id
                   WHERE bm.mahasiswa_id = :mahasiswa_id
-                    AND bm.status = 'aktif'
                   ORDER BY bm.id DESC
-                  LIMIT 3"
+                  LIMIT 1"
             );
             $stmt->execute([':mahasiswa_id' => $mahasiswaId]);
 
             $result = [];
-            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-                $result[] = [
-                    'key'       => 'mhs_pembimbing:' . (int) $row['id'] . ':' . (int) $row['dosen_id'] . ':' . $this->keyTime($row['event_time']),
-                    'category'  => 'Bimbingan',
-                    'title'     => 'Dosen Pembimbing Ditetapkan',
-                    'message'   => $row['nama_dosen'] . ' telah ditetapkan sebagai dosen pembimbing aktif Anda.',
-                    'url'       => 'mahasiswa/bimbingan-proposal',
-                    'tone'      => 'primary',
-                    'icon'      => 'bi-person-check',
-                    'timestamp' => $this->toTimestamp($row['event_time']),
-                ];
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row !== false) {
+                $status = strtolower(trim((string) ($row['status'] ?? '')));
+                if (!empty($row['ditolak_pada'])) {
+                    $result[] = [
+                        'key'       => 'mhs_pembimbing_tolak:' . (int) $row['id'] . ':' . $this->keyTime($row['event_time']),
+                        'category'  => 'Bimbingan',
+                        'title'     => 'Penugasan Pembimbing Ditolak Dosen',
+                        'message'   => 'Penugasan kepada ' . $row['nama_dosen'] . ' ditolak. Komite akan menetapkan kembali dosen pembimbing untuk Anda.',
+                        'url'       => 'mahasiswa/pengajuan-materi',
+                        'tone'      => 'warning',
+                        'icon'      => 'bi-person-x',
+                        'timestamp' => $this->toTimestamp($row['event_time']),
+                    ];
+                } elseif ($status === 'diajukan') {
+                    $result[] = [
+                        'key'       => 'mhs_pembimbing_diajukan:' . (int) $row['id'] . ':' . (int) $row['dosen_id'] . ':' . $this->keyTime($row['event_time']),
+                        'category'  => 'Bimbingan',
+                        'title'     => 'Dosen Pembimbing Ditetapkan (Menunggu ACC)',
+                        'message'   => $row['nama_dosen'] . ' telah ditetapkan Komite sebagai calon dosen pembimbing Anda dan menunggu persetujuan dosen.',
+                        'url'       => 'mahasiswa/pengajuan-materi',
+                        'tone'      => 'info',
+                        'icon'      => 'bi-hourglass-split',
+                        'timestamp' => $this->toTimestamp($row['event_time']),
+                    ];
+                } elseif ($status === 'aktif') {
+                    $result[] = [
+                        'key'       => 'mhs_pembimbing:' . (int) $row['id'] . ':' . (int) $row['dosen_id'] . ':' . $this->keyTime($row['event_time']),
+                        'category'  => 'Bimbingan',
+                        'title'     => 'Dosen Pembimbing Menyetujui Bimbingan',
+                        'message'   => $row['nama_dosen'] . ' telah menyetujui bimbingan Anda. Anda kini dapat memulai Bimbingan Proposal.',
+                        'url'       => 'mahasiswa/bimbingan-proposal',
+                        'tone'      => 'success',
+                        'icon'      => 'bi-person-check',
+                        'timestamp' => $this->toTimestamp($row['event_time']),
+                    ];
+                }
             }
             return $result;
         });
@@ -698,32 +725,38 @@ class NotifikasiModel
             return $result;
         });
 
-        // 4. Penugasan mahasiswa bimbingan baru dari Komite
+        // 4. Penugasan mahasiswa bimbingan dari Komite (menunggu ACC & aktif)
         $this->safeCollect($items, function () use ($dosenId) {
             $stmt = $this->db->prepare(
                 "SELECT bm.id,
+                        bm.status,
                         COALESCE(bm.updated_at, bm.created_at) AS event_time,
                         m.nama AS nama_mhs,
                         m.nim
                    FROM bimbingan_mahasiswa bm
                    JOIN mahasiswa m ON m.id = bm.mahasiswa_id
                   WHERE bm.dosen_id = :dosen_id
-                    AND bm.status = 'aktif'
-                  ORDER BY event_time DESC, bm.id DESC
-                  LIMIT 5"
+                    AND LOWER(TRIM(bm.status)) IN ('diajukan', 'aktif')
+                  ORDER BY CASE WHEN LOWER(TRIM(bm.status)) = 'diajukan' THEN 0 ELSE 1 END ASC,
+                           event_time DESC,
+                           bm.id DESC
+                  LIMIT 6"
             );
             $stmt->execute([':dosen_id' => $dosenId]);
 
             $result = [];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $isPending = strtolower(trim((string) ($row['status'] ?? ''))) === 'diajukan';
                 $result[] = [
-                    'key'       => 'dsn_bimbingan_mhs:' . (int) $row['id'] . ':' . $this->keyTime($row['event_time']),
+                    'key'       => ($isPending ? 'dsn_bimbingan_pending:' : 'dsn_bimbingan_mhs:') . (int) $row['id'] . ':' . $this->keyTime($row['event_time']),
                     'category'  => 'Pembagian Bimbingan',
-                    'title'     => 'Mahasiswa Bimbingan Ditugaskan',
-                    'message'   => $row['nama_mhs'] . ' (' . $row['nim'] . ') ditetapkan sebagai mahasiswa bimbingan Anda oleh Komite.',
+                    'title'     => $isPending ? 'Penugasan Bimbingan Menunggu ACC' : 'Mahasiswa Bimbingan Aktif',
+                    'message'   => $isPending
+                        ? $row['nama_mhs'] . ' (' . $row['nim'] . ') ditetapkan Komite dan menunggu persetujuan (ACC) Anda.'
+                        : $row['nama_mhs'] . ' (' . $row['nim'] . ') aktif sebagai mahasiswa bimbingan Anda.',
                     'url'       => 'dosen/mahasiswa-bimbingan',
-                    'tone'      => 'info',
-                    'icon'      => 'bi-person-plus',
+                    'tone'      => $isPending ? 'warning' : 'info',
+                    'icon'      => $isPending ? 'bi-person-check' : 'bi-person-plus',
                     'timestamp' => $this->toTimestamp($row['event_time']),
                 ];
             }
@@ -969,6 +1002,65 @@ class NotifikasiModel
                     'url'       => 'komite/pendaftaran-pembahasan',
                     'tone'      => 'primary',
                     'icon'      => 'bi-file-earmark-text',
+                    'timestamp' => $this->toTimestamp($row['event_time']),
+                ];
+            }
+            return $result;
+        });
+
+        // 1b. Mahasiswa menunggu penetapan / penugasan ulang dosen pembimbing (Tahap 2)
+        $this->safeCollect($items, function () {
+            $stmt = $this->db->query(
+                "SELECT m.id AS mahasiswa_id,
+                        m.nama AS nama_mhs,
+                        m.nim,
+                        COALESCE(tolak.ditolak_pada, p.updated_at, p.tanggal_pengajuan, p.created_at) AS event_time,
+                        tolak.ditolak_pada,
+                        d_tolak.nama AS dosen_tolak
+                   FROM pendaftaran_pembahasan pp
+                   JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+                   JOIN mahasiswa m ON m.id = pp.mahasiswa_id
+                   LEFT JOIN bimbingan_mahasiswa bm_aktif
+                     ON bm_aktif.mahasiswa_id = m.id
+                    AND bm_aktif.status <> 'selesai'
+                   LEFT JOIN bimbingan_mahasiswa tolak
+                     ON tolak.id = (
+                         SELECT bm2.id
+                           FROM bimbingan_mahasiswa bm2
+                          WHERE bm2.mahasiswa_id = m.id
+                          ORDER BY bm2.id DESC
+                          LIMIT 1
+                     )
+                    AND tolak.ditolak_pada IS NOT NULL
+                   LEFT JOIN dosen d_tolak ON d_tolak.id = tolak.dosen_id
+                  WHERE p.status = 'diterima'
+                    AND p.id = (
+                        SELECT MAX(p2.id)
+                          FROM pendaftaran_pembahasan pp2
+                          JOIN pendaftaran p2 ON p2.id = pp2.pendaftaran_id
+                         WHERE pp2.mahasiswa_id = pp.mahasiswa_id
+                           AND p2.status NOT IN ('ditolak', 'dibatalkan')
+                    )
+                    AND bm_aktif.id IS NULL
+                  ORDER BY CASE WHEN tolak.ditolak_pada IS NOT NULL THEN 0 ELSE 1 END ASC,
+                           event_time DESC,
+                           m.id DESC
+                  LIMIT 6"
+            );
+
+            $result = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $isRejected = !empty($row['ditolak_pada']);
+                $result[] = [
+                    'key'       => ($isRejected ? 'kmt_bimbingan_ulang:' : 'kmt_bimbingan_tahap2:') . (int) $row['mahasiswa_id'] . ':' . $this->keyTime($row['event_time']),
+                    'category'  => 'Pembagian Bimbingan',
+                    'title'     => $isRejected ? 'Penugasan Pembimbing Ditolak Dosen' : 'Menunggu Penetapan Pembimbing',
+                    'message'   => $isRejected
+                        ? $row['nama_mhs'] . ' (' . $row['nim'] . ') ditolak oleh ' . ($row['dosen_tolak'] ?: 'dosen') . ' dan perlu ditetapkan dosen pembimbing lainnya.'
+                        : $row['nama_mhs'] . ' (' . $row['nim'] . ') telah disetujui pengajuannya dan siap ditetapkan dosen pembimbing.',
+                    'url'       => 'komite/pembagian-bimbingan',
+                    'tone'      => $isRejected ? 'warning' : 'info',
+                    'icon'      => $isRejected ? 'bi-arrow-repeat' : 'bi-person-plus',
                     'timestamp' => $this->toTimestamp($row['event_time']),
                 ];
             }
@@ -1246,6 +1338,7 @@ class NotifikasiModel
     {
         $modules = [
             'komite/pendaftaran-pembahasan',
+            'komite/pembagian-bimbingan',
             'komite/topik-dosen',
             'komite/pengajuan-seminar',
             'komite/pengajuan-sidang',

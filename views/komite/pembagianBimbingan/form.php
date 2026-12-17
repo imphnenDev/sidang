@@ -62,7 +62,7 @@ $renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
         <small class="d-block text-secondary">
             <?= $e(trim(($pilihan['program_studi'] ?? '') . ' • ' . ($pilihan['kelas'] ?? ''), ' •')) ?>
         </small>
-        <small class="d-block text-secondary">Dosen pilihan: <?= $e($pilihan['pilihan_dosen_nama'] ?: 'Tidak tersedia') ?></small>
+        <small class="d-block text-secondary">Referensi pilihan mahasiswa: <?= $e($pilihan['pilihan_dosen_nama'] ?: 'Tidak tersedia') ?></small>
         <?php if (!empty($pilihan['dosen_terakhir_menolak'])): ?>
             <small class="d-block text-danger">Terakhir ditolak: <?= $e($pilihan['dosen_terakhir_menolak']) ?></small>
         <?php endif; ?>
@@ -75,20 +75,38 @@ $renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
     <?php
 };
 
+/* ── hitung berapa mahasiswa menunggu yang memilih tiap dosen ── */
+$waitingCountByDosen = [];
+foreach ($pilihanMahasiswa as $pmItem) {
+    $idsRaw = array_filter(array_map('intval', explode(',', (string) ($pmItem['pilihan_dosen_ids'] ?? ''))));
+    foreach (array_unique($idsRaw) as $dIdPref) {
+        $waitingCountByDosen[$dIdPref] = ($waitingCountByDosen[$dIdPref] ?? 0) + 1;
+    }
+}
+
 /* ── render: satu tombol pilihan di dropdown dosen ── */
-$renderPilihanDosen = function ($dosen) use ($e) {
+$renderPilihanDosen = function ($dosen) use ($e, $waitingCountByDosen) {
+    $dosenId   = (int) $dosen['dosen_id'];
     $label     = $dosen['dosen'] . ' (NIP: ' . $dosen['nip'] . ')';
     $pencarian = $dosen['dosen'] . ' ' . $dosen['nip'];
+    $waitingCount = (int) ($waitingCountByDosen[$dosenId] ?? 0);
     ?>
     <button type="button"
             class="list-group-item list-group-item-action text-start js-dosen-choice"
             role="option" aria-selected="false"
-            data-dosen-id="<?= (int) $dosen['dosen_id'] ?>"
+            data-dosen-id="<?= $dosenId ?>"
             data-label="<?= $e($label) ?>"
             data-dosen-nama="<?= $e($dosen['dosen']) ?>"
             data-dosen-nip="<?= $e($dosen['nip']) ?>"
             data-search="<?= $e($pencarian) ?>">
-        <span class="d-block fw-medium"><?= $e($dosen['dosen']) ?></span>
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <span class="fw-medium"><?= $e($dosen['dosen']) ?></span>
+            <?php if ($waitingCount > 0): ?>
+                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">
+                    Dipilih <?= $waitingCount ?> mhs
+                </span>
+            <?php endif; ?>
+        </div>
         <small class="d-block text-secondary">NIP: <?= $e($dosen['nip']) ?></small>
     </button>
     <?php
@@ -97,6 +115,7 @@ $renderPilihanDosen = function ($dosen) use ($e) {
 /* ── render: satu baris mahasiswa di panel "Mahasiswa Terdaftar" ── */
 $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
     $mahasiswaId = (int) ($mahasiswa['mahasiswa_id'] ?? 0);
+    $statusBimbingan = strtolower(trim((string) ($mahasiswa['status_bimbingan'] ?? '')));
     ?>
     <div class="d-flex align-items-center gap-3 border-bottom py-2 js-selected-student"
          data-selected-student-id="<?= $mahasiswaId ?>">
@@ -105,7 +124,14 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                value="<?= $mahasiswaId ?>"
                data-selected-student-id="<?= $mahasiswaId ?>">
         <div class="flex-grow-1 min-w-0">
-            <div class="fw-semibold"><?= $e($mahasiswa['nama'] ?? $mahasiswa['mahasiswa'] ?? '') ?></div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="fw-semibold"><?= $e($mahasiswa['nama'] ?? $mahasiswa['mahasiswa'] ?? '') ?></span>
+                <?php if ($statusBimbingan === 'diajukan'): ?>
+                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">Menunggu ACC Dosen</span>
+                <?php elseif ($statusBimbingan === 'aktif'): ?>
+                    <span class="badge rounded-pill badge-aktif fw-semibold">Disetujui</span>
+                <?php endif; ?>
+            </div>
             <div class="small text-secondary">
                 NIM <?= $e($mahasiswa['nim'] ?? '') ?>
                 <?php if (!empty($mahasiswa['program_studi'])): ?>
@@ -141,6 +167,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <form method="POST"
                   action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>"
+                  autocomplete="off"
                   class="js-pembagian-form d-flex flex-column flex-grow-1">
 
                 <!-- Header -->
@@ -229,7 +256,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                         </div>
                         <small class="form-text text-secondary mt-1">
                             <i class="bi bi-info-circle me-1"></i>
-                            Pilih mahasiswa yang pengajuannya diterima dan memilih dosen tersebut.
+                            Pilih mahasiswa yang pengajuannya sudah diterima dan belum memiliki pembimbing. Pilihan dosen mahasiswa hanya sebagai referensi; komite dapat menetapkan ke pembimbing mana saja.
                         </small>
                     </section>
 
@@ -342,10 +369,16 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                                           style="width:32px;height:32px;background:var(--primary);">
                                         <?= $nomor + 1 ?>
                                     </span>
-                                    <div>
+                                    <div class="flex-grow-1 min-w-0">
                                         <div class="fw-semibold"><?= $e($mahasiswa['nama']) ?></div>
                                         <small class="text-secondary">NIM: <?= $e($mahasiswa['nim']) ?></small>
                                     </div>
+                                    <?php $stBimb = strtolower(trim((string) ($mahasiswa['status_bimbingan'] ?? ''))); ?>
+                                    <?php if ($stBimb === 'diajukan'): ?>
+                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">Menunggu ACC Dosen</span>
+                                    <?php elseif ($stBimb === 'aktif'): ?>
+                                        <span class="badge rounded-pill badge-aktif fw-semibold">Disetujui</span>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="row g-2">
                                     <div class="col-md-6">
@@ -395,6 +428,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                 <form method="POST"
                       action="<?= $e(BASE_URL . '/' . $slug . '/' . $dosenId . '/update') ?>"
                       data-dosen-id="<?= $dosenId ?>"
+                      autocomplete="off"
                       class="js-pembagian-form d-flex flex-column flex-grow-1">
 
                     <!-- Header -->
@@ -464,7 +498,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                             </div>
                             <small class="form-text text-secondary mt-1">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Pilih mahasiswa yang pengajuannya diterima dan memilih dosen tersebut.
+                                Pilih mahasiswa yang pengajuannya sudah diterima dan belum memiliki pembimbing. Pilihan dosen mahasiswa hanya sebagai referensi; komite dapat menetapkan ke pembimbing mana saja.
                             </small>
                         </section>
 

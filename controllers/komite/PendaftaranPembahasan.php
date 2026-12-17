@@ -52,20 +52,23 @@ class PendaftaranPembahasan
         $page       = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
 
         $rows = $this->model->getAll($search, $sort, $perPage, ($page - 1) * $perPage);
+        $bimbinganModel = $this->load->model('ManajemenBimbingan');
+        $waitingPembimbingCount = count($bimbinganModel->getPilihanPembagianBimbingan());
 
         // Flash message dari accept/reject
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
         $this->load->view($this->viewPath, [
-            'rows'        => $rows,
-            'search'      => $search,
-            'sort'        => $sort,
-            'total'       => $total,
-            'currentPage' => $page,
-            'totalPages'  => $totalPages,
-            'perPage'     => $perPage,
-            'flash'       => $flash,
+            'rows'                   => $rows,
+            'search'                 => $search,
+            'sort'                   => $sort,
+            'total'                  => $total,
+            'currentPage'            => $page,
+            'totalPages'             => $totalPages,
+            'perPage'                => $perPage,
+            'waitingPembimbingCount' => $waitingPembimbingCount,
+            'flash'                  => $flash,
         ]);
     }
 
@@ -86,7 +89,7 @@ class PendaftaranPembahasan
         if (!$result) {
             $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
         } else {
-            $msg = 'Pendaftaran berhasil diterima.';
+            $msg = 'Pendaftaran berhasil diterima. Silakan lanjutkan ke Manajemen Pembagian Bimbingan (Tahap 2) untuk menetapkan dosen pembimbing.';
             $type = 'success';
 
             try {

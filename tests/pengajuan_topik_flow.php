@@ -32,7 +32,7 @@ try {
     $conn->exec("CREATE DATABASE `{$testDb}`");
     $created = true;
     foreach ([
-        'akun', 'dosen', 'mahasiswa', 'program_studi', 'kelas', 'periode_akademik',
+        'akun', 'role', 'akun_role', 'dosen', 'mahasiswa', 'program_studi', 'kelas', 'periode_akademik',
         'topik', 'topik_dosen', 'pembahasan', 'referensi_pembahasan',
         'kelompok', 'anggota_kelompok', 'pendaftaran', 'pendaftaran_pembahasan',
         'pilihan_dosen', 'bimbingan_mahasiswa', 'peserta_sidang', 'sidang',
@@ -74,7 +74,18 @@ try {
         (11, 'd1', 'd1@example.test', 'x', 'dosen', 'aktif'),
         (12, 'd2', 'd2@example.test', 'x', 'dosen', 'aktif'),
         (13, 'd3', 'd3@example.test', 'x', 'dosen', 'aktif'),
-        (14, 'd4', 'd4@example.test', 'x', 'dosen', 'aktif')");
+        (14, 'd4', 'd4@example.test', 'x', 'dosen', 'aktif'),
+        (15, 'd5', 'd5@example.test', 'x', 'dosen', 'aktif')");
+    $conn->exec("INSERT INTO role (id, nama, deskripsi, status) VALUES
+        (2, 'dosen', 'Dosen', 'aktif'),
+        (3, 'pembimbing', 'Pembimbing', 'aktif'),
+        (4, 'penguji', 'Penguji', 'aktif')");
+    $conn->exec("INSERT INTO akun_role (akun_id, role_id) VALUES
+        (11, 2), (11, 3),
+        (12, 2), (12, 3),
+        (13, 2), (13, 3),
+        (14, 2), (14, 3),
+        (15, 2), (15, 4)");
     $conn->exec("INSERT INTO mahasiswa (id, akun_id, nim, nama, program_studi_id, status_mahasiswa) VALUES
         (1, 1, '10001', 'Mahasiswa Satu', 1, 'aktif'),
         (2, 2, '10002', 'Mahasiswa Dua', 1, 'aktif'),
@@ -83,7 +94,8 @@ try {
         (5, 5, '10005', 'Mahasiswa Lima', 1, 'aktif')");
     $conn->exec("INSERT INTO dosen (id, akun_id, nip, nama) VALUES
         (1, 11, '10000001', 'Dosen Satu'), (2, 12, '10000002', 'Dosen Dua'),
-        (3, 13, '10000003', 'Dosen Tiga'), (4, 14, '10000004', 'Dosen Empat')");
+        (3, 13, '10000003', 'Dosen Tiga'), (4, 14, '10000004', 'Dosen Empat'),
+        (5, 15, '10000005', 'Dosen Penguji Saja')");
 
     $student = new PengajuanMateriModel();
     $committee = new ManajemenSkripsiModel();
@@ -115,16 +127,14 @@ try {
     $second = $student->getExistingPengajuan(1);
     checkFlow($second['pendaftaran_id'] !== $first['pendaftaran_id'], 'Resubmission must create a separate registration.');
     checkFlow($committee->terima($second['pendaftaran_id']), 'Committee approval failed.');
-    checkFlow(!$assignments->createPembagianBimbingan(4, [1]), 'Lecturer outside student preferences was assigned.');
-    $conn->exec("INSERT INTO pilihan_dosen (pendaftaran_id, mahasiswa_id, dosen_id) VALUES (" . (int) $second['pendaftaran_id'] . ", NULL, 4)");
-    checkFlow(!$assignments->createPembagianBimbingan(4, [1]), 'Shared preferences must not override personal preferences.');
-    $conn->exec("INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status) VALUES (1, 4, 'diajukan')");
-    checkFlow(!$lecturer->acceptPendingAssignment(4, 1), 'Lecturer outside personal preferences accepted an assignment.');
+    checkFlow(!$assignments->createPembagianBimbingan(5, [1]), 'Penguji-only lecturer must not be assigned as Pembimbing.');
+    $conn->exec("INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status) VALUES (1, 5, 'diajukan')");
+    checkFlow(!$lecturer->acceptPendingAssignment(5, 1), 'Penguji-only lecturer must not accept a bimbingan assignment.');
     $conn->exec('DELETE FROM bimbingan_mahasiswa WHERE mahasiswa_id = 1');
-    checkFlow($assignments->createPembagianBimbingan(1, [1]), 'Preferred lecturer assignment failed.');
+    checkFlow($assignments->createPembagianBimbingan(4, [1]), 'Committee must be able to assign any active Pembimbing even outside student preferences.');
     checkFlow(!$lecturer->acceptPendingAssignment(2, 1), 'Unassigned lecturer accepted the assignment.');
-    checkFlow($lecturer->rejectPendingAssignment(1, 1), 'Assigned lecturer rejection failed.');
-    checkFlow(!$lecturer->acceptPendingAssignment(1, 1), 'Rejected assignment was accepted again.');
+    checkFlow($lecturer->rejectPendingAssignment(4, 1), 'Assigned lecturer rejection failed.');
+    checkFlow(!$lecturer->acceptPendingAssignment(4, 1), 'Rejected assignment was accepted again.');
     $status = $student->getExistingPengajuan(1);
     checkFlow(!empty($status['pembimbing'][0]['ditolak_pada']), 'Rejection must be visible to the student.');
     $controller = (new ReflectionClass(PengajuanMateri::class))->newInstanceWithoutConstructor();
@@ -171,9 +181,8 @@ try {
     ]) === 'disetujui', 'Second group confirmation failed.');
     $group = $student->getExistingPengajuan(4);
     checkFlow($committee->terima($group['pendaftaran_id']), 'Committee approval of a confirmed group failed.');
-    checkFlow(!$assignments->createPembagianBimbingan(1, [5]), 'A group member was assigned the leader’s preference instead of their own.');
-    checkFlow($assignments->createPembagianBimbingan(4, [5]), 'Assignment to a group member’s preferred lecturer failed.');
-    checkFlow($lecturer->acceptPendingAssignment(4, 5), 'Lecturer could not accept a group member assignment.');
+    checkFlow($assignments->createPembagianBimbingan(1, [5]), 'Committee can assign a group member to any active Pembimbing.');
+    checkFlow($lecturer->acceptPendingAssignment(1, 5), 'Assigned Pembimbing could not accept a group member assignment.');
 
     echo "Pengajuan topik workflow passed.\n";
 } finally {

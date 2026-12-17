@@ -46,6 +46,7 @@ class PembagianBimbingan
 
         $this->load->view($this->viewPath, [
             'rows' => $rows,
+            'summary' => $this->model->getSummaryCounts(),
             'dosenList' => $this->model->getDaftarDosenPembimbing(),
             'pilihanMahasiswa' => $this->model->getPilihanPembagianBimbingan(),
             'search' => $search,
@@ -70,15 +71,19 @@ class PembagianBimbingan
         try {
             $ok = $this->model->createPembagianBimbingan($dosenId, $mahasiswaIds);
             if ($ok) {
-                require_once __DIR__ . '/../../core/NotificationMailer.php';
-                $mailRes = NotificationMailer::sendPembagianBimbingan($dosenId, $mahasiswaIds, false);
-                $msg = 'Pembagian bimbingan berhasil ditambahkan.';
-                if ($mailRes['sent'] > 0) {
-                    $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+                $msg = 'Pembagian bimbingan berhasil ditetapkan dan menunggu persetujuan (ACC) dosen pembimbing.';
+                try {
+                    require_once __DIR__ . '/../../core/NotificationMailer.php';
+                    $mailRes = NotificationMailer::sendPembagianBimbingan($dosenId, $mahasiswaIds, false);
+                    if ($mailRes['sent'] > 0) {
+                        $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+                    }
+                } catch (\Throwable $mailError) {
+                    error_log($mailError);
                 }
                 $this->flash('success', $msg);
             } else {
-                $this->flash('warning', 'Pastikan pengajuan sudah diterima, mahasiswa belum memiliki pembimbing, dan dosen termasuk pilihan setiap mahasiswa.');
+                $this->flash('warning', 'Pastikan pengajuan sudah diterima, mahasiswa belum memiliki pembimbing, dan dosen yang dipilih memiliki role Pembimbing aktif.');
             }
         } catch (\Throwable $e) {
             error_log($e);
@@ -99,15 +104,24 @@ class PembagianBimbingan
         try {
             $ok = $this->model->updatePembagianBimbingan((int) $id, $mahasiswaIds);
             if ($ok) {
-                require_once __DIR__ . '/../../core/NotificationMailer.php';
-                $mailRes = NotificationMailer::sendPembagianBimbingan((int) $id, $mahasiswaIds, true);
-                $msg = 'Pembagian bimbingan berhasil diperbarui.';
-                if ($mailRes['sent'] > 0) {
-                    $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+                $addedIds = $this->model->getLastAddedMahasiswaIds();
+                $msg = !empty($addedIds)
+                    ? 'Pembagian bimbingan berhasil diperbarui. Penugasan mahasiswa baru menunggu persetujuan (ACC) dosen pembimbing.'
+                    : 'Pembagian bimbingan berhasil diperbarui.';
+                if (!empty($addedIds)) {
+                    try {
+                        require_once __DIR__ . '/../../core/NotificationMailer.php';
+                        $mailRes = NotificationMailer::sendPembagianBimbingan((int) $id, $addedIds, true);
+                        if ($mailRes['sent'] > 0) {
+                            $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+                        }
+                    } catch (\Throwable $mailError) {
+                        error_log($mailError);
+                    }
                 }
                 $this->flash('success', $msg);
             } else {
-                $this->flash('warning', 'Pastikan pengajuan sudah diterima, mahasiswa baru belum memiliki pembimbing, dan dosen termasuk pilihan mahasiswa.');
+                $this->flash('warning', 'Pastikan pengajuan sudah diterima, mahasiswa baru belum memiliki pembimbing, dan dosen yang dipilih memiliki role Pembimbing aktif.');
             }
         } catch (\Throwable $e) {
             error_log($e);

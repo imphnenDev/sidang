@@ -74,20 +74,33 @@ class MahasiswaBimbinganModel
             $stmt = $this->db->prepare(
                 "SELECT bm.id
                    FROM bimbingan_mahasiswa bm
+                   JOIN dosen d ON d.id = bm.dosen_id
+                   JOIN akun a ON a.id = d.akun_id AND a.status = 'aktif'
                   WHERE bm.dosen_id = :dosen_id
                     AND bm.mahasiswa_id = :mahasiswa_id
                     AND LOWER(TRIM(bm.status)) = 'diajukan'
+                    AND (
+                        EXISTS (
+                            SELECT 1
+                              FROM akun_role ar
+                              JOIN role r ON r.id = ar.role_id
+                             WHERE ar.akun_id = d.akun_id
+                               AND r.nama = 'pembimbing'
+                               AND r.status = 'aktif'
+                        )
+                        OR NOT EXISTS (
+                            SELECT 1
+                              FROM akun_role ar_any
+                              JOIN role r_any ON r_any.id = ar_any.role_id
+                             WHERE ar_any.akun_id = d.akun_id
+                               AND r_any.nama IN ('pembimbing', 'penguji')
+                               AND r_any.status = 'aktif'
+                        )
+                    )
                     AND EXISTS (
                         SELECT 1
                           FROM pendaftaran_pembahasan pp
                           JOIN pendaftaran p ON p.id = pp.pendaftaran_id
-                          JOIN pilihan_dosen pd ON pd.pendaftaran_id = p.id
-                           AND pd.dosen_id = bm.dosen_id
-                           AND (pd.mahasiswa_id = bm.mahasiswa_id OR (pd.mahasiswa_id IS NULL AND NOT EXISTS (
-                               SELECT 1 FROM pilihan_dosen pd_pribadi
-                                WHERE pd_pribadi.pendaftaran_id = pd.pendaftaran_id
-                                  AND pd_pribadi.mahasiswa_id = bm.mahasiswa_id
-                           )))
                          WHERE pp.mahasiswa_id = bm.mahasiswa_id
                            AND p.status = 'diterima'
                            AND p.id = (
@@ -152,6 +165,21 @@ class MahasiswaBimbinganModel
         }
     }
 
+    public function countPendingAssignments($dosenId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*)
+               FROM bimbingan_mahasiswa bm
+               JOIN mahasiswa m ON m.id = bm.mahasiswa_id
+              WHERE bm.dosen_id = :dosen_id
+                AND LOWER(TRIM(bm.status)) = 'diajukan'
+                AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')"
+        );
+        $stmt->execute([':dosen_id' => (int) $dosenId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     public function countStudents($dosenId, $search = '', $includePending = false)
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, $search, $includePending);
@@ -173,6 +201,9 @@ class MahasiswaBimbinganModel
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, $search, $includePending);
         $orderBy = $this->sorts[$sort] ?? $this->sorts['nama_asc'];
+        if ($includePending && $sort === '') {
+            $orderBy = "CASE WHEN LOWER(TRIM(bm.status)) = 'diajukan' THEN 0 ELSE 1 END ASC, " . $orderBy;
+        }
         $stmt = $this->db->prepare(
             "SELECT m.id AS mahasiswa_id,
                     COALESCE((

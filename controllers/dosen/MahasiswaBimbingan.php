@@ -72,7 +72,13 @@ class MahasiswaBimbingan
 
         try {
             if ($this->model->acceptPendingAssignment($dosenId, $mahasiswaId)) {
-                $this->redirectWithFlash('success', 'Persetujuan bimbingan mahasiswa berhasil diberikan.');
+                try {
+                    require_once __DIR__ . '/../../core/NotificationMailer.php';
+                    NotificationMailer::sendKeputusanPembimbing($dosenId, $mahasiswaId, true);
+                } catch (Throwable $mailError) {
+                    error_log($mailError);
+                }
+                $this->redirectWithFlash('success', 'Persetujuan bimbingan mahasiswa berhasil diberikan. Mahasiswa kini aktif dibimbing.');
             }
 
             $this->redirectWithFlash('warning', 'Penugasan tidak valid, belum disetujui komite, atau sudah diproses.');
@@ -102,7 +108,13 @@ class MahasiswaBimbingan
 
         try {
             if ($this->model->rejectPendingAssignment($dosenId, $mahasiswaId)) {
-                $this->redirectWithFlash('success', 'Penugasan ditolak. Komite dapat menetapkan dosen pilihan lainnya.');
+                try {
+                    require_once __DIR__ . '/../../core/NotificationMailer.php';
+                    NotificationMailer::sendKeputusanPembimbing($dosenId, $mahasiswaId, false);
+                } catch (Throwable $mailError) {
+                    error_log($mailError);
+                }
+                $this->redirectWithFlash('success', 'Penugasan ditolak. Komite dapat menetapkan dosen pembimbing lainnya.');
             }
 
             $this->redirectWithFlash('warning', 'Penugasan tidak valid, belum disetujui komite, atau sudah diproses.');
@@ -165,9 +177,12 @@ class MahasiswaBimbingan
         }
         unset($mahasiswa);
 
+        $pendingCount = $this->model->countPendingAssignments($dosenId);
+
         $this->load->view('views/dosen/mahasiswaBimbingan/index.php', [
             'slug'           => 'dosen/mahasiswa-bimbingan',
             'mahasiswaList'  => $mahasiswaList,
+            'pendingCount'   => $pendingCount,
             'search'         => $search,
             'sort'           => $sort,
             'totalMahasiswa' => $totalMahasiswa,

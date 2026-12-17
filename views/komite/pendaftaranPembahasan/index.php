@@ -68,6 +68,7 @@ $total       = (int) ($total       ?? count($rows));
 $perPage     = (int) ($perPage     ?? 10);
 $currentPage = (int) ($currentPage ?? 1);
 $totalPages  = (int) ($totalPages  ?? 1);
+$waitingPembimbingCount = (int) ($waitingPembimbingCount ?? 0);
 $flash       = $flash ?? null;
 
 $from = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
@@ -108,6 +109,22 @@ if (is_file($formFile)) {
             <div class="alert alert-<?= htmlspecialchars($flash['type']) ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
                 <?= htmlspecialchars($flash['message']) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($waitingPembimbingCount > 0): ?>
+            <div class="alert alert-info border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0"
+                 style="background-color: var(--color-secondary); color: var(--primary); border-radius: 10px;">
+                <div class="d-flex align-items-center gap-2 small">
+                    <i class="bi bi-arrow-right-circle-fill fs-5"></i>
+                    <span>
+                        Terdapat <strong><?= $waitingPembimbingCount ?> mahasiswa</strong> yang pengajuannya telah disetujui dan siap dilanjutkan ke <strong>Tahap 2: Penetapan Dosen Pembimbing</strong>.
+                    </span>
+                </div>
+                <a href="<?= htmlspecialchars(BASE_URL . '/komite/pembagian-bimbingan') ?>"
+                   class="btn btn-sidang btn-sm text-nowrap">
+                    Tetapkan Pembimbing <i class="bi bi-arrow-right ms-1"></i>
+                </a>
             </div>
         <?php endif; ?>
 
