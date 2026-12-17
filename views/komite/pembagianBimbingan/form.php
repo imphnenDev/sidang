@@ -45,6 +45,7 @@ $renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
             'nim' => $pilihan['nim'] ?? '',
             'program_studi' => $pilihan['program_studi'] ?? '',
             'kelas' => $pilihan['kelas'] ?? '',
+            'pilihan_dosen_nama' => $pilihan['pilihan_dosen_nama'] ?? '',
         ],
         JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
     );
@@ -53,6 +54,7 @@ $renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
             class="list-group-item list-group-item-action text-start js-student-choice"
             role="option" aria-selected="false"
             data-student-id="<?= (int) $pilihan['mahasiswa_id'] ?>"
+            data-pilihan-dosen="<?= $e($pilihan['pilihan_dosen_ids'] ?? '') ?>"
             data-label="<?= $e($label) ?>"
             data-search="<?= $e($pencarian) ?>"
             data-student="<?= $e($mahasiswaJson) ?>">
@@ -60,6 +62,10 @@ $renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
         <small class="d-block text-secondary">
             <?= $e(trim(($pilihan['program_studi'] ?? '') . ' • ' . ($pilihan['kelas'] ?? ''), ' •')) ?>
         </small>
+        <small class="d-block text-secondary">Dosen pilihan: <?= $e($pilihan['pilihan_dosen_nama'] ?: 'Tidak tersedia') ?></small>
+        <?php if (!empty($pilihan['dosen_terakhir_menolak'])): ?>
+            <small class="d-block text-danger">Terakhir ditolak: <?= $e($pilihan['dosen_terakhir_menolak']) ?></small>
+        <?php endif; ?>
         <?php if (!empty($pilihan['dosen_nama'])): ?>
             <small class="d-block text-warning">
                 Pembimbing saat ini: <?= $e($pilihan['dosen_nama']) ?>
@@ -223,7 +229,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                         </div>
                         <small class="form-text text-secondary mt-1">
                             <i class="bi bi-info-circle me-1"></i>
-                            Pilih mahasiswa dari pendaftaran yang telah diterima dan belum memiliki pembimbing.
+                            Pilih mahasiswa yang pengajuannya diterima dan memilih dosen tersebut.
                         </small>
                     </section>
 
@@ -388,6 +394,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                 <form method="POST"
                       action="<?= $e(BASE_URL . '/' . $slug . '/' . $dosenId . '/update') ?>"
+                      data-dosen-id="<?= $dosenId ?>"
                       class="js-pembagian-form d-flex flex-column flex-grow-1">
 
                     <!-- Header -->
@@ -457,7 +464,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                             </div>
                             <small class="form-text text-secondary mt-1">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Pilih mahasiswa yang diterima dan belum memiliki pembimbing.
+                                Pilih mahasiswa yang pengajuannya diterima dan memilih dosen tersebut.
                             </small>
                         </section>
 

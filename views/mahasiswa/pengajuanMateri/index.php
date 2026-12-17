@@ -558,6 +558,11 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                     </a>
                 </div>
             <?php endif; ?>
+            <?php if (($existing['status_pendaftaran'] ?? '') === 'diterima' && !empty($existing['pembimbing'][0]['ditolak_pada'])): ?>
+                <div class="alert alert-warning mt-3 mb-0">
+                    Penugasan kepada <?= $e($existing['pembimbing'][0]['nama']) ?> ditolak. Komite akan menetapkan kembali dosen dari pilihan Anda.
+                </div>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 

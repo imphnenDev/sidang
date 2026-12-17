@@ -75,9 +75,39 @@ class MahasiswaBimbingan
                 $this->redirectWithFlash('success', 'Persetujuan bimbingan mahasiswa berhasil diberikan.');
             }
 
-            $this->redirectWithFlash('warning', 'Penugasan tidak ditemukan atau sudah diproses.');
+            $this->redirectWithFlash('warning', 'Penugasan tidak valid, belum disetujui komite, atau sudah diproses.');
         } catch (Throwable $e) {
             $this->redirectWithFlash('danger', 'Gagal menyetujui bimbingan: ' . $e->getMessage());
+        }
+    }
+
+    public function reject($id)
+    {
+        $dosenId = $this->requireDosenId();
+        if ($dosenId === null) {
+            return;
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            echo '405 - Metode permintaan tidak diizinkan';
+            return;
+        }
+
+        $mahasiswaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($mahasiswaId === false || $mahasiswaId === null || $mahasiswaId < 1) {
+            $this->redirectWithFlash('danger', 'Data mahasiswa bimbingan tidak valid.');
+        }
+
+        try {
+            if ($this->model->rejectPendingAssignment($dosenId, $mahasiswaId)) {
+                $this->redirectWithFlash('success', 'Penugasan ditolak. Komite dapat menetapkan dosen pilihan lainnya.');
+            }
+
+            $this->redirectWithFlash('warning', 'Penugasan tidak valid, belum disetujui komite, atau sudah diproses.');
+        } catch (Throwable $e) {
+            $this->redirectWithFlash('danger', 'Gagal menolak penugasan: ' . $e->getMessage());
         }
     }
 

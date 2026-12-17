@@ -536,10 +536,16 @@ class PengajuanMateri
     {
         $statusPend = strtolower((string) ($existing['status_pendaftaran'] ?? 'diajukan'));
         $pembimbing = is_array($existing['pembimbing'] ?? null) ? $existing['pembimbing'] : [];
-        $hasPembimbing = $pembimbing !== [];
+        $hasPembimbing = false;
         $hasPembimbingApproval = false;
+        $hasPembimbingRejection = false;
         foreach ($pembimbing as $assignment) {
             $status = strtolower(trim((string) ($assignment['status'] ?? '')));
+            if (!empty($assignment['ditolak_pada'])) {
+                $hasPembimbingRejection = true;
+                continue;
+            }
+            $hasPembimbing = true;
             if ($status === 'aktif') {
                 $hasPembimbingApproval = true;
                 break;
@@ -561,7 +567,7 @@ class PengajuanMateri
         if ($statusPend === 'diterima' && $hasPembimbing) {
             $s2 = ['state' => 'done', 'badge' => 'DITETAPKAN'];
         } elseif ($statusPend === 'diterima') {
-            $s2 = ['state' => 'active', 'badge' => 'MENUNGGU'];
+            $s2 = ['state' => 'active', 'badge' => $hasPembimbingRejection ? 'PENUGASAN ULANG' : 'MENUNGGU'];
         } else {
             $s2 = ['state' => 'pending', 'badge' => 'MENUNGGU'];
         }
@@ -569,6 +575,8 @@ class PengajuanMateri
         // Step 3: Persetujuan Dosen Pembimbing
         if ($statusPend === 'diterima' && $hasPembimbingApproval) {
             $s3 = ['state' => 'done', 'badge' => 'DISETUJUI'];
+        } elseif ($statusPend === 'diterima' && $hasPembimbingRejection) {
+            $s3 = ['state' => 'rejected', 'badge' => 'DITOLAK DOSEN'];
         } else {
             $s3 = [
                 'state' => $statusPend === 'diterima' && $hasPembimbing ? 'active' : 'pending',

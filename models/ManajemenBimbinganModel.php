@@ -68,9 +68,10 @@ class ManajemenBimbinganModel
     public function getDaftarDosenPembimbing()
     {
         $stmt = $this->conn->prepare("
-            SELECT id AS dosen_id, nama AS dosen, nip
-            FROM dosen
-            ORDER BY nama ASC, id ASC
+            SELECT d.id AS dosen_id, d.nama AS dosen, d.nip
+            FROM dosen d
+            JOIN akun a ON a.id = d.akun_id AND a.status = 'aktif'
+            ORDER BY d.nama ASC, d.id ASC
         ");
         $stmt->execute();
 
@@ -89,13 +90,39 @@ class ManajemenBimbinganModel
                 ps.nama AS program_studi,
                 kls.nama AS kelas,
                 kel.id AS kelompok_id,
-                kel.nama_kelompok
+                kel.nama_kelompok,
+                (SELECT GROUP_CONCAT(pd.dosen_id ORDER BY pd.id SEPARATOR ',')
+                   FROM pilihan_dosen pd
+                  WHERE pd.pendaftaran_id = eligible.pendaftaran_id
+                    AND (pd.mahasiswa_id = m.id OR (pd.mahasiswa_id IS NULL AND NOT EXISTS (
+                        SELECT 1 FROM pilihan_dosen pd_pribadi
+                         WHERE pd_pribadi.pendaftaran_id = pd.pendaftaran_id AND pd_pribadi.mahasiswa_id = m.id
+                    )))) AS pilihan_dosen_ids,
+                (SELECT GROUP_CONCAT(dp.nama ORDER BY pd.id SEPARATOR ', ')
+                   FROM pilihan_dosen pd
+                   JOIN dosen dp ON dp.id = pd.dosen_id
+                  WHERE pd.pendaftaran_id = eligible.pendaftaran_id
+                    AND (pd.mahasiswa_id = m.id OR (pd.mahasiswa_id IS NULL AND NOT EXISTS (
+                        SELECT 1 FROM pilihan_dosen pd_pribadi
+                         WHERE pd_pribadi.pendaftaran_id = pd.pendaftaran_id AND pd_pribadi.mahasiswa_id = m.id
+                    )))) AS pilihan_dosen_nama,
+                (SELECT d_tolak.nama
+                   FROM bimbingan_mahasiswa bm_tolak
+                   JOIN dosen d_tolak ON d_tolak.id = bm_tolak.dosen_id
+                  WHERE bm_tolak.mahasiswa_id = m.id AND bm_tolak.ditolak_pada IS NOT NULL
+                  ORDER BY bm_tolak.id DESC LIMIT 1) AS dosen_terakhir_menolak
             FROM (
-                SELECT pp.mahasiswa_id, MAX(p.kelompok_id) AS kelompok_id
+                SELECT pp.mahasiswa_id, p.id AS pendaftaran_id, p.kelompok_id
                 FROM pendaftaran_pembahasan pp
                 JOIN pendaftaran p ON p.id = pp.pendaftaran_id
                 WHERE p.status = 'diterima'
-                GROUP BY pp.mahasiswa_id
+                  AND p.id = (
+                      SELECT MAX(p2.id)
+                      FROM pendaftaran_pembahasan pp2
+                      JOIN pendaftaran p2 ON p2.id = pp2.pendaftaran_id
+                      WHERE pp2.mahasiswa_id = pp.mahasiswa_id
+                        AND p2.status NOT IN ('ditolak', 'dibatalkan')
+                  )
             ) eligible
             JOIN mahasiswa m ON m.id = eligible.mahasiswa_id
             LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
@@ -141,7 +168,7 @@ class ManajemenBimbinganModel
             }
 
             $this->lockMahasiswa($mahasiswaIds);
-            if (count($this->getMahasiswaDisetujui($mahasiswaIds)) !== count($mahasiswaIds)) {
+            if (count($this->getMahasiswaDisetujui($mahasiswaIds, (int) $dosenId)) !== count($mahasiswaIds)) {
                 $this->conn->rollBack();
                 return false;
             }
@@ -212,12 +239,12 @@ class ManajemenBimbinganModel
                 return false;
             }
 
-            if (count($this->getMahasiswaDisetujui($mahasiswaIds)) !== count($mahasiswaIds)) {
+            $mahasiswaBaru = array_values(array_diff($mahasiswaIds, $mahasiswaSaatIni));
+            if (count($this->getMahasiswaDisetujui($mahasiswaBaru, (int) $dosenId)) !== count($mahasiswaBaru)) {
                 $this->conn->rollBack();
                 return false;
             }
 
-            $mahasiswaBaru = array_values(array_diff($mahasiswaIds, $mahasiswaSaatIni));
             foreach ($mahasiswaBaru as $mahasiswaId) {
                 if (!empty($stmtAssignments[$mahasiswaId])) {
                     $this->conn->rollBack();
@@ -292,13 +319,13 @@ class ManajemenBimbinganModel
 
     private function dosenAda($dosenId)
     {
-        $stmt = $this->conn->prepare("SELECT 1 FROM dosen WHERE id = ? LIMIT 1");
+        $stmt = $this->conn->prepare("SELECT 1 FROM dosen d JOIN akun a ON a.id = d.akun_id WHERE d.id = ? AND a.status = 'aktif' LIMIT 1");
         $stmt->execute([(int) $dosenId]);
 
         return (bool) $stmt->fetchColumn();
     }
 
-    private function getMahasiswaDisetujui(array $mahasiswaIds)
+    private function getMahasiswaDisetujui(array $mahasiswaIds, int $dosenId)
     {
         if (!$mahasiswaIds) {
             return [];
@@ -311,8 +338,24 @@ class ManajemenBimbinganModel
             JOIN pendaftaran p ON p.id = pp.pendaftaran_id
             WHERE p.status = 'diterima'
               AND pp.mahasiswa_id IN ({$placeholders})
+              AND p.id = (
+                  SELECT MAX(p2.id)
+                  FROM pendaftaran_pembahasan pp2
+                  JOIN pendaftaran p2 ON p2.id = pp2.pendaftaran_id
+                  WHERE pp2.mahasiswa_id = pp.mahasiswa_id
+                    AND p2.status NOT IN ('ditolak', 'dibatalkan')
+              )
+              AND EXISTS (
+                  SELECT 1 FROM pilihan_dosen pd
+                  WHERE pd.pendaftaran_id = p.id AND pd.dosen_id = ?
+                    AND (pd.mahasiswa_id = pp.mahasiswa_id OR (pd.mahasiswa_id IS NULL AND NOT EXISTS (
+                        SELECT 1 FROM pilihan_dosen pd_pribadi
+                         WHERE pd_pribadi.pendaftaran_id = pd.pendaftaran_id
+                           AND pd_pribadi.mahasiswa_id = pp.mahasiswa_id
+                    )))
+              )
         ");
-        $stmt->execute($mahasiswaIds);
+        $stmt->execute(array_merge($mahasiswaIds, [$dosenId]));
 
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }

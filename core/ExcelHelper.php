@@ -191,7 +191,7 @@ class ExcelHelper
     }
 
     /**
-     * Membaca file yang di-upload (Mendukung .csv dan XML Spreadsheet .xls)
+     * Membaca file yang di-upload (Mendukung .xlsx, XML Spreadsheet .xls, dan .csv)
      * Mengembalikan array baris asosiatif berdasarkan header kolom.
      */
     public static function parseUploadedFile(string $filePath): array
@@ -201,17 +201,246 @@ class ExcelHelper
         }
 
         $content = file_get_contents($filePath);
-        $rows = [];
-
-        // 1. Cek apakah format XML Spreadsheet (Excel 2003 XML)
-        if (strpos($content, '<?xml') !== false && strpos($content, 'urn:schemas-microsoft-com:office:spreadsheet') !== false) {
-            $rows = self::parseXmlSpreadsheet($content);
-        } else {
-            // 2. Fallback ke CSV parser (dengan deteksi separator koma / titik koma)
-            $rows = self::parseCsv($filePath);
+        if ($content === false) {
+            throw new Exception("Gagal membaca file yang diunggah.");
         }
 
-        return $rows;
+        if (strpos($content, 'urn:schemas-microsoft-com:office:spreadsheet') !== false) {
+            return self::parseXmlSpreadsheet($content);
+        }
+
+        if (substr($content, 0, 2) === 'PK') {
+            return self::parseXlsx($content);
+        }
+
+        if (substr($content, 0, 8) === "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
+            throw new Exception("File .xls biner tidak didukung. Simpan sebagai .xlsx atau gunakan template .xls dari aplikasi.");
+        }
+
+        return self::parseCsv($filePath);
+    }
+
+    /**
+     * Parser file Excel .xlsx
+     */
+    private static function parseXlsx(string $content): array
+    {
+        try {
+            $workbook = self::readArchiveXml($content, 'xl/workbook.xml');
+            $relationships = self::readArchiveXml($content, 'xl/_rels/workbook.xml.rels');
+        } catch (Throwable $e) {
+            throw new Exception("Format file Excel .xlsx tidak valid.");
+        }
+
+        $workbook->registerXPathNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+        $sheets = $workbook->xpath('//x:sheets/x:sheet');
+        if (empty($sheets)) {
+            return [];
+        }
+
+        $relationshipId = (string) $sheets[0]->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+        $relationships->registerXPathNamespace('p', 'http://schemas.openxmlformats.org/package/2006/relationships');
+        $relationshipNodes = $relationships->xpath('//p:Relationship');
+        $sheetPath = '';
+        foreach ($relationshipNodes as $relationship) {
+            if ((string) $relationship['Id'] === $relationshipId) {
+                $target = (string) $relationship['Target'];
+                $sheetPath = strpos($target, '/') === 0
+                    ? ltrim($target, '/')
+                    : 'xl/' . ltrim($target, '/');
+                break;
+            }
+        }
+
+        if ($sheetPath === '' || strpos($sheetPath, '..') !== false) {
+            throw new Exception("Worksheet pertama pada file Excel tidak ditemukan.");
+        }
+
+        try {
+            $worksheet = self::readArchiveXml($content, $sheetPath);
+        } catch (Throwable $e) {
+            throw new Exception("Worksheet pertama pada file Excel tidak dapat dibaca.");
+        }
+
+        $sharedStrings = [];
+        if (self::readZipEntry($content, 'xl/sharedStrings.xml') !== null) {
+            $sharedStringXml = self::readArchiveXml($content, 'xl/sharedStrings.xml');
+            $sharedStringXml->registerXPathNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+            foreach ($sharedStringXml->xpath('//x:si') as $item) {
+                $item->registerXPathNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                $parts = $item->xpath('.//x:t');
+                $sharedStrings[] = implode('', array_map('strval', $parts));
+            }
+        }
+
+        $worksheet->registerXPathNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+        $xmlRows = $worksheet->xpath('//x:sheetData/x:row');
+        $rawRows = [];
+        $dateColumns = [];
+        foreach ($xmlRows as $xmlRow) {
+            $xmlRow->registerXPathNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+            $rowValues = [];
+            $nextColumn = 0;
+            foreach ($xmlRow->xpath('x:c') as $cell) {
+                $cell->registerXPathNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                $reference = (string) $cell['r'];
+                $columnLetters = preg_replace('/[0-9]/', '', $reference);
+                $columnIndex = 0;
+                if ($columnLetters !== '') {
+                    foreach (str_split(strtoupper($columnLetters)) as $letter) {
+                        $columnIndex = ($columnIndex * 26) + ord($letter) - ord('A') + 1;
+                    }
+                    $columnIndex--;
+                } else {
+                    $columnIndex = $nextColumn;
+                }
+                $nextColumn = $columnIndex + 1;
+
+                $type = (string) $cell['t'];
+                $valueNodes = $cell->xpath('x:v');
+                $value = !empty($valueNodes) ? (string) $valueNodes[0] : '';
+                if ($type === 's') {
+                    $value = $sharedStrings[(int) $value] ?? '';
+                } elseif ($type === 'inlineStr') {
+                    $textNodes = $cell->xpath('.//x:is//x:t');
+                    $value = implode('', array_map('strval', $textNodes));
+                }
+                if (empty($rawRows)) {
+                    $header = strtolower(trim($value));
+                    if (strpos($header, 'tanggal') !== false || strpos($header, 'date') !== false) {
+                        $dateColumns[$columnIndex] = true;
+                    }
+                } elseif (isset($dateColumns[$columnIndex]) && is_numeric($value)) {
+                    $value = self::excelSerialToDate($value);
+                }
+                $rowValues[$columnIndex] = trim($value);
+            }
+
+            if (!empty(array_filter($rowValues, fn($value) => $value !== ''))) {
+                ksort($rowValues);
+                $rawRows[] = array_replace(array_fill(0, max(array_keys($rowValues)) + 1, ''), $rowValues);
+            }
+        }
+
+        return self::rowsToAssociative($rawRows);
+    }
+
+    private static function excelSerialToDate(string $value): string
+    {
+        $days = (int) floor((float) $value);
+        if ($days < 1 || $days > 2958465) {
+            return $value;
+        }
+
+        $baseDate = new DateTimeImmutable($days < 60 ? '1899-12-31' : '1899-12-30');
+        return $baseDate->modify('+' . $days . ' days')->format('Y-m-d');
+    }
+
+    private static function readArchiveXml(string $content, string $path): SimpleXMLElement
+    {
+        $entry = self::readZipEntry($content, $path);
+        if ($entry === null) {
+            throw new Exception("Berkas {$path} tidak ditemukan di dalam Excel.");
+        }
+
+        $xml = @simplexml_load_string($entry, SimpleXMLElement::class, LIBXML_NONET);
+        if ($xml === false) {
+            throw new Exception("Berkas {$path} di dalam Excel tidak valid.");
+        }
+
+        return $xml;
+    }
+
+    private static function readZipEntry(string $content, string $entryName): ?string
+    {
+        $endOffset = strrpos($content, "PK\x05\x06");
+        if ($endOffset === false || $endOffset + 22 > strlen($content)) {
+            throw new Exception("Arsip Excel .xlsx tidak valid.");
+        }
+
+        $endRecord = unpack('vdisk/vdirectoryDisk/vdiskEntries/vtotalEntries/VdirectorySize/VdirectoryOffset/vcommentLength', substr($content, $endOffset + 4, 18));
+        if ($endRecord['totalEntries'] === 0xFFFF
+            || $endRecord['directoryOffset'] === 0xFFFFFFFF
+            || $endRecord['directorySize'] === 0xFFFFFFFF
+            || $endRecord['disk'] !== 0
+            || $endRecord['directoryDisk'] !== 0
+            || $endRecord['diskEntries'] !== $endRecord['totalEntries']
+            || $endOffset + 22 + $endRecord['commentLength'] !== strlen($content)
+            || $endRecord['directoryOffset'] + $endRecord['directorySize'] > $endOffset) {
+            throw new Exception("Format arsip Excel .xlsx tidak didukung atau tidak valid.");
+        }
+
+        $offset = $endRecord['directoryOffset'];
+        $directoryEnd = $offset + $endRecord['directorySize'];
+        for ($i = 0; $i < $endRecord['totalEntries']; $i++) {
+            if ($offset + 46 > $directoryEnd || substr($content, $offset, 4) !== "PK\x01\x02") {
+                throw new Exception("Direktori arsip Excel .xlsx tidak valid.");
+            }
+
+            $header = unpack('vversionMade/vversionNeeded/vflags/vmethod/vmodifiedTime/vmodifiedDate/Vcrc/VcompressedSize/VuncompressedSize/vnameLength/vextraLength/vcommentLength/vdiskStart/vinternalAttributes/VexternalAttributes/VlocalOffset', substr($content, $offset + 4, 42));
+            $nameOffset = $offset + 46;
+            $name = str_replace('\\', '/', substr($content, $nameOffset, $header['nameLength']));
+            $offset = $nameOffset + $header['nameLength'] + $header['extraLength'] + $header['commentLength'];
+            if ($offset > $directoryEnd) {
+                throw new Exception("Direktori arsip Excel .xlsx tidak valid.");
+            }
+
+            if ($name !== $entryName) {
+                continue;
+            }
+
+            if (($header['flags'] & 1) !== 0 || $header['uncompressedSize'] > 67108864) {
+                throw new Exception("Entri Excel .xlsx terenkripsi atau terlalu besar.");
+            }
+
+            $localOffset = $header['localOffset'];
+            if ($localOffset + 30 > strlen($content) || substr($content, $localOffset, 4) !== "PK\x03\x04") {
+                throw new Exception("Entri {$entryName} di dalam Excel tidak valid.");
+            }
+            $localHeader = unpack('vversionNeeded/vflags/vmethod/vmodifiedTime/vmodifiedDate/Vcrc/VcompressedSize/VuncompressedSize/vnameLength/vextraLength', substr($content, $localOffset + 4, 26));
+            $dataOffset = $localOffset + 30 + $localHeader['nameLength'] + $localHeader['extraLength'];
+            if ($dataOffset + $header['compressedSize'] > strlen($content)) {
+                throw new Exception("Entri {$entryName} di dalam Excel terpotong.");
+            }
+
+            $compressed = substr($content, $dataOffset, $header['compressedSize']);
+            if ($header['method'] === 0) {
+                $data = $compressed;
+            } elseif ($header['method'] === 8) {
+                $data = gzinflate($compressed);
+            } else {
+                throw new Exception("Metode kompresi Excel .xlsx tidak didukung.");
+            }
+
+            if ($data === false
+                || strlen($data) !== $header['uncompressedSize']
+                || sprintf('%u', crc32($data)) !== (string) $header['crc']) {
+                throw new Exception("Entri {$entryName} di dalam Excel tidak dapat didekompresi.");
+            }
+
+            return $data;
+        }
+
+        return null;
+    }
+
+    private static function rowsToAssociative(array $rawRows): array
+    {
+        if (count($rawRows) < 2) {
+            return [];
+        }
+
+        $headers = array_map('strtolower', array_map('trim', $rawRows[0]));
+        $result = [];
+        for ($i = 1; $i < count($rawRows); $i++) {
+            $assoc = [];
+            foreach ($headers as $index => $header) {
+                $assoc[$header] = $rawRows[$i][$index] ?? '';
+            }
+            $result[] = $assoc;
+        }
+
+        return $result;
     }
 
     /**
@@ -256,23 +485,7 @@ class ExcelHelper
             }
         }
 
-        if (count($rawRows) < 2) {
-            return [];
-        }
-
-        $headers = array_map('strtolower', array_map('trim', $rawRows[0]));
-        $result = [];
-
-        for ($i = 1; $i < count($rawRows); $i++) {
-            $row = $rawRows[$i];
-            $assoc = [];
-            foreach ($headers as $idx => $h) {
-                $assoc[$h] = $row[$idx] ?? '';
-            }
-            $result[] = $assoc;
-        }
-
-        return $result;
+        return self::rowsToAssociative($rawRows);
     }
 
     /**
@@ -289,7 +502,7 @@ class ExcelHelper
         $firstLine = fgets($handle);
         rewind($handle);
 
-        $delimiter = (substr_count($firstLine, ';') > substr_count($firstLine, ',')) ? ';' : ',';
+        $delimiter = is_string($firstLine) && substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
 
         // Lewati BOM UTF-8 jika ada
         $bom = fread($handle, 3);
@@ -298,7 +511,7 @@ class ExcelHelper
         }
 
         $rawRows = [];
-        while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+        while (($row = fgetcsv($handle, 0, $delimiter, '"', '\\')) !== false) {
             $cleaned = array_map('trim', $row);
             if (!empty(array_filter($cleaned, fn($v) => $v !== ''))) {
                 $rawRows[] = $cleaned;
@@ -306,22 +519,6 @@ class ExcelHelper
         }
         fclose($handle);
 
-        if (count($rawRows) < 2) {
-            return [];
-        }
-
-        $headers = array_map('strtolower', array_map('trim', $rawRows[0]));
-        $result = [];
-
-        for ($i = 1; $i < count($rawRows); $i++) {
-            $row = $rawRows[$i];
-            $assoc = [];
-            foreach ($headers as $idx => $h) {
-                $assoc[$h] = $row[$idx] ?? '';
-            }
-            $result[] = $assoc;
-        }
-
-        return $result;
+        return self::rowsToAssociative($rawRows);
     }
 }

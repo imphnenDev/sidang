@@ -127,6 +127,7 @@ if (is_file($formFile)) {
                                             </td>
                                             <td class="py-2 text-center">
                                                 <?php if ($statusBimbingan === 'diajukan'): ?>
+                                                    <div class="d-flex justify-content-center gap-1">
                                                     <form method="post"
                                                           action="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $mhs['mahasiswa_id'] . '/accept') ?>"
                                                           class="m-0">
@@ -134,6 +135,14 @@ if (is_file($formFile)) {
                                                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Terima
                                                         </button>
                                                     </form>
+                                                    <form method="post"
+                                                          action="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $mhs['mahasiswa_id'] . '/reject') ?>"
+                                                          class="m-0">
+                                                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                            <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Tolak
+                                                        </button>
+                                                    </form>
+                                                    </div>
                                                 <?php elseif ($statusBimbingan !== '' && $statusBimbingan !== 'selesai'): ?>
                                                     <span class="badge rounded-pill badge-aktif fw-semibold">Diterima</span>
                                                 <?php else: ?>
