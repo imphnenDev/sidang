@@ -35,12 +35,16 @@ class RubrikPenilaianModel
                     v.dikunci,
                     CASE
                         WHEN v.dikunci = 0
-                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE()) THEN 1
+                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE())
+                         AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.versi_kriteria_id = v.id)
+                         AND NOT EXISTS (SELECT 1 FROM penilaian_sidang ps WHERE ps.versi_kriteria_id = v.id) THEN 1
                         ELSE 0
                     END AS boleh_hapus,
                     CASE
                         WHEN v.dikunci = 0
-                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE()) THEN 1
+                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE())
+                         AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.versi_kriteria_id = v.id)
+                         AND NOT EXISTS (SELECT 1 FROM penilaian_sidang ps WHERE ps.versi_kriteria_id = v.id) THEN 1
                         ELSE 0
                     END AS boleh_ubah
              FROM versi_kriteria v
@@ -69,12 +73,16 @@ class RubrikPenilaianModel
                     v.dikunci,
                     CASE
                         WHEN v.dikunci = 0
-                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE()) THEN 1
+                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE())
+                         AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.versi_kriteria_id = v.id)
+                         AND NOT EXISTS (SELECT 1 FROM penilaian_sidang ps WHERE ps.versi_kriteria_id = v.id) THEN 1
                         ELSE 0
                     END AS boleh_hapus,
                     CASE
                         WHEN v.dikunci = 0
-                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE()) THEN 1
+                         AND (v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE())
+                         AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.versi_kriteria_id = v.id)
+                         AND NOT EXISTS (SELECT 1 FROM penilaian_sidang ps WHERE ps.versi_kriteria_id = v.id) THEN 1
                         ELSE 0
                     END AS boleh_ubah
              FROM versi_kriteria v
@@ -305,13 +313,19 @@ class RubrikPenilaianModel
     private function versiDapatDiubah($versiId, $jenisSidang)
     {
         $stmt = $this->db->prepare(
-            "SELECT dikunci,
+            "SELECT v.dikunci,
                     CASE
-                        WHEN dikunci_pada IS NULL OR DATE(dikunci_pada) >= CURDATE() THEN 1
+                        WHEN v.dikunci_pada IS NULL OR DATE(v.dikunci_pada) >= CURDATE() THEN 1
                         ELSE 0
-                    END AS belum_tenggat
-             FROM versi_kriteria
-             WHERE id = ? AND jenis_sidang = ?
+                    END AS belum_tenggat,
+                    EXISTS (
+                        SELECT 1 FROM sidang s WHERE s.versi_kriteria_id = v.id
+                    ) AS dipakai_sidang,
+                    EXISTS (
+                        SELECT 1 FROM penilaian_sidang ps WHERE ps.versi_kriteria_id = v.id
+                    ) AS dipakai_penilaian
+             FROM versi_kriteria v
+             WHERE v.id = ? AND v.jenis_sidang = ?
              FOR UPDATE"
         );
         $stmt->execute([(int) $versiId, $jenisSidang]);
@@ -319,7 +333,9 @@ class RubrikPenilaianModel
 
         return $versi !== false
             && (int) $versi['dikunci'] === 0
-            && (int) $versi['belum_tenggat'] === 1;
+            && (int) $versi['belum_tenggat'] === 1
+            && (int) $versi['dipakai_sidang'] === 0
+            && (int) $versi['dipakai_penilaian'] === 0;
     }
 
     private function kunciPeriode($periodeId)
@@ -466,20 +482,7 @@ class RubrikPenilaianModel
         $this->db->beginTransaction();
 
         try {
-            $stmt = $this->db->prepare(
-                "SELECT dikunci,
-                        CASE
-                            WHEN dikunci_pada IS NULL OR DATE(dikunci_pada) >= CURDATE() THEN 1
-                            ELSE 0
-                        END AS boleh_hapus
-                 FROM versi_kriteria
-                 WHERE id = ? AND jenis_sidang = ?
-                 FOR UPDATE"
-            );
-            $stmt->execute([(int) $id, $jenisSidang]);
-            $rubrik = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if ($rubrik === false || !(int) $rubrik['boleh_hapus'] || (int) $rubrik['dikunci'] === 1) {
+            if (!$this->versiDapatDiubah($id, $jenisSidang)) {
                 $this->db->rollBack();
                 return false;
             }

@@ -112,7 +112,7 @@ class RubrikProposal
                     ? 'Kriteria penilaian berhasil ditambahkan.'
                     : ($this->bobotMelebihiBatas($id, $data)
                         ? 'Total bobot kriteria tidak boleh melebihi 100%.'
-                        : 'Rubrik sudah melewati tenggat perubahan atau terkunci.')
+                        : 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.')
             );
         }
 
@@ -173,7 +173,7 @@ class RubrikProposal
                     ? 'Kriteria penilaian berhasil diperbarui.'
                     : ($this->bobotMelebihiBatas($id, $data, $kriteriaId)
                         ? 'Total bobot kriteria tidak boleh melebihi 100%.'
-                        : 'Rubrik sudah melewati tenggat perubahan atau terkunci.')
+                        : 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.')
             );
         }
 
@@ -182,7 +182,7 @@ class RubrikProposal
             $this->redirect('warning', 'Rubrik tidak ditemukan.');
         }
         if ((int) ($rubrik['boleh_ubah'] ?? 0) !== 1) {
-            $this->redirect('warning', 'Rubrik sudah melewati tenggat perubahan atau terkunci.');
+            $this->redirect('warning', 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.');
         }
 
         $data = $this->getFormData();
@@ -198,7 +198,7 @@ class RubrikProposal
         }
 
         if (!$updated) {
-            $this->redirect('warning', 'Periode yang dipilih sudah digunakan atau rubrik terkunci.');
+            $this->redirect('warning', 'Periode yang dipilih sudah digunakan atau rubrik sudah digunakan/terkunci.');
         }
 
         $this->redirect('success', 'Rubrik penilaian proposal berhasil diperbarui.');
@@ -252,7 +252,7 @@ class RubrikProposal
             $this->redirectDetail(
                 $id,
                 $deleted ? 'success' : 'warning',
-                $deleted ? 'Kriteria penilaian berhasil dihapus.' : 'Rubrik sudah melewati tenggat perubahan atau terkunci.'
+                $deleted ? 'Kriteria penilaian berhasil dihapus.' : 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.'
             );
         }
 
@@ -264,7 +264,7 @@ class RubrikProposal
         }
 
         if (!$deleted) {
-            $this->redirect('warning', 'Rubrik tidak dapat dihapus karena tenggat perubahan telah lewat atau rubrik sudah dikunci.');
+            $this->redirect('warning', 'Rubrik tidak dapat dihapus karena sudah digunakan, tenggat perubahan telah lewat, atau rubrik sudah dikunci.');
         }
 
         $this->redirect('success', 'Rubrik penilaian proposal berhasil dihapus.');

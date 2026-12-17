@@ -52,14 +52,14 @@ if ($bolehUbah) {
                 <div class="d-flex justify-content-end align-items-center flex-wrap gap-2 pb-3">
                     <?php if (!$bolehUbah): ?>
                         <small class="text-secondary">
-                            Tenggat perubahan telah lewat atau rubrik terkunci. Kriteria tidak dapat diubah.
+                            Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci. Kriteria tidak dapat diubah.
                         </small>
                     <?php endif; ?>
                     <button type="button" class="btn btn-sidang d-inline-flex align-items-center gap-2"
                             <?php if ($bolehUbah): ?>
                                 data-bs-toggle="modal" data-bs-target="#modalFormRubrikSkripsiKriteria-tambah"
                             <?php else: ?>
-                                disabled title="<?= $e('Tenggat perubahan telah lewat atau rubrik terkunci.') ?>"
+                                disabled title="<?= $e('Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.') ?>"
                             <?php endif; ?>>
                         <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Kriteria
                     </button>

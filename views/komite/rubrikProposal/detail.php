@@ -81,6 +81,10 @@ require __DIR__ . '/formDetail.php';
                                 data-bs-toggle="modal" data-bs-target="#modalFormRubrikKriteria-tambah">
                             <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Kriteria
                         </button>
+                    <?php else: ?>
+                        <small class="text-secondary">
+                            Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci. Kriteria tidak dapat diubah.
+                        </small>
                     <?php endif; ?>
                 </div>
 

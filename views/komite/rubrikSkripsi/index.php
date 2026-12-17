@@ -102,7 +102,7 @@ require __DIR__ . '/form.php';
                                             <td class="py-2 text-center">
                                                 <a class="btn btn-lihat btn-sm"
                                                    href="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id']) ?>">
-                                                    Ubah Rubrik
+                                                    <?= (int) ($row['boleh_ubah'] ?? 0) === 1 ? 'Ubah Rubrik' : 'Lihat Rubrik' ?>
                                                 </a>
                                             </td>
                                             <td class="py-2 text-center">

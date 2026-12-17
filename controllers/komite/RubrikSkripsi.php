@@ -104,7 +104,7 @@ class RubrikSkripsi
             $this->redirectDetail(
                 $id,
                 $created ? 'success' : 'warning',
-                $created ? 'Kriteria penilaian berhasil ditambahkan.' : 'Rubrik sudah melewati tenggat perubahan atau terkunci.'
+                $created ? 'Kriteria penilaian berhasil ditambahkan.' : 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.'
             );
         }
 
@@ -157,7 +157,7 @@ class RubrikSkripsi
             $this->redirectDetail(
                 $id,
                 $updated ? 'success' : 'warning',
-                $updated ? 'Kriteria penilaian berhasil diperbarui.' : 'Rubrik sudah melewati tenggat perubahan atau terkunci.'
+                $updated ? 'Kriteria penilaian berhasil diperbarui.' : 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.'
             );
         }
 
@@ -166,7 +166,7 @@ class RubrikSkripsi
             $this->redirect('warning', 'Rubrik tidak ditemukan.');
         }
         if ((int) ($rubrik['boleh_ubah'] ?? 0) !== 1) {
-            $this->redirect('warning', 'Rubrik sudah melewati tenggat perubahan atau terkunci.');
+            $this->redirect('warning', 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.');
         }
 
         $data = $this->getFormData();
@@ -182,7 +182,7 @@ class RubrikSkripsi
         }
 
         if (!$updated) {
-            $this->redirect('warning', 'Periode yang dipilih sudah digunakan atau rubrik terkunci.');
+            $this->redirect('warning', 'Periode yang dipilih sudah digunakan atau rubrik sudah digunakan/terkunci.');
         }
 
         $this->redirect('success', 'Rubrik penilaian skripsi berhasil diperbarui.');
@@ -236,7 +236,7 @@ class RubrikSkripsi
             $this->redirectDetail(
                 $id,
                 $deleted ? 'success' : 'warning',
-                $deleted ? 'Kriteria penilaian berhasil dihapus.' : 'Rubrik sudah melewati tenggat perubahan atau terkunci.'
+                $deleted ? 'Kriteria penilaian berhasil dihapus.' : 'Rubrik sudah digunakan, melewati tenggat perubahan, atau terkunci.'
             );
         }
 
@@ -248,7 +248,7 @@ class RubrikSkripsi
         }
 
         if (!$deleted) {
-            $this->redirect('warning', 'Rubrik tidak dapat dihapus karena tenggat perubahan telah lewat atau rubrik sudah dikunci.');
+            $this->redirect('warning', 'Rubrik tidak dapat dihapus karena sudah digunakan, tenggat perubahan telah lewat, atau rubrik sudah dikunci.');
         }
 
         $this->redirect('success', 'Rubrik penilaian skripsi berhasil dihapus.');
