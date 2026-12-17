@@ -70,16 +70,32 @@ $menuHref = $menuHref ?? static function ($url) {
                                     </a>
 
                                 <?php else: ?>
-                                    <?php $gid = 'sbGroup' . $gi; ?>
+                                    <?php
+                                    $gid = 'sbGroup' . $gi;
+                                    $groupHasActiveChild = false;
+                                    foreach ($item['children'] as $child) {
+                                        $childUrl = trim($child['url'] ?? '', '/');
+                                        if (
+                                            $childUrl !== ''
+                                            && $childUrl !== '#'
+                                            && ($activeUrl === $childUrl || strpos($activeUrl, $childUrl . '/') === 0)
+                                        ) {
+                                            $groupHasActiveChild = true;
+                                            break;
+                                        }
+                                    }
+                                    ?>
                                     <div class="sb-group">
                                         <a href="#<?= $gid ?>"
-                                           class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1 text-decoration-none"
-                                           data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="<?= $gid ?>">
+                                           class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1 text-decoration-none <?= $groupHasActiveChild ? '' : 'collapsed' ?>"
+                                           data-bs-toggle="collapse" role="button"
+                                           aria-expanded="<?= $groupHasActiveChild ? 'true' : 'false' ?>"
+                                           aria-controls="<?= $gid ?>">
                                             <i class="bi <?= $e($item['icon'] ?? 'bi-circle') ?> fs-6"></i>
                                             <span><?= $e($item['label']) ?></span>
                                             <i class="bi bi-chevron-up sb-chevron ms-auto"></i>
                                         </a>
-                                        <div class="collapse show" id="<?= $gid ?>">
+                                        <div class="collapse <?= $groupHasActiveChild ? 'show' : '' ?>" id="<?= $gid ?>">
                                             <?php foreach ($item['children'] as $child): ?>
                                                 <?php
                                                 $cu       = trim($child['url'] ?? '', '/');
