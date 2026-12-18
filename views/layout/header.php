@@ -228,8 +228,28 @@ $notifBadgeLabel  = $notifUnreadCount > 99 ? '99+' : (string) $notifUnreadCount;
                 </nav>
             </div>
 
-            <!-- kanan: notifikasi + user -->
+            <!-- kanan: mode testing + notifikasi + user -->
             <div class="ms-auto d-flex align-items-center">
+                <?php
+                $isTestingModeActive = class_exists('KegiatanGuard') && !KegiatanGuard::isEnforcementEnabled();
+                if ($isTestingModeActive):
+                    $isSuperadminUser = !empty($_SESSION['user_id']) && class_exists('AccessControl') && AccessControl::isSuperadmin((int) $_SESSION['user_id']);
+                ?>
+                    <?php if ($isSuperadminUser): ?>
+                        <a href="<?= $e(BASE_URL . '/komite/pengaturan-sistem') ?>"
+                           class="badge rounded-pill bg-warning text-dark text-decoration-none d-inline-flex align-items-center gap-1 px-3 py-2 me-3"
+                           title="Klik untuk mengatur Mode Testing">
+                            <i class="bi bi-tools" aria-hidden="true"></i>
+                            <span>Mode Testing</span>
+                        </a>
+                    <?php else: ?>
+                        <span class="badge rounded-pill bg-warning text-dark d-inline-flex align-items-center gap-1 px-3 py-2 me-3"
+                              title="Pembatasan jadwal kegiatan sedang dinonaktifkan untuk kebutuhan testing">
+                            <i class="bi bi-tools" aria-hidden="true"></i>
+                            <span>Mode Testing</span>
+                        </span>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <?php if (!empty($_SESSION['user_id'])): ?>
                 <div class="dropdown notif-dropdown me-3"
                      id="notifDropdown"
@@ -354,7 +374,22 @@ $notifBadgeLabel  = $notifUnreadCount > 99 ? '99+' : (string) $notifUnreadCount;
 
         <div class="flex-grow-1 overflow-auto p-4 content-wrapper">
             <?php
-            if (class_exists('KegiatanGuard') && !empty($slug)) {
+            if (!empty($isTestingModeActive)): ?>
+                <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 py-2 mb-3" role="alert">
+                    <div class="d-flex align-items-center gap-2 small">
+                        <i class="bi bi-tools fs-6 flex-shrink-0" aria-hidden="true"></i>
+                        <div>
+                            <strong>Mode Testing Aktif:</strong>
+                            Pembatasan jadwal kegiatan akademik sedang dinonaktifkan (bypass aktif). Semua modul dapat diakses tanpa batas tanggal kegiatan.
+                        </div>
+                    </div>
+                    <?php if (!empty($isSuperadminUser)): ?>
+                        <a href="<?= $e(BASE_URL . '/komite/pengaturan-sistem') ?>" class="btn btn-sm btn-outline-dark py-0 px-2">
+                            Pengaturan
+                        </a>
+                    <?php endif; ?>
+                </div>
+            <?php elseif (class_exists('KegiatanGuard') && !empty($slug)):
                 $guardSlug = preg_replace('/\/\d+.*$/', '', trim((string) $slug, '/'));
                 $kegiatanGuardStatus = KegiatanGuard::checkModule($guardSlug);
                 if ($kegiatanGuardStatus['gated'] && !$kegiatanGuardStatus['allowed']): ?>
@@ -366,13 +401,6 @@ $notifBadgeLabel  = $notifUnreadCount > 99 ? '99+' : (string) $notifUnreadCount;
                             Perubahan atau pengajuan pada modul ini sementara dinonaktifkan.
                         </div>
                     </div>
-                <?php elseif ($kegiatanGuardStatus['gated'] && !$kegiatanGuardStatus['enforcement_enabled']): ?>
-                    <div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-3" role="alert">
-                        <i class="bi bi-tools flex-shrink-0" aria-hidden="true"></i>
-                        <div class="small">
-                            <strong>Mode Testing Aktif:</strong> Pembatasan jadwal kegiatan sedang dinonaktifkan oleh Super Admin.
-                        </div>
-                    </div>
                 <?php endif;
-            }
+            endif;
             ?>
