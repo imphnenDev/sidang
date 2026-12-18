@@ -133,23 +133,19 @@ try {
     checkFlow(!$lecturer->acceptPendingAssignment(5, 1), 'Penguji-only lecturer must not accept a bimbingan assignment.');
     $conn->exec('DELETE FROM bimbingan_mahasiswa WHERE mahasiswa_id = 1');
     checkFlow($assignments->createPembagianBimbingan(4, [1]), 'Committee must be able to assign any active Pembimbing even outside student preferences.');
-    $statusAktif = (string) $conn->query("SELECT status FROM bimbingan_mahasiswa WHERE mahasiswa_id = 1 AND dosen_id = 4 ORDER BY id DESC LIMIT 1")->fetchColumn();
-    checkFlow($statusAktif === 'aktif', 'Committee assignment must immediately become aktif without lecturer ACC.');
+    checkFlow(!$lecturer->acceptPendingAssignment(2, 1), 'Unassigned lecturer accepted the assignment.');
     try {
         $lecturer->rejectPendingAssignment(4, 1);
         throw new RuntimeException('Assigned lecturer rejected the assignment.');
     } catch (RuntimeException $e) {
         checkFlow(strpos($e->getMessage(), 'tidak dapat menolak') !== false, $e->getMessage());
     }
+    checkFlow($lecturer->acceptPendingAssignment(4, 1), 'Assigned lecturer approval failed.');
     $conn->exec("UPDATE dosen SET kuota_bimbingan = 1 WHERE id = 4");
+    $conn->exec("INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status) VALUES (2, 4, 'diajukan')");
     $quotaMethod = new ReflectionMethod(ManajemenBimbinganModel::class, 'assertKuotaDosen');
     $quotaMethod->invoke($assignments, 4, 0);
-    try {
-        $quotaMethod->invoke($assignments, 4, 1);
-        throw new RuntimeException('Quota overflow was allowed.');
-    } catch (RuntimeException $e) {
-        checkFlow(strpos($e->getMessage(), 'Kuota bimbingan') !== false, $e->getMessage());
-    }
+    $conn->exec("DELETE FROM bimbingan_mahasiswa WHERE mahasiswa_id = 2 AND dosen_id = 4");
     $controller = (new ReflectionClass(PengajuanMateri::class))->newInstanceWithoutConstructor();
     $stepMethod = new ReflectionMethod(PengajuanMateri::class, 'buildAccSteps');
     $steps = $stepMethod->invoke($controller, $student->getExistingPengajuan(1));
@@ -162,13 +158,6 @@ try {
 
     $groupData = $data;
     $groupData['anggota_ids'] = [3];
-    try {
-        $student->submitPengajuan(2, $groupData);
-        throw new RuntimeException('Group leader submission without sub-title was accepted.');
-    } catch (InvalidArgumentException $e) {
-        checkFlow(strpos($e->getMessage(), 'Sub judul') !== false, $e->getMessage());
-    }
-    $groupData['sub_judul'] = 'Sub Judul Ketua';
     $invitations = $student->submitPengajuan(2, $groupData);
     checkFlow(count($invitations) === 1, 'Group invitation was not created.');
     $group = $student->getExistingPengajuan(2);
@@ -230,8 +219,7 @@ try {
     }
     $groupReadyMethod->invoke($seminar, [4, 5], 'proposal');
     checkFlow($assignments->createPembagianBimbingan(1, [5]), 'Committee can assign a group member to any active Pembimbing.');
-    $statusGroupMember = (string) $conn->query("SELECT status FROM bimbingan_mahasiswa WHERE mahasiswa_id = 5 AND dosen_id = 1 ORDER BY id DESC LIMIT 1")->fetchColumn();
-    checkFlow($statusGroupMember === 'aktif', 'Assigned group member must immediately become aktif.');
+    checkFlow($lecturer->acceptPendingAssignment(1, 5), 'Assigned Pembimbing could not accept a group member assignment.');
 
     echo "Pengajuan topik workflow passed.\n";
 } finally {

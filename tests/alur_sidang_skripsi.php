@@ -6,7 +6,7 @@ require_once __DIR__ . '/../models/PengajuanSidangModel.php';
 require_once __DIR__ . '/../models/SidangModel.php';
 require_once __DIR__ . '/../models/RevisiSkripsiDosenModel.php';
 
-function renderSkripsiUlang($boleh, $pesan = null, $reportLink = 'https://example.com/?file=laporan-skripsi')
+function renderSkripsiUlang($boleh, $pesan = null)
 {
     $advisor = ['nama' => 'Pembimbing'];
     $completedCount = 10;

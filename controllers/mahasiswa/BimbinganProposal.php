@@ -48,7 +48,6 @@ class BimbinganProposal
             'sessions' => $this->model->getLogbooksForMahasiswa($mahasiswaId, $page['tahap']),
             'bookings' => $this->model->getBookingsForMahasiswa($mahasiswaId, $page['tahap']),
             'persetujuan' => $this->model->getPersetujuanForMahasiswa($mahasiswaId, $page['tahap']),
-            'reportLink' => $this->model->getReportLinkForMahasiswa($mahasiswaId, $page['tahap']),
             'dapatMengajukanUlang' => $page['tahap'] === 'proposal'
                 ? $this->model->dapatMengajukanUlangProposal($mahasiswaId) : $skripsiUlang['boleh'],
             'pesanUlangSkripsi' => $skripsiUlang['pesan'],
@@ -80,10 +79,6 @@ class BimbinganProposal
 
         if ($actionType === 'logbook') {
             $this->storeLogbook($page, $mahasiswaId);
-            return;
-        }
-        if ($actionType === 'link_laporan') {
-            $this->storeReportLink($page, $mahasiswaId);
             return;
         }
         if ($actionType === 'ajukan') {
@@ -145,7 +140,7 @@ class BimbinganProposal
         } catch (Throwable $e) {
             $this->redirectWithFlash($page, 'danger', $e->getMessage());
         }
-        $buktiFoto = $validated['base64'];
+        $buktiFoto = $validated['bytes'];
         $mime = $validated['mime'];
 
         $parsedDate = DateTimeImmutable::createFromFormat('Y-m-d', $tanggal);
@@ -209,21 +204,6 @@ class BimbinganProposal
         $this->redirectWithFlash($page, 'success', 'Perbaikan logbook berhasil diajukan ulang kepada dosen pembimbing.');
     }
 
-    private function storeReportLink(array $page, $mahasiswaId)
-    {
-        $minimalBimbingan = $this->resolveMinimalBimbingan($page['tahap']);
-        $linkLaporan = trim((string) ($_POST['link_laporan'] ?? ''));
-
-        try {
-            $this->model->saveReportLinkForMahasiswa($mahasiswaId, $page['tahap'], $minimalBimbingan, $linkLaporan);
-        } catch (Throwable $e) {
-            $this->redirectWithFlash($page, 'danger', $e->getMessage());
-        }
-
-        $label = $page['label'] ?? ($page['tahap'] === 'skripsi' ? 'Skripsi' : 'Proposal');
-        $this->redirectWithFlash($page, 'success', "Link file laporan {$label} berhasil disimpan. Selanjutnya Anda dapat mengajukan ke dosen pembimbing.");
-    }
-
     private function storePengajuan(array $page, $mahasiswaId)
     {
         $minimalBimbingan = $this->resolveMinimalBimbingan($page['tahap']);
@@ -266,7 +246,7 @@ class BimbinganProposal
 
         header('Content-Type: ' . ($evidence['bukti_foto_mime'] ?: 'application/octet-stream'));
         header('Content-Disposition: inline; filename="' . rawurlencode($evidence['bukti_foto_nama'] ?: 'bukti-bimbingan') . '"');
-        echo UploadEvidenceValidator::decodeStoredPhoto($evidence['bukti_foto']);
+        echo $evidence['bukti_foto'];
     }
 
     protected function checkStageEligibility($mahasiswaId)

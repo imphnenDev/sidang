@@ -143,8 +143,7 @@ class ManajemenBimbinganSemproModel
                 l.id AS logbook_id,
                 l.materi_pembahasan AS ringkasan,
                 l.capaian,
-                l.status AS status_logbook,
-                l.bukti_foto IS NOT NULL AS has_bukti_foto
+                l.status AS status_logbook
             FROM bimbingan b
             JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
             LEFT JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
@@ -156,22 +155,6 @@ class ManajemenBimbinganSemproModel
         $stmt->execute($mahasiswaIds);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function getEvidenceByLogbookId($logbookId)
-    {
-        $stmt = $this->conn->prepare("
-            SELECT l.bukti_foto, l.bukti_foto_mime, l.bukti_foto_nama
-              FROM logbook_mahasiswa l
-              JOIN bimbingan b ON b.id = l.bimbingan_id
-             WHERE l.id = :logbook_id
-               AND b.tahap = 'proposal'
-               AND l.bukti_foto IS NOT NULL
-             LIMIT 1
-        ");
-        $stmt->execute([':logbook_id' => (int) $logbookId]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row === false ? null : $row;
     }
 
     private function fromBimbinganProposal()

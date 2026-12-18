@@ -123,17 +123,7 @@ class ManajemenBimbinganModel
     {
         $roleCond = $this->pembimbingRoleCondition('d');
         $stmt = $this->conn->prepare("
-            SELECT d.id AS dosen_id,
-                   d.nama AS dosen,
-                   d.nip,
-                   COALESCE(d.keahlian, '') AS keahlian,
-                   COALESCE(d.kuota_bimbingan, 10) AS kuota_bimbingan,
-                   (
-                       SELECT COUNT(*)
-                         FROM bimbingan_mahasiswa bm_q
-                        WHERE bm_q.dosen_id = d.id
-                          AND LOWER(TRIM(bm_q.status)) <> 'selesai'
-                   ) AS terpakai
+            SELECT d.id AS dosen_id, d.nama AS dosen, d.nip
             FROM dosen d
             JOIN akun a ON a.id = d.akun_id AND a.status = 'aktif'
             WHERE {$roleCond}
@@ -303,7 +293,7 @@ class ManajemenBimbinganModel
             $stmtAssignments = $this->getActiveAssignments($mahasiswaIds);
             $stmt = $this->conn->prepare(
                 "INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status)
-                 VALUES (?, ?, 'aktif')"
+                 VALUES (?, ?, 'diajukan')"
             );
             foreach ($mahasiswaIds as $mahasiswaId) {
                 if (!empty($stmtAssignments[$mahasiswaId])) {
@@ -374,6 +364,7 @@ class ManajemenBimbinganModel
                 $this->conn->rollBack();
                 return false;
             }
+            $this->assertKuotaDosen((int) $dosenId, count($mahasiswaBaru));
 
             foreach ($mahasiswaBaru as $mahasiswaId) {
                 if (!empty($stmtAssignments[$mahasiswaId])) {
@@ -394,17 +385,13 @@ class ManajemenBimbinganModel
                 $stmt->execute(array_merge([(int) $dosenId], $mahasiswaDilepas));
             }
 
-            if ($mahasiswaBaru) {
-                $this->assertKuotaDosen((int) $dosenId, count($mahasiswaBaru));
-            }
-
             foreach (array_intersect($mahasiswaIds, $mahasiswaSaatIni) as $mahasiswaId) {
                 $this->selesaikanPenugasanLain($mahasiswaId, (int) $dosenId);
             }
             if ($mahasiswaBaru) {
                 $stmtInsert = $this->conn->prepare(
                     "INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status)
-                     VALUES (?, ?, 'aktif')"
+                     VALUES (?, ?, 'diajukan')"
                 );
                 foreach ($mahasiswaBaru as $mahasiswaId) {
                     $stmtInsert->execute([$mahasiswaId, (int) $dosenId]);
@@ -488,12 +475,12 @@ class ManajemenBimbinganModel
             "SELECT COUNT(*)
                FROM bimbingan_mahasiswa
               WHERE dosen_id = ?
-                AND LOWER(TRIM(status)) <> 'selesai'"
+                AND LOWER(TRIM(status)) = 'aktif'"
         );
         $stmt->execute([$dosenId]);
         $terpakai = (int) $stmt->fetchColumn();
         if ($terpakai + (int) $additional > (int) $kuota) {
-            throw new RuntimeException("Kuota bimbingan dosen sudah penuh ({$terpakai}/{$kuota}).");
+            throw new RuntimeException('Kuota bimbingan dosen sudah penuh.');
         }
     }
 

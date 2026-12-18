@@ -431,13 +431,6 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="pm-label">Judul Penelitian Anda <span class="text-danger">*</span></label>
-                                            <input type="text" name="judul" class="form-control form-control-sm"
-                                                   maxlength="255" value="<?= $e($inv['judul_usulan'] ?? '') ?>"
-                                                   placeholder="Masukkan judul penelitian Anda sendiri..." required>
-                                        </div>
-
-                                        <div class="mb-3">
                                             <label class="pm-label">Sub Judul Anda <span class="text-danger">*</span></label>
                                             <input type="text" name="sub_judul" class="form-control form-control-sm"
                                                    maxlength="255" placeholder="Masukkan sub judul penelitian Anda..." required>
@@ -664,7 +657,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                                 <option value="">Pilih Dosen <?= $idx + 1 ?></option>
                                 <?php foreach ($dosenList as $d): ?>
                                     <option value="<?= (int) $d['id'] ?>" <?= $selectedVal === (int) $d['id'] ? 'selected' : '' ?>>
-                                        <?= $e($d['nama'] . (trim((string) ($d['keahlian'] ?? '')) !== '' ? ' — ' . $d['keahlian'] : '')) ?>
+                                        <?= $e($d['nama']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -1025,9 +1018,8 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
         </div>
 
         <?php if ($step === 'confirm'): ?>
-            <?php $ubahDataUrl = BASE_URL . '/' . $slug . (($existing && strtolower((string) ($existing['status_pendaftaran'] ?? '')) === 'ditolak') ? '?ulang=1' : ''); ?>
             <div class="d-flex justify-content-end gap-2">
-                <a href="<?= $e($ubahDataUrl) ?>" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-3">
+                <a href="<?= $e(BASE_URL . '/' . $slug) ?>" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-3">
                     Ubah Data
                 </a>
                 <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/submit') ?>" class="m-0">
@@ -1091,9 +1083,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
             : form.querySelector('.js-reference-list[data-label="Internasional"] + .js-add-reference');
         while (titleInputs.length < values.length && button) {
             button.click();
-            const nextIndex = titleInputs.length;
-            titleInputs.push(form.querySelectorAll('[name="' + prefix + '_judul[]"]')[nextIndex]);
-            urlInputs.push(form.querySelectorAll('[name="' + prefix + '_url[]"]')[nextIndex]);
+            titleInputs.push(form.querySelectorAll('[name="' + prefix + '_judul[]"]')[titleInputs.length]);
         }
         values.forEach(function (value, index) {
             if (titleInputs[index]) titleInputs[index].value = value.judul || '';
@@ -1339,7 +1329,6 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
     form.addEventListener('input', saveFormCache);
     form.addEventListener('change', saveFormCache);
     restoreFormCache();
-    syncTopikControls();
 })();
 </script>
 <?php endif; ?>

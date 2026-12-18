@@ -18,7 +18,6 @@ $advisor          = $advisor ?? null;
 $availableSlots   = $availableSlots ?? [];
 $sessions         = $sessions ?? [];
 $persetujuan      = $persetujuan ?? null;
-$reportLink       = trim((string) ($reportLink ?? ''));
 $completedCount   = (int) ($completedCount ?? 0);
 $minimalBimbingan = (int) ($minimalBimbingan ?? 3);
 $flash            = $flash ?? null;
@@ -123,45 +122,15 @@ if (is_file($formFile)) {
                                     Catatan penolakan: <?= $e($persetujuan['catatan']) ?>
                                 </div>
                             <?php endif; ?>
-                            <?php if ($reportLink !== ''): ?>
-                                <div class="small text-secondary mt-2">
-                                    Link File Laporan:
-                                    <a href="<?= $e($reportLink) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-break">
-                                        <?= $e($reportLink) ?>
-                                    </a>
-                                </div>
-                            <?php elseif ($advisor && $persetujuanStatus !== 'menunggu' && !($persetujuanStatus === 'disetujui' && empty($dapatMengajukanUlang))): ?>
-                                <div class="small text-muted mt-1">
-                                    Tambahkan link file laporan proposal terlebih dahulu sebelum mengajukan seminar.
-                                </div>
-                            <?php endif; ?>
                         <?php else: ?>
                             <div class="d-flex align-items-center gap-2 text-danger fw-semibold small">
                                 <span class="mhs-dot mhs-dot-deadline"></span>
-                                <span>Belum Memenuhi Syarat <?= $e($syaratLabel) ?> (<?= $completedCount ?>/<?= $minimalBimbingan ?> pertemuan disetujui)</span>
+                                <span>Belum Memenuhi Syarat <?= $e($syaratLabel) ?></span>
                             </div>
                         <?php endif; ?>
                     </div>
 
-                    <?php
-                        $canEditLink = $memenuhiSyarat && $advisor
-                            && $persetujuanStatus !== 'menunggu'
-                            && !($persetujuanStatus === 'disetujui' && empty($dapatMengajukanUlang));
-                    ?>
-                    <div class="d-flex flex-wrap gap-2">
-                        <?php if ($canEditLink): ?>
-                            <button type="button"
-                                    class="btn btn-outline-primary px-3 py-2 fw-semibold"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalLinkLaporan">
-                                <i class="bi bi-link-45deg me-1"></i><?= $reportLink !== '' ? 'Ubah Link Laporan' : 'Tambah Link Laporan' ?>
-                            </button>
-                        <?php else: ?>
-                            <button type="button" class="btn btn-outline-secondary px-3 py-2 fw-semibold" disabled>
-                                <i class="bi bi-link-45deg me-1"></i><?= $reportLink !== '' ? 'Link Laporan Tersimpan' : 'Tambah Link Laporan' ?>
-                            </button>
-                        <?php endif; ?>
-
+                    <div>
                         <?php if (!$memenuhiSyarat || !$advisor): ?>
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 <?= $e($ajukanLabel) ?>
@@ -173,11 +142,6 @@ if (is_file($formFile)) {
                         <?php elseif ($persetujuanStatus === 'disetujui' && empty($dapatMengajukanUlang)): ?>
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 Sudah Disetujui
-                            </button>
-                        <?php elseif ($reportLink === ''): ?>
-                            <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled
-                                    title="Tambahkan link file laporan terlebih dahulu">
-                                <?= $e($ajukanLabel) ?>
                             </button>
                         <?php else: ?>
                             <button type="button"
@@ -266,8 +230,6 @@ if (is_file($formFile)) {
 
                                     <?php if ($statusRaw === 'menunggu'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Menunggu Review</span>
-                                    <?php elseif ($statusRaw === 'disetujui'): ?>
-                                        <span class="badge badge-selesai fw-semibold px-3 py-2 rounded-2">Disetujui</span>
                                     <?php elseif ($statusRaw === 'dijadwalkan' || $statusRaw === 'terjadwal'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Terjadwal</span>
                                     <?php elseif ($statusRaw === 'logbook_belum_diisi'): ?>

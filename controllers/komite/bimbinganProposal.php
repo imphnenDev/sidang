@@ -61,7 +61,6 @@ class BimbinganProposal
                 'tempat' => $session['tempat'] ?? '',
                 'ringkasan' => $session['ringkasan'] ?? '',
                 'capaian' => $session['capaian'] ?? '',
-                'has_bukti_foto' => !empty($session['has_bukti_foto']),
                 'status_raw' => $session['status_logbook'] ?? $session['status_bimbingan'],
             ];
         }
@@ -89,26 +88,6 @@ class BimbinganProposal
             'minimalBimbingan' => $minimumSessions,
             'flash' => $this->pullFlash(),
         ]);
-    }
-
-    public function foto($id)
-    {
-        $logbookId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($logbookId === false || $logbookId < 1) {
-            http_response_code(404);
-            echo 'Bukti foto tidak ditemukan.';
-            return;
-        }
-        $evidence = $this->model->getEvidenceByLogbookId((int) $logbookId);
-        if ($evidence === null) {
-            http_response_code(404);
-            echo 'Bukti foto tidak ditemukan.';
-            return;
-        }
-        require_once __DIR__ . '/../../core/UploadEvidenceValidator.php';
-        header('Content-Type: ' . ($evidence['bukti_foto_mime'] ?: 'application/octet-stream'));
-        header('Content-Disposition: inline; filename="' . rawurlencode($evidence['bukti_foto_nama'] ?: 'bukti-bimbingan') . '"');
-        echo UploadEvidenceValidator::decodeStoredPhoto($evidence['bukti_foto']);
     }
 
     private function getStatusLabel(array $row, $minimumSessions)

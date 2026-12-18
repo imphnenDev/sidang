@@ -37,7 +37,7 @@ class PengajuanMateriModel
     public function getDosenList()
     {
         $stmt = $this->db->query(
-            "SELECT d.id, d.nama, d.nip, COALESCE(d.keahlian, '') AS keahlian
+            "SELECT d.id, d.nama, d.nip
                FROM dosen d
                JOIN akun a ON a.id = d.akun_id
               WHERE a.status = 'aktif'
@@ -743,15 +743,6 @@ class PengajuanMateriModel
         $subJudulLength = function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul);
         if ($subJudulLength > 255) {
             throw new InvalidArgumentException('Sub judul penelitian maksimal 255 karakter.');
-        }
-        $anggotaRaw = array_values(array_unique(array_filter(
-            array_map('intval', $data['anggota_ids'] ?? []),
-            static function ($id) use ($mahasiswaId) {
-                return $id > 0 && $id !== (int) $mahasiswaId;
-            }
-        )));
-        if (!empty($anggotaRaw) && $subJudul === '') {
-            throw new InvalidArgumentException('Sub judul wajib diisi untuk materi berkelompok.');
         }
         $topikUsulanLength = function_exists('mb_strlen') ? mb_strlen($topikUsulan, 'UTF-8') : strlen($topikUsulan);
         if (($topikDosenId > 0) === ($topikUsulan !== '')) {

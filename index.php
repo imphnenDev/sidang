@@ -219,7 +219,6 @@ if (!class_exists($controllerName)) {
 
 $methodAllowed = $action === 'logout'
     || ($action === 'change-password' && in_array($method, ['GET', 'POST'], true))
-    || (in_array($action, ['respon-undangan', 'responUndangan'], true) && in_array($method, ['GET', 'POST'], true))
     || ($expectsPost ? $method === 'POST' : $method === 'GET');
 
 // Validate HTTP method
@@ -254,40 +253,31 @@ if (!empty($_SESSION['user_id']) && !empty($_SESSION['password_must_change'])
 
 // Role-based access control untuk folder role (komite/, dosen/, mahasiswa/)
 $requiredRole = trim($roleDir, '/');
-$isSignedInvitationRequest = $requiredRole === 'mahasiswa'
-    && $canonicalPage === 'pengajuan-materi'
-    && in_array($action, ['respon-undangan', 'responUndangan'], true)
-    && (
-        ($method === 'GET' && !empty($_GET['sig']) && !empty($_GET['id']))
-        || ($method === 'POST' && !empty($_POST['sig']) && !empty($_POST['anggota_kelompok_id']))
-    );
 if ($requiredRole !== '' && in_array($requiredRole, ['komite', 'dosen', 'mahasiswa'], true)) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
 
-    $accessModule = $requiredRole . '/' . $canonicalPage;
-    if (!$isSignedInvitationRequest || !empty($_SESSION['user_id'])) {
-        if (empty($_SESSION['user_id'])) {
-            if ($method === 'GET') {
-                header('Location: ' . BASE_URL . '/auth');
-            } else {
-                http_response_code(401);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(['error' => '401 - Silakan login terlebih dahulu']);
-            }
-            exit;
+    if (empty($_SESSION['user_id'])) {
+        if ($method === 'GET') {
+            header('Location: ' . BASE_URL . '/auth');
+        } else {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['error' => '401 - Silakan login terlebih dahulu']);
         }
+        exit;
+    }
 
-        $requiredPermission = AccessControl::permissionForRequest($method, $action);
-        if (!AccessControl::allows(
-            $_SESSION['user_id'],
-            $_SESSION['user_tipe'] ?? '',
-            $accessModule,
-            $requiredPermission
-        )) {
-            renderForbidden('Role Anda belum diberikan izin untuk halaman atau tindakan ini.');
-        }
+    $accessModule = $requiredRole . '/' . $canonicalPage;
+    $requiredPermission = AccessControl::permissionForRequest($method, $action);
+    if (!AccessControl::allows(
+        $_SESSION['user_id'],
+        $_SESSION['user_tipe'] ?? '',
+        $accessModule,
+        $requiredPermission
+    )) {
+        renderForbidden('Role Anda belum diberikan izin untuk halaman atau tindakan ini.');
     }
 
     if ($method === 'POST') {

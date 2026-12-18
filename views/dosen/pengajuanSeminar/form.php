@@ -68,15 +68,15 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
 
                         <div class="mt-3">
                             <div class="form-label fw-semibold small">Link File Laporan Seminar Proposal</div>
-                            <div class="rounded-2 border bg-light px-3 py-2 small text-break">
-                                <?php if (!empty($item['link_file'])): ?>
-                                    <a href="<?= htmlspecialchars((string) $item['link_file'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">
-                                        <?= htmlspecialchars((string) $item['link_file'], ENT_QUOTES, 'UTF-8') ?>
+                            <?php if (!empty($item['link_file'])): ?>
+                                <div class="rounded-2 border bg-light px-3 py-2 text-break">
+                                    <a href="<?= htmlspecialchars($item['link_file']) ?>" target="_blank" rel="noopener noreferrer">
+                                        <?= htmlspecialchars($item['link_file']) ?>
                                     </a>
-                                <?php else: ?>
-                                    <span class="text-muted">-</span>
-                                <?php endif; ?>
-                            </div>
+                                </div>
+                            <?php else: ?>
+                                <div class="rounded-2 border bg-light px-3 py-2 text-muted">-</div>
+                            <?php endif; ?>
                         </div>
 
                         <?php if (!empty($item['catatan'])): ?>

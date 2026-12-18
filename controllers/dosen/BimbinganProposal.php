@@ -185,36 +185,24 @@ class BimbinganProposal
             NotificationMailer::sendLogbookReviewed($logbookId, $status, $catatan);
         } catch (\Throwable $ignored) {}
 
+        // Auto-persetujuan: cek apakah mahasiswa sudah memenuhi syarat minimal bimbingan
+        if ($status === 'disetujui') {
+            try {
+                $minimal = $this->model->getMinimumSessions($pageConfig['tahap']);
+                if ($minimal !== null) {
+                    // Hitung logbook disetujui menggunakan BimbinganMahasiswaModel (lewat subquery)
+                    $approvedCount = $this->countApprovedLogbooks($mahasiswaId, $dosenId, $pageConfig['tahap']);
+                    if ($approvedCount >= $minimal) {
+                        $this->maybeCreateAutoPersetujuan($mahasiswaId, $dosenId, $pageConfig['tahap'], $approvedCount, $minimal);
+                    }
+                }
+            } catch (\Throwable $ignored) {}
+        }
+
         $message = $status === 'disetujui'
             ? 'Logbook berhasil disetujui.'
             : 'Catatan revisi berhasil dikirim kepada mahasiswa.';
         $this->redirectWithFlash($pageConfig, $mahasiswaId, 'success', $message);
-    }
-
-    public function foto($id)
-    {
-        $dosenId = $this->requireDosenId();
-        if ($dosenId === null) {
-            return;
-        }
-        $logbookId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($logbookId === false || $logbookId < 1) {
-            http_response_code(404);
-            echo 'Bukti foto tidak ditemukan.';
-            return;
-        }
-
-        $evidence = $this->model->getEvidenceForDosen($dosenId, (int) $logbookId);
-        if ($evidence === null) {
-            http_response_code(404);
-            echo 'Bukti foto tidak ditemukan.';
-            return;
-        }
-
-        require_once __DIR__ . '/../../core/UploadEvidenceValidator.php';
-        header('Content-Type: ' . ($evidence['bukti_foto_mime'] ?: 'application/octet-stream'));
-        header('Content-Disposition: inline; filename="' . rawurlencode($evidence['bukti_foto_nama'] ?: 'bukti-bimbingan') . '"');
-        echo UploadEvidenceValidator::decodeStoredPhoto($evidence['bukti_foto']);
     }
 
     private function requireDosenId()
