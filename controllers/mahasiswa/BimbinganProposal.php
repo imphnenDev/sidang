@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../../core/NotificationMailer.php';
+require_once __DIR__ . '/../../core/UrlAccessValidator.php';
+require_once __DIR__ . '/../../core/UploadEvidenceValidator.php';
 
 class BimbinganProposal
 {
@@ -117,6 +119,7 @@ class BimbinganProposal
         $tanggal = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
         $materi  = trim((string) ($_POST['materi_pembahasan'] ?? ''));
         $capaian = trim((string) ($_POST['capaian'] ?? ''));
+        $linkLaporan = trim((string) ($_POST['link_laporan'] ?? ''));
         $rawBimbinganId = $_POST['bimbingan_id'] ?? '';
         if (!is_scalar($rawBimbinganId)) {
             $this->redirectWithFlash($page, 'danger', 'Sesi bimbingan yang dipilih tidak valid.');
@@ -134,6 +137,22 @@ class BimbinganProposal
             $this->redirectWithFlash($page, 'danger', 'Semua bidang bertanda bintang wajib diisi.');
         }
 
+        try {
+            UrlAccessValidator::assertAccessible($linkLaporan);
+        } catch (Throwable $e) {
+            $this->redirectWithFlash($page, 'danger', $e->getMessage());
+        }
+
+        try {
+            $validated = UploadEvidenceValidator::validate(
+                is_array($_FILES['bukti_foto'] ?? null) ? $_FILES['bukti_foto'] : []
+            );
+        } catch (Throwable $e) {
+            $this->redirectWithFlash($page, 'danger', $e->getMessage());
+        }
+        $buktiFoto = $validated['bytes'];
+        $mime = $validated['mime'];
+
         $parsedDate = DateTimeImmutable::createFromFormat('Y-m-d', $tanggal);
         if (!$parsedDate || $parsedDate->format('Y-m-d') !== $tanggal) {
             $this->redirectWithFlash($page, 'danger', 'Format tanggal bimbingan tidak valid.');
@@ -146,7 +165,11 @@ class BimbinganProposal
                 $tanggal,
                 $materi,
                 $capaian,
-                $bimbinganId
+                $bimbinganId,
+                $buktiFoto,
+                $mime,
+                $validated['name'],
+                $linkLaporan
             );
         } catch (PDOException $e) {
             $message = ($e->getCode() === '45000' && !empty($e->errorInfo[2]))
@@ -195,9 +218,10 @@ class BimbinganProposal
     private function storePengajuan(array $page, $mahasiswaId)
     {
         $minimalBimbingan = $this->resolveMinimalBimbingan($page['tahap']);
+        $linkFile = trim((string) ($_POST['link_file'] ?? ''));
 
         try {
-            $this->model->submitPengajuanForMahasiswa($mahasiswaId, $page['tahap'], $minimalBimbingan);
+            $this->model->submitPengajuanForMahasiswa($mahasiswaId, $page['tahap'], $minimalBimbingan, $linkFile);
         } catch (PDOException $e) {
             $message = ($e->getCode() === '45000' && !empty($e->errorInfo[2]))
                 ? $e->errorInfo[2]
@@ -209,6 +233,31 @@ class BimbinganProposal
 
         $syaratLabel = $page['syarat_label'] ?? ($page['tahap'] === 'skripsi' ? 'Sidang Skripsi' : 'Seminar Proposal');
         $this->redirectWithFlash($page, 'success', "Pengajuan {$syaratLabel} berhasil dikirim dan menunggu persetujuan dosen pembimbing.");
+    }
+
+    public function foto($id)
+    {
+        $mahasiswaId = $this->requireMahasiswaId();
+        if ($mahasiswaId === null) {
+            return;
+        }
+        $logbookId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($logbookId === false || $logbookId < 1) {
+            http_response_code(404);
+            echo 'Bukti foto tidak ditemukan.';
+            return;
+        }
+
+        $evidence = $this->model->getEvidenceForLogbook($mahasiswaId, (int) $logbookId);
+        if ($evidence === null) {
+            http_response_code(404);
+            echo 'Bukti foto tidak ditemukan.';
+            return;
+        }
+
+        header('Content-Type: ' . ($evidence['bukti_foto_mime'] ?: 'application/octet-stream'));
+        header('Content-Disposition: inline; filename="' . rawurlencode($evidence['bukti_foto_nama'] ?: 'bukti-bimbingan') . '"');
+        echo $evidence['bukti_foto'];
     }
 
     protected function checkStageEligibility($mahasiswaId)

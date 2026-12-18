@@ -360,6 +360,9 @@ class PengajuanMateri
                     if ($subJudul !== '' && (function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
                         throw new \RuntimeException('Sub judul maksimal 255 karakter.');
                     }
+                    if ($subJudul === '') {
+                        throw new \RuntimeException('Sub judul wajib diisi untuk materi berkelompok.');
+                    }
                     if (count(array_filter($dosenIds, static function ($id) {
                         return $id > 0;
                     })) !== 3 || count(array_unique($dosenIds)) < 3) {

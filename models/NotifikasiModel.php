@@ -183,6 +183,47 @@ class NotifikasiModel
             return $result;
         });
 
+        // Penolakan undangan oleh anggota kelompok, ditujukan kepada ketua
+        $this->safeCollect($items, function () use ($mahasiswaId) {
+            $stmt = $this->db->prepare(
+                "SELECT ak.id,
+                        ak.waktu_konfirmasi,
+                        k.nama_kelompok,
+                        m.nama AS anggota_nama
+                   FROM anggota_kelompok ak
+                   JOIN kelompok k ON k.id = ak.kelompok_id
+                   JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+                   JOIN anggota_kelompok ketua
+                     ON ketua.kelompok_id = k.id
+                    AND ketua.id = (
+                        SELECT MIN(ak_min.id)
+                          FROM anggota_kelompok ak_min
+                         WHERE ak_min.kelompok_id = k.id
+                    )
+                  WHERE ketua.mahasiswa_id = :mahasiswa_id
+                    AND ak.status_konfirmasi = 'ditolak'
+                    AND ak.id <> ketua.id
+                  ORDER BY ak.waktu_konfirmasi DESC
+                  LIMIT 5"
+            );
+            $stmt->execute([':mahasiswa_id' => $mahasiswaId]);
+
+            $result = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $result[] = [
+                    'key'       => 'mhs_kelompok_ditolak:' . (int) $row['id'] . ':' . $this->keyTime($row['waktu_konfirmasi']),
+                    'category'  => 'Kelompok',
+                    'title'     => 'Undangan Kelompok Ditolak',
+                    'message'   => $row['anggota_nama'] . ' menolak undangan bergabung ke kelompok ' . $row['nama_kelompok'] . '. Anda dapat mengganti anggota atau melanjutkan pengajuan sebagai individu.',
+                    'url'       => 'mahasiswa/pengajuan-materi',
+                    'tone'      => 'warning',
+                    'icon'      => 'bi-person-x',
+                    'timestamp' => $this->toTimestamp($row['waktu_konfirmasi']),
+                ];
+            }
+            return $result;
+        });
+
         // 2. Hasil verifikasi pengajuan materi oleh Komite
         $this->safeCollect($items, function () use ($mahasiswaId) {
             $stmt = $this->db->prepare(

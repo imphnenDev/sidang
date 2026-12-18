@@ -428,11 +428,16 @@ class RevisiProposalDosenModel
 
     public function terimaRevisiPenguji($pesertaSidangId, $dosenId = null)
     {
+        throw new RuntimeException('Persetujuan revisi seminar proposal dilakukan oleh dosen pembimbing.');
+    }
+
+    public function terimaRevisiPembimbing($pesertaSidangId, $dosenId = null)
+    {
         if ($dosenId === null || (int) $dosenId < 1) {
             return false;
         }
-        $row = $this->getByIdPenguji($pesertaSidangId, $dosenId);
-        if ($row === null || empty($row['can_accept']) || ($row['hasil'] ?? '') === 'tidak_lulus' || ($row['status_revisi'] ?? '') === 'selesai') {
+        $row = $this->getById($pesertaSidangId, $dosenId);
+        if ($row === null || ($row['hasil'] ?? '') === 'tidak_lulus' || ($row['status_revisi'] ?? '') === 'selesai') {
             return false;
         }
 

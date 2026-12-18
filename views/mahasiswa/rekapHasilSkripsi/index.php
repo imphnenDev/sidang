@@ -152,40 +152,6 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
             </p>
         </div>
-        <?php if (!empty($dokumenDownloadHtml)): ?>
-            <div class="d-flex flex-wrap gap-2">
-                <?= $dokumenDownloadHtml ?>
-            </div>
-        <?php elseif (!empty($showBeritaAcara)): ?>
-            <?php
-                $baLengkap = isset($beritaAcaraStatus)
-                    ? !empty($beritaAcaraStatus['lengkap'])
-                    : ($rekap !== null);
-                $baTooltip = $baLengkap
-                    ? 'Download / Cetak Berita Acara Sidang Skripsi'
-                    : 'Data belum lengkap: ' . implode(', ', $beritaAcaraStatus['kurang'] ?? ['Hasil sidang skripsi belum lengkap']);
-            ?>
-            <?php if ($baLengkap): ?>
-                <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=berita-acara') ?>"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   title="<?= $e($baTooltip) ?>"
-                   class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
-                   style="background-color: #004684; font-size: 0.85rem;">
-                    <i class="bi bi-download"></i>
-                    <span>Download Berita Acara</span>
-                </a>
-            <?php else: ?>
-                <button type="button"
-                        title="<?= $e($baTooltip) ?>"
-                        class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
-                        style="background-color: #004684; font-size: 0.85rem; cursor: not-allowed;"
-                        disabled>
-                    <i class="bi bi-download"></i>
-                    <span>Download Berita Acara</span>
-                </button>
-            <?php endif; ?>
-        <?php endif; ?>
     </div>
 
     <?php if ($showMahasiswaData && $rekap !== null): ?>
@@ -265,93 +231,6 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 </p>
                 <div class="rhs-status-banner" style="<?= $e($bannerStyle) ?>">
                     <?= $e($statusInfo['label']) ?>
-                </div>
-            </div>
-
-            <!-- Lembar Rekapitulasi Nilai Akhir Skripsi -->
-            <div>
-                <div class="d-flex align-items-center gap-2 mb-3" style="color: #004684; font-weight: 700; font-size: 0.9rem;">
-                    <i class="bi bi-card-list"></i>
-                    <span>Lembar Rekapitulasi Nilai Akhir Skripsi</span>
-                </div>
-
-                <div class="rhs-table-wrap table-responsive">
-                    <table class="table rhs-table text-center align-middle">
-                        <thead>
-                            <tr>
-                                <th colspan="4" class="border-end">NILAI PENGUJI</th>
-                                <th colspan="2">NILAI PEMBIMBING</th>
-                            </tr>
-                            <tr>
-                                <th>Penguji 1</th>
-                                <th>Penguji 2</th>
-                                <th>Penguji 3</th>
-                                <th class="border-end" style="color:#004684;">Nilai Rata-rata (NRP)</th>
-                                <th>Pembimbing</th>
-                                <th style="color:#004684;">NB (Nilai Pembimbing)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><?= $e($formatSkor($np['penguji_1'] ?? null)) ?></td>
-                                <td><?= $e($formatSkor($np['penguji_2'] ?? null)) ?></td>
-                                <td><?= $e($formatSkor($np['penguji_3'] ?? null)) ?></td>
-                                <td class="border-end" style="color:#004684;"><?= $e($formatSkor($np['nrp'] ?? null)) ?></td>
-                                <td><?= $e($formatSkor($nb)) ?></td>
-                                <td style="color:#004684;"><?= $e($formatSkor($nb)) ?></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Perhitungan Nilai Akhir Skripsi (NS) -->
-            <div>
-                <div class="d-flex align-items-center gap-2 mb-3" style="color: #004684; font-weight: 700; font-size: 0.9rem;">
-                    <i class="bi bi-calculator"></i>
-                    <span>Perhitungan Nilai Akhir Skripsi (NS)</span>
-                </div>
-
-                <div class="row g-3">
-                    <div class="col-12 col-md-4">
-                        <div class="rhs-metric-card">
-                            <div class="text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.04em;">
-                                NILAI AKHIR SKRIPSI (NS)
-                            </div>
-                            <div class="fw-bold text-dark mb-1" style="font-size: 1.75rem;">
-                                <?= $e($formatSkor($ns)) ?>
-                            </div>
-                            <div class="text-muted" style="font-size: 0.72rem;">
-                                Skor Terhitung (Bobot 100%)
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <div class="rhs-metric-card">
-                            <div class="text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.04em;">
-                                ANGKA MUTU
-                            </div>
-                            <div class="fw-bold text-dark mb-1" style="font-size: 1.75rem;">
-                                <?= $e($grade['angka_mutu']) ?>
-                            </div>
-                            <div class="text-muted" style="font-size: 0.72rem;">
-                                Skala Indeks Prestasi (0.00 - 4.00)
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <div class="rhs-metric-card">
-                            <div class="text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.04em;">
-                                HURUF MUTU
-                            </div>
-                            <div class="fw-bold mb-2" style="font-size: 1.75rem; color: #059669;">
-                                <?= $e($grade['huruf_mutu']) ?>
-                            </div>
-                            <span class="badge rounded-pill px-2 py-1" style="background-color: #dcfce7; color: #15803d; font-size: 0.68rem; font-weight: 700;">
-                                <?= $e($grade['predikat']) ?>
-                            </span>
-                        </div>
-                    </div>
                 </div>
             </div>
 

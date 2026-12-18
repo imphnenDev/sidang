@@ -32,16 +32,6 @@ class RekapHasilSkripsi
         $beritaAcaraStatus = DokumenSidangHelper::cekKelengkapanBeritaAcaraSkripsi($rekap, $mhs);
 
         if (($_GET['cetak'] ?? '') === 'berita-acara') {
-            if ($beritaAcaraStatus['lengkap']) {
-                $this->load->view('views/mahasiswa/dokumen/berita_acara_skripsi.php', [
-                    'slug'      => 'mahasiswa/rekap-hasil-skripsi',
-                    'menuKey'   => 'mahasiswa',
-                    'mahasiswa' => $mhs,
-                    'rekap'     => $rekap,
-                    'backUrl'   => BASE_URL . '/mahasiswa/rekap-hasil-skripsi',
-                ]);
-                return;
-            }
             header('Location: ' . BASE_URL . '/mahasiswa/rekap-hasil-skripsi');
             exit();
         }

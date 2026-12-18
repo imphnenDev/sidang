@@ -283,6 +283,7 @@ class ManajemenBimbinganModel
                 $this->conn->rollBack();
                 return false;
             }
+            $this->assertKuotaDosen((int) $dosenId, count($mahasiswaIds));
 
             $this->lockMahasiswa($mahasiswaIds);
             if (count($this->getMahasiswaDisetujui($mahasiswaIds)) !== count($mahasiswaIds)) {
@@ -363,6 +364,7 @@ class ManajemenBimbinganModel
                 $this->conn->rollBack();
                 return false;
             }
+            $this->assertKuotaDosen((int) $dosenId, count($mahasiswaBaru));
 
             foreach ($mahasiswaBaru as $mahasiswaId) {
                 if (!empty($stmtAssignments[$mahasiswaId])) {
@@ -453,6 +455,33 @@ class ManajemenBimbinganModel
         $stmt->execute([(int) $dosenId]);
 
         return (bool) $stmt->fetchColumn();
+    }
+
+    private function assertKuotaDosen($dosenId, $additional)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT kuota_bimbingan
+               FROM dosen
+              WHERE id = ?
+              FOR UPDATE"
+        );
+        $stmt->execute([$dosenId]);
+        $kuota = $stmt->fetchColumn();
+        if ($kuota === false) {
+            throw new RuntimeException('Dosen pembimbing tidak ditemukan.');
+        }
+
+        $stmt = $this->conn->prepare(
+            "SELECT COUNT(*)
+               FROM bimbingan_mahasiswa
+              WHERE dosen_id = ?
+                AND LOWER(TRIM(status)) = 'aktif'"
+        );
+        $stmt->execute([$dosenId]);
+        $terpakai = (int) $stmt->fetchColumn();
+        if ($terpakai + (int) $additional > (int) $kuota) {
+            throw new RuntimeException('Kuota bimbingan dosen sudah penuh.');
+        }
     }
 
     private function getMahasiswaDisetujui(array $mahasiswaIds)

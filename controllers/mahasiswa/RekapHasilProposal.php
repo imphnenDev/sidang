@@ -30,16 +30,6 @@ class RekapHasilProposal
         $beritaAcaraStatus = DokumenSidangHelper::cekKelengkapanBeritaAcaraProposal($rekap, $mhs);
 
         if (($_GET['cetak'] ?? '') === 'berita-acara') {
-            if ($beritaAcaraStatus['lengkap']) {
-                $this->load->view('views/mahasiswa/dokumen/berita_acara_proposal.php', [
-                    'slug'      => 'mahasiswa/rekap-hasil-proposal',
-                    'menuKey'   => 'mahasiswa',
-                    'mahasiswa' => $mhs,
-                    'rekap'     => $rekap,
-                    'backUrl'   => BASE_URL . '/mahasiswa/rekap-hasil-proposal',
-                ]);
-                return;
-            }
             header('Location: ' . BASE_URL . '/mahasiswa/rekap-hasil-proposal');
             exit();
         }

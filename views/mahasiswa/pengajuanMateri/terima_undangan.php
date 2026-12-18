@@ -84,10 +84,10 @@ $refInt = $invitation['referensi_internasional'] ?? [];
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-semibold small" for="field-sub_judul">
-                            Sub Judul (Opsional)
+                            Sub Judul <span class="text-danger">*</span>
                         </label>
                         <input type="text" id="field-sub_judul" name="sub_judul" class="form-control"
-                               maxlength="255" placeholder="Sub judul jika ada...">
+                               maxlength="255" placeholder="Sub judul dari judul besar kelompok..." required>
                     </div>
                 </div>
 

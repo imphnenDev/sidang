@@ -182,6 +182,19 @@ $dokumenStatus = $dokumenStatus ?? [];
                 </div>
             </div>
 
+            <?php if (($detail['status_revisi'] ?? '') !== 'selesai' && ($detail['hasil'] ?? '') !== 'tidak_lulus'): ?>
+                <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/' . $pesertaId . '/accept') ?>"
+                      class="d-flex justify-content-end">
+                    <button type="submit" class="btn btn-sidang px-4">
+                        <i class="bi bi-check2-circle me-1"></i>Setujui Revisi sebagai Pembimbing
+                    </button>
+                </form>
+            <?php else: ?>
+                <div class="alert alert-success mb-0">
+                    Revisi proposal telah disetujui atau tidak lagi dapat diproses.
+                </div>
+            <?php endif; ?>
+
         </div>
     </div>
 

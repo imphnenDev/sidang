@@ -35,26 +35,7 @@ class RevisiSkripsi
             'tanda_bukti_revisi' => DokumenSidangHelper::cekKelengkapanTandaBuktiRevisiSkripsi($rekap, $mhs),
         ];
 
-        $cetakMap = [
-            'berita-acara'       => ['key' => 'berita_acara',       'view' => 'views/mahasiswa/dokumen/berita_acara_skripsi.php'],
-            'rekapitulasi-nilai' => ['key' => 'rekapitulasi_nilai', 'view' => 'views/mahasiswa/dokumen/rekapitulasi_nilai_skripsi.php'],
-            'surat-keputusan'    => ['key' => 'surat_keputusan',    'view' => 'views/mahasiswa/dokumen/surat_keputusan_skripsi.php'],
-            'tanda-bukti-revisi' => ['key' => 'tanda_bukti_revisi', 'view' => 'views/mahasiswa/dokumen/tanda_bukti_revisi_skripsi.php'],
-        ];
-
-        $cetak = (string) ($_GET['cetak'] ?? '');
-        if ($cetak !== '' && isset($cetakMap[$cetak])) {
-            $meta = $cetakMap[$cetak];
-            if (!empty($dokumenStatus[$meta['key']]['lengkap'])) {
-                $this->load->view($meta['view'], [
-                    'slug'      => 'mahasiswa/revisi-skripsi',
-                    'menuKey'   => 'mahasiswa',
-                    'mahasiswa' => $mhs,
-                    'rekap'     => $rekap,
-                    'backUrl'   => BASE_URL . '/mahasiswa/revisi-skripsi',
-                ]);
-                return;
-            }
+        if (isset($_GET['cetak'])) {
             header('Location: ' . BASE_URL . '/mahasiswa/revisi-skripsi');
             exit();
         }

@@ -68,6 +68,17 @@ $slug    = $slug ?? '';
                                 </div>
                             </div>
 
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-keahlian">
+                                    Keahlian / Bidang Kepakaran
+                                </label>
+                                <textarea id="field-keahlian" name="keahlian"
+                                          class="form-control bg-detail form-control-custom"
+                                          rows="3" maxlength="500"
+                                          placeholder="Contoh: Sistem Informasi, Data Mining, Rekayasa Perangkat Lunak"></textarea>
+                                <div class="form-text">Pisahkan beberapa keahlian dengan koma.</div>
+                            </div>
+
                             <!-- Role dosen: boleh dipilih lebih dari satu (value = nama di tabel role) -->
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small">

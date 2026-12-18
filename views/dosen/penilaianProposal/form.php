@@ -54,6 +54,37 @@ $e = $e ?? static function ($value) {
                                                 <div class="detail-value form-detail"><?= $e($peserta['kelas'] ?? '-') ?></div>
                                             </div>
                                         </div>
+                                        <?php if (!empty($row['boleh_approval'])): ?>
+                                            <?php $approval = $peserta['approval_berita_acara'] ?? null; ?>
+                                            <div class="border-top pt-3 mt-3">
+                                                <?php if (!empty($approval['status'])): ?>
+                                                    <div class="alert alert-success small mb-0">
+                                                        <i class="bi bi-check-circle me-1"></i>
+                                                        Berita acara telah Anda setujui
+                                                        <?= !empty($approval['waktu_approval']) ? ' pada ' . $e($approval['waktu_approval']) : '' ?>.
+                                                    </div>
+                                                <?php elseif (!empty($peserta['hasil'])): ?>
+                                                    <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/approval') ?>"
+                                                          class="d-flex flex-column gap-2">
+                                                        <input type="hidden" name="sidang_id" value="<?= (int) $row['id'] ?>">
+                                                        <input type="hidden" name="peserta_sidang_id" value="<?= (int) $peserta['peserta_sidang_id'] ?>">
+                                                        <label class="form-label small fw-semibold mb-0" for="approval-catatan-<?= (int) $peserta['peserta_sidang_id'] ?>">
+                                                            Catatan Approval (opsional)
+                                                        </label>
+                                                        <textarea id="approval-catatan-<?= (int) $peserta['peserta_sidang_id'] ?>"
+                                                                  name="catatan" class="form-control" rows="2"
+                                                                  maxlength="1000" placeholder="Catatan untuk berita acara..."></textarea>
+                                                        <button type="submit" class="btn btn-sidang align-self-start">
+                                                            <i class="bi bi-check2-circle me-1"></i>Setujui Berita Acara
+                                                        </button>
+                                                    </form>
+                                                <?php else: ?>
+                                                    <div class="text-secondary small">
+                                                        Approval tersedia setelah hasil seminar proposal difinalisasi.
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
                             </div>

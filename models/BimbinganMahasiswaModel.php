@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../core/UrlAccessValidator.php';
 
 class BimbinganMahasiswaModel
 {
@@ -78,6 +79,7 @@ class BimbinganMahasiswaModel
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                     j.tempat,
+                    j.mode_bimbingan AS mode,
                     j.kuota_bimbingan AS kuota,
                     d.nama AS nama_dosen,
                     (
@@ -143,6 +145,7 @@ class BimbinganMahasiswaModel
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                     j.tempat,
+                    j.mode_bimbingan AS mode,
                     d.nama AS nama_dosen
                FROM bimbingan b
                JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
@@ -392,7 +395,7 @@ class BimbinganMahasiswaModel
         return ['boleh' => true, 'pesan' => null];
     }
 
-    public function submitPengajuanForMahasiswa($mahasiswaId, $tahap, $minimalBimbingan)
+    public function submitPengajuanForMahasiswa($mahasiswaId, $tahap, $minimalBimbingan, $linkFile = '')
     {
         $this->assertStage($tahap);
         $this->assertStageEligible($mahasiswaId, $tahap);
@@ -402,6 +405,10 @@ class BimbinganMahasiswaModel
             $label = $tahap === 'proposal' ? 'seminar proposal' : 'sidang skripsi';
             throw new RuntimeException("Belum memenuhi syarat minimal {$minimalBimbingan} pertemuan bimbingan untuk mengajukan {$label}.");
         }
+
+        $linkFile = trim((string) $linkFile);
+        UrlAccessValidator::assertAccessible($linkFile);
+        $this->assertApprovedLogbooksHaveReportLinks($mahasiswaId, $tahap);
 
         $stmtInfo = $this->db->prepare(
             "SELECT bm.dosen_id
@@ -448,9 +455,9 @@ class BimbinganMahasiswaModel
             }
 
             if ($tahap === 'proposal') {
-                $this->simpanPengajuanSeminar($mahasiswaId, $statusExisting, $ulang);
+                $this->simpanPengajuanSeminar($mahasiswaId, $statusExisting, $ulang, $linkFile);
             } elseif ($tahap === 'skripsi') {
-                $this->simpanPendaftaranSkripsi($mahasiswaId, $statusExisting, $ulang);
+                $this->simpanPendaftaranSkripsi($mahasiswaId, $statusExisting, $ulang, $linkFile);
             }
 
             $upsert = $this->db->prepare(
@@ -486,7 +493,7 @@ class BimbinganMahasiswaModel
         }
     }
 
-    private function simpanPendaftaranSkripsi($mahasiswaId, $statusExisting, $ulang)
+    private function simpanPendaftaranSkripsi($mahasiswaId, $statusExisting, $ulang, $linkFile)
     {
         $query = $this->db->prepare(
             "SELECT id, percobaan_ke, status FROM pendaftaran_sidang
@@ -506,10 +513,10 @@ class BimbinganMahasiswaModel
         if ($statusExisting === 'ditolak' && $last && $last['status'] === 'ditolak') {
             $query = $this->db->prepare(
                 "UPDATE pendaftaran_sidang
-                    SET status = 'menunggu', catatan_admin = NULL, tanggal_pengajuan = NOW()
+                    SET status = 'menunggu', catatan_admin = NULL, link_file = ?, tanggal_pengajuan = NOW()
                   WHERE id = ?"
             );
-            $query->execute([(int) $last['id']]);
+            $query->execute([$linkFile, (int) $last['id']]);
             return;
         }
         if ($last && !$ulang) {
@@ -544,13 +551,13 @@ class BimbinganMahasiswaModel
         }
         $query = $this->db->prepare(
             "INSERT INTO pendaftaran_sidang
-                (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
-             VALUES (?, ?, 'skripsi', ?, NOW(), 'menunggu')"
+                (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status, link_file)
+             VALUES (?, ?, 'skripsi', ?, NOW(), 'menunggu', ?)"
         );
-        $query->execute([(int) $pendaftaranId, (int) $mahasiswaId, $nomor]);
+        $query->execute([(int) $pendaftaranId, (int) $mahasiswaId, $nomor, $linkFile]);
     }
 
-    private function simpanPengajuanSeminar($mahasiswaId, $statusExisting, $ulang)
+    private function simpanPengajuanSeminar($mahasiswaId, $statusExisting, $ulang, $linkFile)
     {
         $stmt = $this->db->prepare(
             "SELECT id, percobaan_ke, status
@@ -562,8 +569,8 @@ class BimbinganMahasiswaModel
         $last = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($statusExisting === 'ditolak' && $last && $last['status'] === 'ditolak') {
-            $stmt = $this->db->prepare("UPDATE pendaftaran_sidang SET status = 'menunggu', catatan_admin = NULL, tanggal_pengajuan = NOW() WHERE id = ?");
-            $stmt->execute([(int) $last['id']]);
+            $stmt = $this->db->prepare("UPDATE pendaftaran_sidang SET status = 'menunggu', catatan_admin = NULL, link_file = ?, tanggal_pengajuan = NOW() WHERE id = ?");
+            $stmt->execute([$linkFile, (int) $last['id']]);
             return;
         }
 
@@ -601,10 +608,10 @@ class BimbinganMahasiswaModel
         }
         $stmt = $this->db->prepare(
             "INSERT INTO pendaftaran_sidang
-                (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
-             VALUES (?, ?, 'proposal', ?, NOW(), 'menunggu')"
+                (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status, link_file)
+             VALUES (?, ?, 'proposal', ?, NOW(), 'menunggu', ?)"
         );
-        $stmt->execute([(int) $pendaftaranId, (int) $mahasiswaId, $percobaan]);
+        $stmt->execute([(int) $pendaftaranId, (int) $mahasiswaId, $percobaan, $linkFile]);
     }
 
     public function getLogbooksForMahasiswa($mahasiswaId, $tahap)
@@ -620,10 +627,15 @@ class BimbinganMahasiswaModel
                     l.status AS logbook_status,
                     l.catatan_dosen,
                     l.waktu_pembuatan,
+                    l.link_laporan,
+                    l.bukti_foto_mime,
+                    l.bukti_foto_nama,
+                    l.bukti_foto IS NOT NULL AS has_bukti_foto,
                     j.tanggal AS tanggal_jadwal,
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                     j.tempat,
+                    j.mode_bimbingan AS mode,
                     d.nama AS nama_dosen
                FROM bimbingan b
                JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
@@ -688,11 +700,16 @@ class BimbinganMahasiswaModel
                 'tanggal_jadwal' => $row['tanggal_jadwal'],
                 'waktu' => $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB',
                 'tempat' => $row['tempat'] ?: 'Lokasi belum ditentukan',
+                'mode' => $row['mode'] ?? 'offline',
                 'nama_dosen' => $row['nama_dosen'],
                 'ringkasan' => $ringkasan,
                 'diskusi' => $materi,
                 'rencana' => $capaian,
                 'catatan_dosen' => $catatanDosen,
+                'link_laporan' => trim((string) ($row['link_laporan'] ?? '')),
+                'has_bukti_foto' => (bool) $row['has_bukti_foto'],
+                'bukti_foto_mime' => $row['bukti_foto_mime'] ?? '',
+                'bukti_foto_nama' => $row['bukti_foto_nama'] ?? '',
                 'status_raw' => $statusRaw,
                 'status' => $statusLabels[$statusRaw] ?? ucfirst($statusRaw),
             ];
@@ -701,10 +718,41 @@ class BimbinganMahasiswaModel
         return $sessions;
     }
 
-    public function createLogbookForMahasiswa($mahasiswaId, $tahap, $tanggal, $materiPembahasan, $capaian, $bimbinganId = null)
+    public function getEvidenceForLogbook($mahasiswaId, $logbookId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT l.bukti_foto, l.bukti_foto_mime, l.bukti_foto_nama
+               FROM logbook_mahasiswa l
+               JOIN bimbingan b ON b.id = l.bimbingan_id
+              WHERE l.id = :logbook_id
+                AND b.mahasiswa_id = :mahasiswa_id
+                AND l.bukti_foto IS NOT NULL
+              LIMIT 1"
+        );
+        $stmt->execute([
+            ':logbook_id' => (int) $logbookId,
+            ':mahasiswa_id' => (int) $mahasiswaId,
+        ]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
+    }
+
+    public function createLogbookForMahasiswa(
+        $mahasiswaId,
+        $tahap,
+        $tanggal,
+        $materiPembahasan,
+        $capaian,
+        $bimbinganId = null,
+        $buktiFoto = null,
+        $buktiFotoMime = null,
+        $buktiFotoNama = null,
+        $linkLaporan = null
+    )
     {
         $this->assertStage($tahap);
         $this->assertStageEligible($mahasiswaId, $tahap);
+        UrlAccessValidator::assertAccessible($linkLaporan);
 
         $advisor = $this->getAdvisorForMahasiswa($mahasiswaId);
         if ($advisor === null) {
@@ -847,13 +895,21 @@ class BimbinganMahasiswaModel
             }
 
             $insLog = $this->db->prepare(
-                "INSERT INTO logbook_mahasiswa (bimbingan_id, materi_pembahasan, capaian, status)
-                 VALUES (:bimbingan_id, :materi, :capaian, 'menunggu')"
+                "INSERT INTO logbook_mahasiswa
+                    (bimbingan_id, materi_pembahasan, capaian, bukti_foto, bukti_foto_mime,
+                     bukti_foto_nama, link_laporan, status)
+                 VALUES
+                    (:bimbingan_id, :materi, :capaian, :bukti_foto, :bukti_foto_mime,
+                     :bukti_foto_nama, :link_laporan, 'menunggu')"
             );
             $insLog->execute([
                 ':bimbingan_id' => (int) $bimbinganId,
                 ':materi' => $materiPembahasan,
                 ':capaian' => $capaian,
+                ':bukti_foto' => $buktiFoto,
+                ':bukti_foto_mime' => $buktiFotoMime,
+                ':bukti_foto_nama' => $buktiFotoNama,
+                ':link_laporan' => trim((string) $linkLaporan),
             ]);
             $logbookId = (int) $this->db->lastInsertId();
 
@@ -982,6 +1038,26 @@ class BimbinganMahasiswaModel
     {
         if (!in_array($tahap, ['proposal', 'skripsi'], true)) {
             throw new InvalidArgumentException('Tahap bimbingan tidak valid.');
+        }
+    }
+
+    private function assertApprovedLogbooksHaveReportLinks($mahasiswaId, $tahap)
+    {
+            $stmt = $this->db->prepare(
+                "SELECT COUNT(*)
+                   FROM logbook_mahasiswa l
+                   JOIN bimbingan b ON b.id = l.bimbingan_id
+                  WHERE b.mahasiswa_id = :mahasiswa_id
+                    AND b.tahap = :tahap
+                    AND l.status = 'disetujui'
+                    AND TRIM(COALESCE(l.link_laporan, '')) = ''"
+            );
+            $stmt->execute([
+                ':mahasiswa_id' => (int) $mahasiswaId,
+                ':tahap' => $tahap,
+            ]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                throw new RuntimeException('Setiap logbook yang disetujui wajib memiliki link file laporan.');
         }
     }
 

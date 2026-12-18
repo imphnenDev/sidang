@@ -253,6 +253,11 @@ class DokumenSidangHelper
         if (!self::isFilled($dewan[2]['nama'] ?? null)) {
             $kurang[] = 'Penguji 3';
         }
+        foreach ([0, 1, 2] as $index) {
+            if (empty($dewan[$index]['approved'])) {
+                $kurang[] = 'Approval berita acara Penguji ' . ($index + 1);
+            }
+        }
         if (!self::isFilled($dewan[3]['nama'] ?? null)) {
             $kurang[] = 'Pembimbing';
         }

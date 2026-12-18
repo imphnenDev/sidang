@@ -111,6 +111,34 @@ class RevisiProposalPembimbing
         ]);
     }
 
+    public function accept($id)
+    {
+        $dosenId = $this->resolveDosenId();
+        if ($dosenId === false) {
+            return;
+        }
+
+        $pesertaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($pesertaId === false || $pesertaId < 1) {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Data revisi proposal tidak valid.'];
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit();
+        }
+
+        try {
+            if ($this->model->terimaRevisiPembimbing($pesertaId, $dosenId)) {
+                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Revisi proposal telah disetujui pembimbing.'];
+            } else {
+                $_SESSION['flash'] = ['type' => 'warning', 'message' => 'Revisi proposal tidak ditemukan atau sudah selesai.'];
+            }
+        } catch (Throwable $e) {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Gagal menyetujui revisi proposal: ' . $e->getMessage()];
+        }
+
+        header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
+        exit();
+    }
+
     /**
      * Kembalikan int dosen_id jika login sebagai dosen,
      * null jika sedang mode pengembangan tanpa sesi login,

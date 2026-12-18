@@ -22,7 +22,7 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                 Bimbingan Ke-<?= (int) $session['no'] ?>
                             </h5>
                             <small class="text-secondary">
-                                <?= $e($session['tanggal_kartu']) ?> &bull; <?= $e($session['tempat']) ?>
+                                <?= $e($session['tanggal_kartu']) ?> &bull; <?= $e(ucfirst($session['mode'] ?? 'offline')) ?> · <?= $e($session['tempat']) ?>
                             </small>
                         </div>
                     </div>
@@ -68,6 +68,22 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                     <div class="bg-light border rounded-3 p-3 small text-dark text-break">
                                         <?= $session['rencana'] !== '' ? nl2br($e($session['rencana'])) : '<span class="text-muted">Belum ada rencana pencapaian yang dicatat.</span>' ?>
                                     </div>
+
+                                    <?php if (!empty($session['link_laporan'])): ?>
+                                        <div class="mt-3">
+                                            <div class="small text-secondary mb-1">Link File Laporan</div>
+                                            <a href="<?= $e($session['link_laporan']) ?>" target="_blank" rel="noopener noreferrer"
+                                               class="text-break"><?= $e($session['link_laporan']) ?></a>
+                                        </div>
+                                    <?php endif; ?>
+
+                                    <?php if (!empty($session['has_bukti_foto'])): ?>
+                                        <div class="mt-3">
+                                            <div class="small text-secondary mb-1">Foto Bukti Bimbingan</div>
+                                            <img src="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/foto/' . (int) $session['logbook_id']) ?>"
+                                                 alt="Foto bukti bimbingan" class="img-fluid rounded-3 border" style="max-height: 280px;">
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             <?php endif; ?>
 
@@ -106,7 +122,8 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                 </span>
             </div>
 
-            <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST" class="d-flex flex-column overflow-hidden">
+            <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST"
+                  enctype="multipart/form-data" class="d-flex flex-column overflow-hidden">
                 <input type="hidden" name="action_type" value="logbook">
                 <input type="hidden" name="bimbingan_id" id="field-bimbingan-id" value="">
 
@@ -160,6 +177,30 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                   required></textarea>
                         <div class="form-text small text-secondary">
                             Tentukan target keluaran (milestone) yang akan diserahkan pada pertemuan mendatang.
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold small text-primary" for="field-link-laporan">
+                            Link File Laporan <span class="text-danger">*</span>
+                        </label>
+                        <input type="url" id="field-link-laporan" name="link_laporan"
+                               class="form-control form-control-custom"
+                               placeholder="https://..." required>
+                        <div class="form-text small text-secondary">
+                            Link dokumen laporan yang akan diperiksa dosen pembimbing.
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold small text-primary" for="field-bukti-foto">
+                            Foto Bukti Bimbingan <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" id="field-bukti-foto" name="bukti_foto"
+                               class="form-control form-control-custom"
+                               accept="image/jpeg,image/png,image/webp" required>
+                        <div class="form-text small text-secondary">
+                            JPG, PNG, atau WebP. Maksimal 2 MB.
                         </div>
                     </div>
                 </div>
@@ -225,6 +266,38 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
 </div>
 
 <script>
+(() => {
+    const cacheKey = 'bimbingan-logbook-cache:' + <?= json_encode((string) ($page['route'] ?? 'bimbingan-proposal')) ?>;
+    const cacheable = ['field-materi-pembahasan', 'field-capaian', 'field-link-laporan',
+        'materiPerbaikan', 'capaianPerbaikan', 'field-link-file'];
+    const save = () => {
+        const values = {};
+        cacheable.forEach((id) => {
+            const field = document.getElementId(id);
+            if (field) values[id] = field.value;
+        });
+        sessionStorage.setItem(cacheKey, JSON.stringify(values));
+    };
+    const restore = () => {
+        let values;
+        try {
+            values = JSON.parse(sessionStorage.getItem(cacheKey) || '{}');
+        } catch (_) {
+            values = {};
+        }
+        cacheable.forEach((id) => {
+            const field = document.getElementId(id);
+            if (field && values[id] !== undefined) field.value = values[id];
+        });
+    };
+    document.addEventListener('input', save);
+    document.addEventListener('change', save);
+    document.querySelectorAll('form[action$="/store"]').forEach((form) => {
+        form.addEventListener('submit', () => sessionStorage.removeItem(cacheKey));
+    });
+    restore();
+})();
+
 document.getElementById('modalTambahLogbook')?.addEventListener('show.bs.modal', function (event) {
     const trigger = event.relatedTarget;
     const bimbinganId = trigger?.dataset.bimbinganId || '';
@@ -274,6 +347,7 @@ document.getElementById('modalPerbaikiLogbook')?.addEventListener('show.bs.modal
                         <div class="mhs-stat-icon mhs-icon-blue rounded-circle flex-shrink-0">
                             <i class="bi bi-exclamation-triangle fs-5"></i>
                         </div>
+
                         <div class="flex-grow-1">
                             <p class="fw-medium text-dark mb-1">
                                 Apakah Anda yakin ingin mengajukan <strong>Seminar Proposal</strong> kepada dosen pembimbing?
@@ -282,6 +356,15 @@ document.getElementById('modalPerbaikiLogbook')?.addEventListener('show.bs.modal
                                 Pengajuan akan dikirim untuk ditinjau dan disetujui oleh dosen pembimbing Anda.
                             </p>
                         </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="form-label fw-semibold small text-primary" for="field-link-file">
+                            Link File Seminar Proposal <span class="text-danger">*</span>
+                        </label>
+                        <input type="url" id="field-link-file" name="link_file"
+                               class="form-control form-control-custom"
+                               placeholder="https://..." required>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2 mt-4">

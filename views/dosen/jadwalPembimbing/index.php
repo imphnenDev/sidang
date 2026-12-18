@@ -391,7 +391,7 @@ $initialSlotsJson = json_encode(
                                         </div>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <p><?= $e($item['tempat'] ?: 'Lokasi belum ditentukan') ?></p>
+                                    <p><?= $e(ucfirst($item['mode'] ?? 'offline')) ?> · <?= $e($item['tempat'] ?: 'Lokasi belum ditentukan') ?></p>
                                     <p><?= (int) $item['jumlah_terisi'] ?> dari <?= (int) $item['kuota'] ?> mahasiswa · <span class="badge rounded-pill fw-semibold <?= $e($statusBadgeClass($item['status_label'])) ?>"><?= $e($item['status_label']) ?></span></p>
                                 <?php endif; ?>
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detailSlot<?= (int) $item['id'] ?>">
@@ -492,8 +492,15 @@ $initialSlotsJson = json_encode(
             </div>
         </div>
         <div class="jb-slot-location">
-            <label>Lokasi (opsional)</label>
-            <input type="text" class="form-control" data-field="tempat" maxlength="150" placeholder="Ruang atau tautan daring">
+            <label>Mode Bimbingan</label>
+            <select class="form-control" data-field="mode" required>
+                <option value="offline">Offline</option>
+                <option value="online">Online</option>
+            </select>
+        </div>
+        <div class="jb-slot-location">
+            <label>Lokasi / Tautan Daring</label>
+            <input type="text" class="form-control" data-field="tempat" maxlength="150" placeholder="Ruang atau tautan daring" required>
         </div>
     </div>
 </template>
@@ -546,6 +553,10 @@ $initialSlotsJson = json_encode(
                         <div class="col-md-6">
                             <label class="form-label small text-muted mb-1">Lokasi</label>
                             <div class="form-control form-control-sm bg-light"><?= $e($slot['tempat'] ?: 'Belum ditentukan') ?></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted mb-1">Mode</label>
+                            <div class="form-control form-control-sm bg-light"><?= $e(ucfirst($slot['mode'] ?? 'offline')) ?></div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small text-muted mb-1">Status Jadwal</label>
@@ -731,9 +742,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 jam_mulai: slot.jam_mulai || '10:00',
                 jam_selesai: slot.jam_selesai || '12:00',
                 tempat: slot.tempat || '',
+                mode: slot.mode || 'offline',
                 kuota: Math.max(1, Math.min(8, Number(slot.kuota) || quota)),
             });
-        } else if (slot.jam_mulai || slot.jam_selesai || slot.tempat) {
+        } else if (slot.jam_mulai || slot.jam_selesai || slot.tempat || slot.mode) {
             unassignedDraft = slot;
         }
     });
@@ -924,6 +936,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 row.querySelector('[data-field="jam_mulai"]').value = slot.jam_mulai || '10:00';
                 row.querySelector('[data-field="jam_selesai"]').value = slot.jam_selesai || '12:00';
                 row.querySelector('[data-field="tempat"]').value = slot.tempat || '';
+                row.querySelector('[data-field="mode"]').value = slot.mode || 'offline';
                 row.querySelector('[data-field="kuota"]').value = String(quota);
                 container.appendChild(row);
             });
@@ -988,6 +1001,7 @@ document.addEventListener('DOMContentLoaded', function () {
             jam_mulai: draft.jam_mulai || defaults.jam_mulai,
             jam_selesai: draft.jam_selesai || defaults.jam_selesai,
             tempat: draft.tempat || '',
+            mode: draft.mode || 'offline',
             kuota: quota,
         });
         unassignedDraft = null;

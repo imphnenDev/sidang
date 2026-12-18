@@ -166,7 +166,8 @@ class BimbinganModel
                     AND b.mahasiswa_id = :mahasiswa_id
                     AND b.tahap = :tahap
                     AND j.dosen_id = :dosen_id
-                    AND l.status = 'menunggu'"
+                    AND l.status = 'menunggu'
+                    AND (:status <> 'disetujui' OR TRIM(COALESCE(l.link_laporan, '')) <> '')"
             );
             $stmt->execute([
                 ':status' => $status,
@@ -407,6 +408,7 @@ class BimbinganModel
                     l.status,
                     l.catatan_dosen,
                     l.waktu_pembuatan,
+                    l.link_laporan,
                     j.tanggal AS tanggal_jadwal,
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
@@ -490,6 +492,7 @@ class BimbinganModel
                 'diskusi' => $row['materi_pembahasan'],
                 'rencana' => $row['capaian'] ?? '',
                 'catatan_dosen' => $row['catatan_dosen'] ?? '',
+                'link_laporan' => trim((string) ($row['link_laporan'] ?? '')),
                 'status_raw' => $status,
                 'status' => $statusLabels[$status] ?? ucfirst($status),
                 'versi' => count($previousVersions) + 1,

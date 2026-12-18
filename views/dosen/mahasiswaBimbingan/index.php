@@ -55,7 +55,7 @@ if (is_file($formFile)) {
         <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center gap-2 mb-0" style="border-radius: 10px;">
             <i class="bi bi-hourglass-split fs-5"></i>
             <span class="small">
-                Terdapat <strong><?= $pendingCount ?> mahasiswa</strong> yang ditetapkan Komite dan menunggu persetujuan (ACC) Anda. Klik <strong>Terima</strong> untuk mulai membimbing atau <strong>Tolak</strong> agar Komite menetapkan dosen pembimbing lainnya.
+                Terdapat <strong><?= $pendingCount ?> mahasiswa</strong> yang ditetapkan Komite dan menunggu persetujuan (ACC) Anda. Klik <strong>Terima</strong> untuk mulai membimbing.
             </span>
         </div>
     <?php endif; ?>
@@ -143,13 +143,6 @@ if (is_file($formFile)) {
                                                           class="m-0">
                                                         <button type="submit" class="btn btn-success btn-sm">
                                                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Terima
-                                                        </button>
-                                                    </form>
-                                                    <form method="post"
-                                                          action="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $mhs['mahasiswa_id'] . '/reject') ?>"
-                                                          class="m-0">
-                                                        <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                            <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Tolak
                                                         </button>
                                                     </form>
                                                     </div>

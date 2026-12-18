@@ -33,32 +33,7 @@ class RevisiProposal
             'berita_acara'       => DokumenSidangHelper::cekKelengkapanBeritaAcaraProposal($rekap, $mhs),
         ];
 
-        $cetak = (string) ($_GET['cetak'] ?? '');
-        if ($cetak === 'penilaian-proposal') {
-            if ($dokumenStatus['penilaian_proposal']['lengkap']) {
-                $this->load->view('views/mahasiswa/dokumen/penilaian_proposal.php', [
-                    'slug'      => 'mahasiswa/revisi-proposal',
-                    'menuKey'   => 'mahasiswa',
-                    'mahasiswa' => $mhs,
-                    'rekap'     => $rekap,
-                    'backUrl'   => BASE_URL . '/mahasiswa/revisi-proposal',
-                ]);
-                return;
-            }
-            header('Location: ' . BASE_URL . '/mahasiswa/revisi-proposal');
-            exit();
-        }
-        if ($cetak === 'berita-acara') {
-            if ($dokumenStatus['berita_acara']['lengkap']) {
-                $this->load->view('views/mahasiswa/dokumen/berita_acara_proposal.php', [
-                    'slug'      => 'mahasiswa/revisi-proposal',
-                    'menuKey'   => 'mahasiswa',
-                    'mahasiswa' => $mhs,
-                    'rekap'     => $rekap,
-                    'backUrl'   => BASE_URL . '/mahasiswa/revisi-proposal',
-                ]);
-                return;
-            }
+        if (isset($_GET['cetak'])) {
             header('Location: ' . BASE_URL . '/mahasiswa/revisi-proposal');
             exit();
         }

@@ -20,6 +20,7 @@ $totalAktif = $totalAktif ?? 0;
 $columns = [
         'nama'            => 'Nama',
         'email'           => 'Email',
+        'keahlian'        => 'Keahlian',
         'role'            => 'Role',
         'kuota_bimbingan' => 'Kuota Bimbingan',
         'status'          => 'Status',
@@ -52,7 +53,7 @@ foreach ($filterGroups as $groupItems) {
     }
 }
 
-$searchPlaceholder = 'Cari nama, email, atau nip dosen...';
+$searchPlaceholder = 'Cari nama, email, nip, atau keahlian dosen...';
 $itemLabel         = 'dosen';   // dipakai di teks "Menampilkan 1 - 10 dari 25 dosen"
 
 $modalFormId = 'modalForm' . $modalName;

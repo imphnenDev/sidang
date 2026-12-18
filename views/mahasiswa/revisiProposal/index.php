@@ -92,13 +92,6 @@ $renderRevisiList = static function (array $items, string $emptyText) use ($e) {
                 Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
             </p>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <?= DokumenSidangHelper::renderDownloadButtons(
-                DokumenSidangHelper::getProposalDokumenList(),
-                $dokumenStatus,
-                BASE_URL . '/' . $slug
-            ) ?>
-        </div>
     </div>
 
     <?php if (!$hasSidang): ?>

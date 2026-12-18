@@ -173,7 +173,7 @@ if (is_file($formFile)) {
                                         <div class="fw-bold text-dark mb-1"><?= $e($slot['tanggal_lengkap'] ?? $slot['tanggal']) ?></div>
                                         <div class="small text-secondary"><?= $e($slot['waktu_range'] ?? ($slot['jam_mulai'] . ' s.d ' . $slot['jam_selesai'] . ' WIB')) ?></div>
                                         <div class="small text-secondary">
-                                            <?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?>
+                                            <?= $e(ucfirst($slot['mode'] ?? 'offline')) ?> · <?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?>
                                             &bull; Sisa kuota <?= $sisaKuota ?> dari <?= (int) $slot['kuota'] ?>
                                         </div>
                                     </div>

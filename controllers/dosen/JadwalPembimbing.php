@@ -149,7 +149,7 @@ class JadwalPembimbing
             }
 
             $oldSlot = [];
-            foreach (['tanggal', 'jam_mulai', 'jam_selesai', 'tempat', 'kuota'] as $field) {
+            foreach (['tanggal', 'jam_mulai', 'jam_selesai', 'tempat', 'mode', 'kuota'] as $field) {
                 $value = $slot[$field] ?? '';
                 if (!is_scalar($value)) {
                     $this->fail('Format salah satu data slot jadwal tidak valid.', $oldSlots);
@@ -162,9 +162,10 @@ class JadwalPembimbing
             $jamMulai = $oldSlot['jam_mulai'];
             $jamSelesai = $oldSlot['jam_selesai'];
             $tempat = $oldSlot['tempat'];
+            $mode = $oldSlot['mode'];
             $kuota = filter_var($oldSlot['kuota'], FILTER_VALIDATE_INT);
 
-            if ($tanggal === '' && $jamMulai === '' && $jamSelesai === '' && $tempat === '' && $oldSlot['kuota'] === '') {
+            if ($tanggal === '' && $jamMulai === '' && $jamSelesai === '' && $tempat === '' && $mode === '' && $oldSlot['kuota'] === '') {
                 continue;
             }
 
@@ -190,6 +191,12 @@ class JadwalPembimbing
             if (mb_strlen($tempat) > 150) {
                 $this->fail('Lokasi maksimal 150 karakter.', $oldSlots);
             }
+            if (!in_array($mode, ['online', 'offline'], true)) {
+                $this->fail('Mode bimbingan harus Online atau Offline.', $oldSlots);
+            }
+            if ($tempat === '') {
+                $this->fail('Lokasi atau tautan daring wajib diisi.', $oldSlots);
+            }
             if ($kuota === false || $kuota < 1 || $kuota > 8) {
                 $this->fail('Kuota harus antara 1 dan 8 mahasiswa per sesi.', $oldSlots);
             }
@@ -199,6 +206,7 @@ class JadwalPembimbing
                 'jam_mulai' => $jamMulai . ':00',
                 'jam_selesai' => $jamSelesai . ':00',
                 'tempat' => $tempat === '' ? null : $tempat,
+                'mode_bimbingan' => $mode,
                 'kuota_bimbingan' => $kuota,
             ];
         }

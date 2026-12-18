@@ -17,7 +17,7 @@ class DosenModel
     private function baseSelect()
     {
         // role dosen (Pembimbing / Penguji) diambil dari tabel akun_role
-        return "SELECT d.id, d.nip, d.nama, d.kuota_bimbingan,
+        return "SELECT d.id, d.nip, d.nama, d.keahlian, d.kuota_bimbingan,
                        (SELECT COUNT(*)
                           FROM bimbingan_mahasiswa bm
                          WHERE bm.dosen_id = d.id
@@ -49,10 +49,11 @@ class DosenModel
 
         if ($search !== null && $search !== '') {
             $like = '%' . $search . '%';
-            $conditions[] = "(d.nama LIKE :q1 OR a.email LIKE :q2 OR d.nip LIKE :q3)";
+            $conditions[] = "(d.nama LIKE :q1 OR a.email LIKE :q2 OR d.nip LIKE :q3 OR d.keahlian LIKE :q4)";
             $params[':q1'] = $like;
             $params[':q2'] = $like;
             $params[':q3'] = $like;
+            $params[':q4'] = $like;
         }
 
         $filter = trim((string) $filter);
@@ -172,8 +173,8 @@ class DosenModel
             $kuota = isset($data['kuota_bimbingan']) && $data['kuota_bimbingan'] !== ''
                 ? max(0, (int) $data['kuota_bimbingan'])
                 : 10;
-            $stmt = $this->db->prepare("INSERT INTO dosen (akun_id, tipe_profil, nip, nama, kuota_bimbingan) VALUES (?, 'dosen', ?, ?, ?)");
-            $stmt->execute([$akunId, $data['nip'], $data['nama'], $kuota]);
+            $stmt = $this->db->prepare("INSERT INTO dosen (akun_id, tipe_profil, nip, nama, keahlian, kuota_bimbingan) VALUES (?, 'dosen', ?, ?, ?, ?)");
+            $stmt->execute([$akunId, $data['nip'], $data['nama'], trim((string) ($data['keahlian'] ?? '')), $kuota]);
             $id = $this->db->lastInsertId();
 
             // 3. role dosen
@@ -209,8 +210,8 @@ class DosenModel
             $kuota = isset($data['kuota_bimbingan']) && $data['kuota_bimbingan'] !== ''
                 ? max(0, (int) $data['kuota_bimbingan'])
                 : 10;
-            $stmt = $this->db->prepare("UPDATE dosen SET nip = ?, nama = ?, kuota_bimbingan = ? WHERE id = ?");
-            $stmt->execute([$data['nip'], $data['nama'], $kuota, $id]);
+            $stmt = $this->db->prepare("UPDATE dosen SET nip = ?, nama = ?, keahlian = ?, kuota_bimbingan = ? WHERE id = ?");
+            $stmt->execute([$data['nip'], $data['nama'], trim((string) ($data['keahlian'] ?? '')), $kuota, $id]);
 
             $this->syncRoles($akunId, $data['roles']);
 
@@ -389,6 +390,7 @@ class DosenModel
             $nama    = '';
             $email   = '';
             $roleStr = '';
+            $keahlian = '';
             $kuota   = '10';
             $status  = 'aktif';
 
@@ -398,6 +400,7 @@ class DosenModel
                 elseif (strpos($lk, 'nama') !== false) $nama = trim((string)$v);
                 elseif (strpos($lk, 'email') !== false) $email = trim((string)$v);
                 elseif (strpos($lk, 'role') !== false) $roleStr = trim((string)$v);
+                elseif (strpos($lk, 'keahlian') !== false || strpos($lk, 'kepakaran') !== false) $keahlian = trim((string)$v);
                 elseif (strpos($lk, 'kuota') !== false) $kuota = trim((string)$v);
                 elseif (strpos($lk, 'status') !== false) $status = strtolower(trim((string)$v));
             }
@@ -433,6 +436,7 @@ class DosenModel
                     $this->update($existingId, [
                         'nip'             => $nip,
                         'nama'            => $nama,
+                        'keahlian'        => $keahlian,
                         'email'           => $email,
                         'kuota_bimbingan' => $kuotaInt,
                         'status'          => $status,
@@ -443,6 +447,7 @@ class DosenModel
                     $payload = [
                         'nip'             => $nip,
                         'nama'            => $nama,
+                        'keahlian'        => $keahlian,
                         'email'           => $email,
                         'kuota_bimbingan' => $kuotaInt,
                         'status'          => $status,

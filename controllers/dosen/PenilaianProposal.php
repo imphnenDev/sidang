@@ -57,6 +57,9 @@ class PenilaianProposal
         }
         unset($row);
 
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+
         $this->load->view('views/dosen/penilaianProposal/index.php', [
             'slug' => $this->slug,
             'menuKey' => 'dosen',
@@ -69,6 +72,7 @@ class PenilaianProposal
             'perPage' => $this->perPage,
             'currentPage' => $currentPage,
             'totalPages' => $totalPages,
+            'flash' => $flash,
         ]);
     }
 
@@ -413,6 +417,44 @@ class PenilaianProposal
             'Location: ' . BASE_URL . '/' . $this->slug . '/' . $sidangId . '/recap'
             . '?peserta_sidang_id=' . $pesertaId
         );
+        exit();
+    }
+
+    public function approval()
+    {
+        $dosenId = $this->requireDosenId();
+        if ($dosenId === null) {
+            return;
+        }
+
+        $sidangId = filter_var($_POST['sidang_id'] ?? null, FILTER_VALIDATE_INT);
+        $pesertaId = filter_var($_POST['peserta_sidang_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($sidangId === false || $sidangId < 1 || $pesertaId === false || $pesertaId < 1) {
+            $_SESSION['flash'] = ['type' => 'warning', 'message' => 'Data approval berita acara tidak valid.'];
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit();
+        }
+
+        try {
+            $this->model->approveBeritaAcara(
+                (int) $sidangId,
+                (int) $pesertaId,
+                (int) $dosenId,
+                trim((string) ($_POST['catatan'] ?? ''))
+            );
+            $_SESSION['flash'] = [
+                'type' => 'success',
+                'message' => 'Approval berita acara seminar proposal berhasil disimpan.',
+            ];
+        } catch (Throwable $e) {
+            error_log($e);
+            $_SESSION['flash'] = [
+                'type' => 'danger',
+                'message' => 'Approval berita acara gagal: ' . $e->getMessage(),
+            ];
+        }
+
+        header('Location: ' . BASE_URL . '/' . $this->slug);
         exit();
     }
 

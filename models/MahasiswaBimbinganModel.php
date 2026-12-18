@@ -57,7 +57,7 @@ class MahasiswaBimbinganModel
 
     public function rejectPendingAssignment($dosenId, $mahasiswaId)
     {
-        return $this->respondPendingAssignment($dosenId, $mahasiswaId, false);
+        throw new RuntimeException('Dosen pembimbing tidak dapat menolak penetapan mahasiswa.');
     }
 
     private function respondPendingAssignment($dosenId, $mahasiswaId, bool $accept)
@@ -123,6 +123,29 @@ class MahasiswaBimbinganModel
             if ($assignmentId === false) {
                 $this->db->rollBack();
                 return false;
+            }
+
+            if ($accept) {
+                $stmtKuota = $this->db->prepare(
+                    "SELECT d.kuota_bimbingan,
+                            (
+                                SELECT COUNT(*)
+                                  FROM bimbingan_mahasiswa bm_aktif
+                                 WHERE bm_aktif.dosen_id = d.id
+                                   AND LOWER(TRIM(bm_aktif.status)) NOT IN ('', 'diajukan', 'selesai')
+                            ) AS terpakai
+                       FROM dosen d
+                      WHERE d.id = :dosen_id
+                      FOR UPDATE"
+                );
+                $stmtKuota->execute([':dosen_id' => (int) $dosenId]);
+                $kuota = $stmtKuota->fetch(PDO::FETCH_ASSOC);
+                if ($kuota === false) {
+                    throw new RuntimeException('Dosen pembimbing tidak ditemukan.');
+                }
+                if ((int) $kuota['terpakai'] >= (int) $kuota['kuota_bimbingan']) {
+                    throw new RuntimeException('Kuota bimbingan dosen sudah penuh.');
+                }
             }
 
             $stmtExisting = $this->db->prepare(

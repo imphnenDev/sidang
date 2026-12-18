@@ -282,9 +282,9 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                                    placeholder="Masukkan judul penelitian Anda..." required>
                         </div>
                         <div class="col-md-4">
-                            <label class="pm-label" for="inv-sub-judul">Sub Judul (Opsional)</label>
+                            <label class="pm-label" for="inv-sub-judul">Sub Judul <span class="text-danger">*</span></label>
                             <input type="text" id="inv-sub-judul" name="sub_judul" class="form-control form-control-sm"
-                                   maxlength="255" placeholder="Masukkan sub judul jika ada...">
+                                   maxlength="255" placeholder="Masukkan sub judul penelitian..." required>
                         </div>
                         <div class="col-12">
                             <label class="pm-label">Abstrak Ringkas (Terisi Otomatis)</label>
@@ -707,7 +707,9 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                                     </div>
                                 <?php endforeach; ?>
                             </div>
-                            <div class="form-text">Opsional: tambahkan mahasiswa lain jika ingin membentuk kelompok.</div>
+                            <div class="form-text">
+                                Jika undangan ditolak, Anda dapat memilih anggota pengganti atau melanjutkan pengajuan sebagai individu.
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1040,6 +1042,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
         'nama' => (string) $m['nama'],
         'nim'  => (string) $m['nim'],
     ], $mahasiswaList), JSON_UNESCAPED_UNICODE) ?>;
+    const cacheKey = 'pengajuan-materi-form:' + <?= json_encode((int) $mahasiswa['id']) ?>;
 
     const searchInput = document.getElementById('memberSearchInput');
     const resultsBox  = document.getElementById('memberSearchResults');
@@ -1052,6 +1055,72 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
     const dosenError  = document.querySelector('.js-dosen-error');
 
     if (!searchInput || !resultsBox || !listEl || !form || !topikDosen || !topikUsulan) return;
+
+    function saveFormCache() {
+        const data = {};
+        ['dosen_1', 'dosen_2', 'dosen_3', 'topik_dosen_id', 'topik_usulan', 'judul', 'sub_judul', 'abstrak', 'studi_kasus']
+            .forEach(function (name) {
+                const field = form.elements[name];
+                data[name] = field ? field.value : '';
+            });
+        data.anggota_ids = getSelectedIds();
+        data.referensi_nasional = Array.from(form.querySelectorAll('[name="ref_nas_judul[]"]')).map(function (title, index) {
+            const url = form.querySelectorAll('[name="ref_nas_url[]"]')[index];
+            return { judul: title.value, url: url ? url.value : '' };
+        });
+        data.referensi_internasional = Array.from(form.querySelectorAll('[name="ref_int_judul[]"]')).map(function (title, index) {
+            const url = form.querySelectorAll('[name="ref_int_url[]"]')[index];
+            return { judul: title.value, url: url ? url.value : '' };
+        });
+        sessionStorage.setItem(cacheKey, JSON.stringify(data));
+    }
+
+    function restoreReferenceRows(prefix, values) {
+        const titleInputs = Array.from(form.querySelectorAll('[name="' + prefix + '_judul[]"]'));
+        const urlInputs = Array.from(form.querySelectorAll('[name="' + prefix + '_url[]"]'));
+        const button = prefix === 'ref_nas'
+            ? form.querySelector('.js-reference-list[data-label="Nasional"] + .js-add-reference')
+            : form.querySelector('.js-reference-list[data-label="Internasional"] + .js-add-reference');
+        while (titleInputs.length < values.length && button) {
+            button.click();
+            titleInputs.push(form.querySelectorAll('[name="' + prefix + '_judul[]"]')[titleInputs.length]);
+        }
+        values.forEach(function (value, index) {
+            if (titleInputs[index]) titleInputs[index].value = value.judul || '';
+            if (urlInputs[index]) urlInputs[index].value = value.url || '';
+        });
+    }
+
+    function restoreFormCache() {
+        let data;
+        try {
+            data = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+        } catch (_) {
+            data = null;
+        }
+        if (!data) return;
+
+        ['dosen_1', 'dosen_2', 'dosen_3', 'topik_dosen_id', 'topik_usulan', 'judul', 'sub_judul', 'abstrak', 'studi_kasus']
+            .forEach(function (name) {
+                const field = form.elements[name];
+                if (field && data[name] !== undefined) field.value = data[name];
+            });
+        ['dosen_1', 'dosen_2', 'dosen_3', 'topik_dosen_id'].forEach(function (name) {
+            const field = form.elements[name];
+            if (field) field.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        if (form.elements.topik_usulan) {
+            form.elements.topik_usulan.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        (data.anggota_ids || []).forEach(function (id) {
+            const candidate = candidates.find(function (item) { return item.id === Number(id); });
+            if (candidate) addMember(candidate);
+        });
+        restoreReferenceRows('ref_nas', data.referensi_nasional || []);
+        restoreReferenceRows('ref_int', data.referensi_internasional || []);
+        syncDosenOptions();
+        syncTopikControls();
+    }
 
     const dosenSelects = Array.from(form.querySelectorAll('.js-pengajuan-dosen'));
     function syncDosenOptions() {
@@ -1072,15 +1141,26 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
     });
     syncDosenOptions();
 
+    const topikTrigger = document.getElementById('topik_dosen_id-trigger');
+    function syncTopikControls() {
+        const hasTopikDosen = topikDosen.value !== '';
+        const hasTopikUsulan = topikUsulan.value.trim() !== '';
+
+        topikUsulan.disabled = hasTopikDosen;
+        topikDosen.disabled = hasTopikUsulan;
+        if (topikTrigger) {
+            topikTrigger.disabled = hasTopikUsulan;
+            topikTrigger.setAttribute('aria-disabled', hasTopikUsulan ? 'true' : 'false');
+        }
+    }
     topikDosen.addEventListener('change', function () {
         if (this.value) topikUsulan.value = '';
+        syncTopikControls();
         if (topikError) topikError.classList.add('d-none');
     });
     topikUsulan.addEventListener('input', function () {
-        if (this.value.trim() && topikDosen.value) {
-            topikDosen.value = '';
-            topikDosen.dispatchEvent(new Event('change', { bubbles: true }));
-        }
+        if (this.value.trim()) topikDosen.value = '';
+        syncTopikControls();
         if (topikError) topikError.classList.add('d-none');
     });
 
@@ -1166,6 +1246,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
         if (row) {
             row.remove();
             renumberMembers();
+            saveFormCache();
         }
     };
 
@@ -1201,6 +1282,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
         searchInput.value = '';
         resultsBox.style.display = 'none';
         if (memberError) memberError.classList.add('d-none');
+        saveFormCache();
     }
 
     function renderResults(q) {
@@ -1243,6 +1325,24 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
             resultsBox.style.display = 'none';
         }
     });
+
+    form.addEventListener('input', saveFormCache);
+    form.addEventListener('change', saveFormCache);
+    restoreFormCache();
+})();
+</script>
+<?php endif; ?>
+
+<?php if ($step === 'confirm'): ?>
+<script>
+(function () {
+    const cacheKey = 'pengajuan-materi-form:' + <?= json_encode((int) $mahasiswa['id']) ?>;
+    const submitForm = document.querySelector('form[action$="/submit"]');
+    if (submitForm) {
+        submitForm.addEventListener('submit', function () {
+            sessionStorage.removeItem(cacheKey);
+        });
+    }
 })();
 </script>
 <?php endif; ?>

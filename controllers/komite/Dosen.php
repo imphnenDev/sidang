@@ -191,7 +191,7 @@ class Dosen
         $filter = trim($_GET['filter'] ?? '');
         $data   = $this->model->getAllForExport($search, $filter);
 
-        $headers = ['No', 'NIP', 'Nama Lengkap', 'Email', 'Role', 'Kuota Bimbingan', 'Status Akun'];
+        $headers = ['No', 'NIP', 'Nama Lengkap', 'Email', 'Keahlian', 'Role', 'Kuota Bimbingan', 'Status Akun'];
         $rows    = [];
 
         foreach ($data as $i => $row) {
@@ -200,6 +200,7 @@ class Dosen
                 $row['nip'],
                 $row['nama'],
                 $row['email'],
+                $row['keahlian'] ?? '',
                 $row['role'],
                 (int) ($row['kuota_bimbingan'] ?? 10),
                 ucfirst($row['status'] ?? 'aktif'),
@@ -214,7 +215,7 @@ class Dosen
     {
         require_once __DIR__ . '/../../core/ExcelHelper.php';
 
-        $headers = ['NIP', 'Nama Lengkap', 'Email', 'Role', 'Kuota Bimbingan', 'Status'];
+        $headers = ['NIP', 'Nama Lengkap', 'Email', 'Keahlian', 'Role', 'Kuota Bimbingan', 'Status'];
 
         ExcelHelper::exportTemplate('Template_Import_Dosen.xls', 'Template Dosen', $headers);
     }
@@ -365,6 +366,7 @@ class Dosen
             'nama'            => trim($_POST['nama'] ?? ''),
             'nip'             => trim($_POST['nip'] ?? ''),
             'email'           => trim($_POST['email'] ?? ''),
+            'keahlian'        => trim($_POST['keahlian'] ?? ''),
             'kuota_bimbingan' => trim($_POST['kuota_bimbingan'] ?? '10'),
             'status'          => trim($_POST['status'] ?? ''),
             // hanya nilai yang dikenal yang diterima: pembimbing / penguji

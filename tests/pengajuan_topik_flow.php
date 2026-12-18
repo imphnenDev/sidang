@@ -11,6 +11,7 @@ require_once __DIR__ . '/../db/migrations/20261214120000_catat_penolakan_penugas
 require_once __DIR__ . '/../models/PengajuanMateriModel.php';
 require_once __DIR__ . '/../models/ManajemenSkripsiModel.php';
 require_once __DIR__ . '/../models/ManajemenBimbinganModel.php';
+require_once __DIR__ . '/../models/ManajemenSeminarModel.php';
 require_once __DIR__ . '/../models/MahasiswaBimbinganModel.php';
 require_once __DIR__ . '/../controllers/mahasiswa/PengajuanMateri.php';
 
@@ -34,7 +35,7 @@ try {
     foreach ([
         'akun', 'role', 'akun_role', 'dosen', 'mahasiswa', 'program_studi', 'kelas', 'periode_akademik',
         'topik', 'topik_dosen', 'pembahasan', 'referensi_pembahasan',
-        'kelompok', 'anggota_kelompok', 'pendaftaran', 'pendaftaran_pembahasan',
+        'kelompok', 'anggota_kelompok', 'pendaftaran', 'pendaftaran_pembahasan', 'pendaftaran_sidang',
         'pilihan_dosen', 'bimbingan_mahasiswa', 'peserta_sidang', 'sidang',
     ] as $table) {
         $conn->exec("CREATE TABLE `{$testDb}`.`{$table}` LIKE `{$sourceDb}`.`{$table}`");
@@ -133,17 +134,23 @@ try {
     $conn->exec('DELETE FROM bimbingan_mahasiswa WHERE mahasiswa_id = 1');
     checkFlow($assignments->createPembagianBimbingan(4, [1]), 'Committee must be able to assign any active Pembimbing even outside student preferences.');
     checkFlow(!$lecturer->acceptPendingAssignment(2, 1), 'Unassigned lecturer accepted the assignment.');
-    checkFlow($lecturer->rejectPendingAssignment(4, 1), 'Assigned lecturer rejection failed.');
-    checkFlow(!$lecturer->acceptPendingAssignment(4, 1), 'Rejected assignment was accepted again.');
-    $status = $student->getExistingPengajuan(1);
-    checkFlow(!empty($status['pembimbing'][0]['ditolak_pada']), 'Rejection must be visible to the student.');
+    try {
+        $lecturer->rejectPendingAssignment(4, 1);
+        throw new RuntimeException('Assigned lecturer rejected the assignment.');
+    } catch (RuntimeException $e) {
+        checkFlow(strpos($e->getMessage(), 'tidak dapat menolak') !== false, $e->getMessage());
+    }
+    checkFlow($lecturer->acceptPendingAssignment(4, 1), 'Assigned lecturer approval failed.');
+    $conn->exec("UPDATE dosen SET kuota_bimbingan = 1 WHERE id = 4");
+    $conn->exec("INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status) VALUES (2, 4, 'diajukan')");
+    $quotaMethod = new ReflectionMethod(ManajemenBimbinganModel::class, 'assertKuotaDosen');
+    $quotaMethod->invoke($assignments, 4, 0);
+    $conn->exec("DELETE FROM bimbingan_mahasiswa WHERE mahasiswa_id = 2 AND dosen_id = 4");
     $controller = (new ReflectionClass(PengajuanMateri::class))->newInstanceWithoutConstructor();
     $stepMethod = new ReflectionMethod(PengajuanMateri::class, 'buildAccSteps');
-    $steps = $stepMethod->invoke($controller, $status);
-    checkFlow($steps[1]['badge'] === 'PENUGASAN ULANG' && $steps[2]['badge'] === 'DITOLAK DOSEN', 'Student must see rejection and reassignment steps.');
-    checkFlow(count($assignments->getPilihanPembagianBimbingan()) === 1, 'Rejected student must return to the committee queue.');
-    checkFlow($assignments->createPembagianBimbingan(2, [1]), 'Reassignment to a preferred lecturer failed.');
-    checkFlow($lecturer->acceptPendingAssignment(2, 1), 'Assigned lecturer approval failed.');
+    $steps = $stepMethod->invoke($controller, $student->getExistingPengajuan(1));
+    checkFlow($steps[2]['badge'] === 'DISETUJUI', 'Student must see lecturer approval.');
+    checkFlow(!$assignments->createPembagianBimbingan(2, [1]), 'A second assignment was allowed after lecturer approval.');
     $steps = $stepMethod->invoke($controller, $student->getExistingPengajuan(1));
     checkFlow($steps[2]['badge'] === 'DISETUJUI', 'Student must see lecturer approval.');
     checkFlow(!$assignments->createPembagianBimbingan(3, [1]), 'A second active assignment was allowed.');
@@ -162,8 +169,16 @@ try {
     } catch (RuntimeException $e) {
         checkFlow(strpos($e->getMessage(), 'undangan kelompok') !== false, $e->getMessage());
     }
+    try {
+        $student->respondInvitation($invitations[0]['anggota_kelompok_id'], 3, 'terima', [
+            'judul' => 'Judul Anggota', 'dosen_ids' => [1, 2, 3],
+        ]);
+        throw new RuntimeException('Member acceptance without sub-title was accepted.');
+    } catch (RuntimeException $e) {
+        checkFlow(strpos($e->getMessage(), 'Sub judul') !== false, $e->getMessage());
+    }
     checkFlow($student->respondInvitation($invitations[0]['anggota_kelompok_id'], 3, 'terima', [
-        'judul' => 'Judul Anggota', 'dosen_ids' => [1, 2, 3],
+        'judul' => 'Judul Anggota', 'sub_judul' => 'Sub Judul Anggota', 'dosen_ids' => [1, 2, 3],
     ]) === 'disetujui', 'Member acceptance failed.');
     checkFlow($student->getExistingPengajuan(2)['status_pendaftaran'] === 'diajukan', 'Confirmed group must be sent to committee.');
     checkFlow($committee->tolak($group['pendaftaran_id'], 'Perbaiki pengajuan'), 'Group rejection failed.');
@@ -175,12 +190,34 @@ try {
     checkFlow(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)) === [2], 'Old group members leaked into the new individual submission.');
 
     $groupData['anggota_ids'] = [5];
+    $rejectedInvitations = $student->submitPengajuan(4, $groupData);
+    checkFlow($student->respondInvitation($rejectedInvitations[0]['anggota_kelompok_id'], 5, 'tolak') === 'ditolak', 'Member rejection failed.');
+    $stmtRejected = $conn->prepare('SELECT status FROM pendaftaran WHERE kelompok_id = ?');
+    $stmtRejected->execute([$rejectedInvitations[0]['kelompok_id']]);
+    checkFlow($stmtRejected->fetchColumn() === 'dibatalkan', 'Rejected group must not proceed to committee.');
+
     $invitations = $student->submitPengajuan(4, $groupData);
     checkFlow($student->respondInvitation($invitations[0]['anggota_kelompok_id'], 5, 'terima', [
-        'judul' => 'Judul Anggota Dua', 'dosen_ids' => [2, 3, 4],
+        'judul' => 'Judul Anggota Dua', 'sub_judul' => 'Sub Judul Anggota Dua', 'dosen_ids' => [2, 3, 4],
     ]) === 'disetujui', 'Second group confirmation failed.');
     $group = $student->getExistingPengajuan(4);
     checkFlow($committee->terima($group['pendaftaran_id']), 'Committee approval of a confirmed group failed.');
+    $seminar = new ManajemenSeminarModel();
+    $stmtPds = $conn->prepare(
+        "INSERT INTO pendaftaran_sidang
+            (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, status)
+         VALUES (?, ?, 'proposal', 1, 'diajukan')"
+    );
+    $stmtPds->execute([$group['pendaftaran_id'], 4]);
+    $stmtPds->execute([$group['pendaftaran_id'], 5]);
+    $groupReadyMethod = new ReflectionMethod(ManajemenSeminarModel::class, 'assertKelompokSiap');
+    try {
+        $groupReadyMethod->invoke($seminar, [4], 'proposal');
+        throw new RuntimeException('Partial group scheduling was accepted.');
+    } catch (RuntimeException $e) {
+        checkFlow(strpos($e->getMessage(), 'dijadwalkan bersama') !== false, $e->getMessage());
+    }
+    $groupReadyMethod->invoke($seminar, [4, 5], 'proposal');
     checkFlow($assignments->createPembagianBimbingan(1, [5]), 'Committee can assign a group member to any active Pembimbing.');
     checkFlow($lecturer->acceptPendingAssignment(1, 5), 'Assigned Pembimbing could not accept a group member assignment.');
 

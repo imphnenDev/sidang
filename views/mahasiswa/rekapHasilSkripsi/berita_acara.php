@@ -68,7 +68,7 @@ $tanggalFormatted = $tanggalFormatted ?? '-';
         </div>
 
         <div class="ba-kop d-flex align-items-center gap-3">
-            <img src="<?= $e(BASE_URL) ?>/assets/img/logoPNJ.png" alt="Logo PNJ" style="width:64px;height:64px;object-fit:contain;">
+            <img src="<?= $e(BASE_URL) ?>/assets/img/logoPNJ.png" alt="Logo PNJ" style="width:96px;height:96px;object-fit:contain;">
             <div class="text-center flex-grow-1">
                 <div class="fw-bold" style="font-size: 1rem;">POLITEKNIK NEGERI JAKARTA</div>
                 <div class="fw-bold" style="font-size: 0.92rem;">JURUSAN TEKNIK INFORMATIKA DAN KOMPUTER</div>

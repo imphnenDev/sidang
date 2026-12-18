@@ -299,6 +299,20 @@ class RekapHasilProposalModel
             ':peserta_sidang_id' => $pesertaSidangId,
             ':sidang_id'         => $sidangId,
         ]);
+        $stmtApproval = $this->db->prepare(
+            "SELECT dosen_id, status
+               FROM approval_berita_acara
+              WHERE sidang_id = :sidang_id
+                AND peserta_sidang_id = :peserta_sidang_id"
+        );
+        $stmtApproval->execute([
+            ':sidang_id' => $sidangId,
+            ':peserta_sidang_id' => $pesertaSidangId,
+        ]);
+        $approvalMap = [];
+        foreach ($stmtApproval->fetchAll(PDO::FETCH_ASSOC) as $approval) {
+            $approvalMap[(int) $approval['dosen_id']] = $approval['status'] === 'disetujui';
+        }
 
         $isFinalized = !empty($header['waktu_finalisasi']);
         $pengujiMap  = [];
@@ -324,6 +338,7 @@ class RekapHasilProposalModel
                 'nama'      => $pj['nama'],
                 'nip'       => $pj['nip'],
                 'validated' => $isFinalized || ((int) $pj['jumlah_nilai'] > 0),
+                'approved'  => !empty($approvalMap[(int) $pj['dosen_id']]),
             ];
         }
 
@@ -353,9 +368,9 @@ class RekapHasilProposalModel
         $statusPersetujuan = $stmtPersetujuan->fetchColumn();
 
         $dewanList = [
-            $pengujiMap['penguji_1'] ?? ['role' => 'Ketua Sidang', 'nama' => '-', 'nip' => '', 'validated' => false],
-            $pengujiMap['penguji_2'] ?? ['role' => 'Penguji 2', 'nama' => '-', 'nip' => '', 'validated' => false],
-            $pengujiMap['penguji_3'] ?? ['role' => 'Penguji 3', 'nama' => '-', 'nip' => '', 'validated' => false],
+            $pengujiMap['penguji_1'] ?? ['role' => 'Ketua Sidang', 'nama' => '-', 'nip' => '', 'validated' => false, 'approved' => false],
+            $pengujiMap['penguji_2'] ?? ['role' => 'Penguji 2', 'nama' => '-', 'nip' => '', 'validated' => false, 'approved' => false],
+            $pengujiMap['penguji_3'] ?? ['role' => 'Penguji 3', 'nama' => '-', 'nip' => '', 'validated' => false, 'approved' => false],
             [
                 'role'      => 'Pembimbing',
                 'nama'      => $pembimbing ? $pembimbing['nama'] : '-',

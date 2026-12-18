@@ -139,7 +139,7 @@ if (count($segments) === 1 && preg_match('/^[a-z]+$/', $segments[0])
 }
 
 // Default controller
-$noIdActions = ['create', 'store', 'login', 'logout', 'change-password', 'export', 'template', 'import', 'generateAkun', 'generate-akun', 'preview', 'submit', 'responUndangan', 'respon-undangan'];
+$noIdActions = ['create', 'store', 'approval', 'login', 'logout', 'change-password', 'export', 'template', 'import', 'generateAkun', 'generate-akun', 'preview', 'submit', 'responUndangan', 'respon-undangan'];
 $page = $segments[0] ?: 'landing';
 
 if (!isset($segments[1]) || $segments[1] === '') {
@@ -156,7 +156,7 @@ if (!isset($segments[1]) || $segments[1] === '') {
 $method = $_SERVER['REQUEST_METHOD'];
 
 // POST-only actions
-$postOnlyActions = ['store', 'update', 'delete', 'login', 'accept', 'reject', 'revision', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
+$postOnlyActions = ['store', 'approval', 'update', 'delete', 'login', 'accept', 'reject', 'revision', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
 $expectsPost = in_array($action, $postOnlyActions, true);
 
 // Find controller

@@ -89,38 +89,8 @@ class MahasiswaBimbingan
 
     public function reject($id)
     {
-        $dosenId = $this->requireDosenId();
-        if ($dosenId === null) {
-            return;
-        }
-
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-            http_response_code(405);
-            header('Allow: POST');
-            echo '405 - Metode permintaan tidak diizinkan';
-            return;
-        }
-
-        $mahasiswaId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($mahasiswaId === false || $mahasiswaId === null || $mahasiswaId < 1) {
-            $this->redirectWithFlash('danger', 'Data mahasiswa bimbingan tidak valid.');
-        }
-
-        try {
-            if ($this->model->rejectPendingAssignment($dosenId, $mahasiswaId)) {
-                try {
-                    require_once __DIR__ . '/../../core/NotificationMailer.php';
-                    NotificationMailer::sendKeputusanPembimbing($dosenId, $mahasiswaId, false);
-                } catch (Throwable $mailError) {
-                    error_log($mailError);
-                }
-                $this->redirectWithFlash('success', 'Penugasan ditolak. Komite dapat menetapkan dosen pembimbing lainnya.');
-            }
-
-            $this->redirectWithFlash('warning', 'Penugasan tidak valid, belum disetujui komite, atau sudah diproses.');
-        } catch (Throwable $e) {
-            $this->redirectWithFlash('danger', 'Gagal menolak penugasan: ' . $e->getMessage());
-        }
+        http_response_code(403);
+        echo '403 - Dosen pembimbing tidak dapat menolak penetapan mahasiswa.';
     }
 
     private function renderIndex($dosenId, $searchOverride = null, $openDetail = false)

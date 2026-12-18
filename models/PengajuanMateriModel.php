@@ -471,6 +471,9 @@ class PengajuanMateriModel
             if ($subJudul !== '' && (function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
                 throw new RuntimeException('Sub judul maksimal 255 karakter.');
             }
+            if ($subJudul === '') {
+                throw new RuntimeException('Sub judul wajib diisi untuk materi berkelompok.');
+            }
             if (count($dosenIds) !== 3) {
                 throw new RuntimeException('Wajib memilih 3 dosen pembimbing yang berbeda.');
             }
@@ -641,14 +644,29 @@ class PengajuanMateriModel
                     ':kelompok_id' => $kelompokId,
                     ':kelompok_id_ketua' => $kelompokId,
                 ]);
-                $adaAnggotaKelompok = (int) $stmtAnggotaDisetujui->fetchColumn() > 0;
+                $jumlahAnggotaDisetujui = (int) $stmtAnggotaDisetujui->fetchColumn();
+                $stmtJumlahAnggota = $this->db->prepare(
+                    "SELECT COUNT(*)
+                       FROM anggota_kelompok
+                      WHERE kelompok_id = :kelompok_id
+                        AND id <> (
+                            SELECT MIN(ak_ketua.id)
+                              FROM anggota_kelompok ak_ketua
+                             WHERE ak_ketua.kelompok_id = :kelompok_id_ketua
+                        )"
+                );
+                $stmtJumlahAnggota->execute([
+                    ':kelompok_id' => $kelompokId,
+                    ':kelompok_id_ketua' => $kelompokId,
+                ]);
+                $jumlahAnggota = (int) $stmtJumlahAnggota->fetchColumn();
 
-                if ($adaAnggotaKelompok) {
+                if ($jumlahAnggota > 0 && $jumlahAnggotaDisetujui === $jumlahAnggota) {
                     $this->db->prepare(
                         "UPDATE kelompok SET status = 'lengkap' WHERE id = :id"
                     )->execute([':id' => $kelompokId]);
 
-                    // Ajukan ke komite hanya bila minimal satu anggota selain ketua menerima undangan.
+                    // Ajukan ke komite hanya bila seluruh anggota yang diundang menerima.
                     $this->db->prepare(
                         "UPDATE pendaftaran
                             SET status = 'diajukan',
@@ -875,7 +893,8 @@ class PengajuanMateriModel
             $invitedRows = [];
 
             if (!empty($invitedIds)) {
-                $namaKelompok = 'KLP-' . $mahasiswaId . '-' . date('YmdHis');
+                $suffix = bin2hex(random_bytes(4));
+                $namaKelompok = 'KLP-' . $mahasiswaId . '-' . date('YmdHis') . '-' . $suffix;
                 $stmtKlp = $this->db->prepare(
                     "INSERT INTO kelompok (periode_akademik_id, nama_kelompok, tanggal_pembentukan, status)
                      VALUES (:periode_id, :nama_kelompok, CURDATE(), 'menunggu_anggota')"

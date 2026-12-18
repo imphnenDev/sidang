@@ -7,6 +7,7 @@ $rows = $rows ?? [];
 $search = $search ?? '';
 $sort = $sort ?? '';
 $sortOptions = $sortOptions ?? [];
+$flash = $flash ?? null;
 $total = (int) ($total ?? count($rows));
 $perPage = (int) ($perPage ?? 10);
 $currentPage = (int) ($currentPage ?? 1);
@@ -32,6 +33,14 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
         <h3 class="mb-0 fw-bold"><?= $e($title) ?></h3>
         <p class="small m-0 text-secondary">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
     </div>
+
+    <?php if (!empty($flash['message'])): ?>
+        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification js-flash-notification mb-0"
+             role="alert">
+            <?= $e($flash['message']) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    <?php endif; ?>
 
     <div id="content" class="main-content">
         <div class="card border-0 shadow-sm">
@@ -72,6 +81,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                     <tr>
                                         <th>Tempat</th>
                                         <th>Waktu</th>
+                                        <th>Daftar Mahasiswa</th>
                                         <th>Status</th>
                                         <th class="text-center">Detail</th>
                                         <th class="text-center">Aksi</th>
@@ -109,6 +119,20 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 <div class="cell-sub cell-ellipsis"><?= $e($row['waktu'] ?? '-') ?></div>
                                             </td>
                                             <td class="py-3">
+                                                <?php if (!empty($row['peserta'])): ?>
+                                                    <div class="d-flex flex-column gap-1">
+                                                        <?php foreach ($row['peserta'] as $peserta): ?>
+                                                            <div class="small">
+                                                                <span class="fw-semibold text-dark"><?= $e($peserta['nama'] ?? '-') ?></span>
+                                                                <span class="text-secondary">(<?= $e($peserta['nim'] ?? '-') ?>)</span>
+                                                            </div>
+                                                        <?php endforeach; ?>
+                                                    </div>
+                                                <?php else: ?>
+                                                    <span class="text-secondary small">Belum ada peserta</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="py-3">
                                                 <span class="badge badge-keg rounded-pill fw-semibold <?= $e($row['status_class'] ?? 'badge-nonaktif') ?>">
                                                     <?= $e($row['status_label'] ?? '-') ?>
                                                 </span>
@@ -121,13 +145,19 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </button>
                                             </td>
                                             <td class="py-3 text-center">
-                                                <?php if (empty($row['boleh_menilai'])): ?>
-                                                    <span class="text-secondary small">Hanya informasi</span>
-                                                <?php elseif (!empty($row['input_nilai_bisa'])): ?>
+                                                <?php if (!empty($row['boleh_menilai']) && !empty($row['input_nilai_bisa'])): ?>
                                                     <a class="btn btn-sidang btn-sm px-3"
                                                        href="<?= $e($inputUrl) ?>">
                                                         Input Nilai
                                                     </a>
+                                                <?php elseif (!empty($row['boleh_approval'])): ?>
+                                                    <button type="button" class="btn btn-sidang btn-sm px-3"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#modalDetailProposal-<?= (int) $row['id'] ?>">
+                                                        Approval Berita Acara
+                                                    </button>
+                                                <?php elseif (empty($row['boleh_menilai'])): ?>
+                                                    <span class="text-secondary small">Hanya informasi</span>
                                                 <?php else: ?>
                                                     <button type="button" class="btn btn-secondary btn-sm px-3" disabled>
                                                         Input Nilai

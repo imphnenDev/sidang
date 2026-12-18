@@ -38,7 +38,7 @@ $conn->exec("INSERT INTO mahasiswa VALUES (4, 'Uji Skripsi', '104', 1, NULL, 'ak
 $conn->exec("INSERT INTO bimbingan_mahasiswa VALUES (4, 4, 1, 'aktif')");
 $conn->exec("INSERT INTO bimbingan VALUES (4, 4, 'skripsi')");
 for ($i = 20; $i < 30; $i++) {
-    $conn->exec("INSERT INTO logbook_mahasiswa VALUES ($i, 4, 'disetujui')");
+    $conn->exec("INSERT INTO logbook_mahasiswa VALUES ($i, 4, 'disetujui', 'https://example.com/?file=laporan-$i')");
 }
 $conn->exec("INSERT INTO pendaftaran_pembahasan VALUES (1, 4, 1)");
 $conn->exec("INSERT INTO sidang (id, pendaftaran_sidang_id, jenis_sidang, status, tanggal, jam_selesai, waktu_finalisasi) VALUES (20, 1, 'proposal', 'selesai', '2000-01-01', '12:00:00', '2000-01-01 12:00:00')");
@@ -48,7 +48,7 @@ $student = new BimbinganMahasiswaModel();
 $lecturer = new PengajuanSkripsiDosenModel();
 $committee = new PengajuanSidangModel();
 $scheduler = new SidangModel();
-$student->submitPengajuanForMahasiswa(4, 'skripsi', 10);
+$student->submitPengajuanForMahasiswa(4, 'skripsi', 10, 'https://example.com/?file=sidang');
 $rows = $lecturer->getAll(1, 'Uji Skripsi');
 checkProposal(count($rows) === 1 && (int) $rows[0]['tahap'] === 1, 'Pengajuan pertama harus menjadi tahap 1.');
 checkProposal($lecturer->terima(4, 1), 'Pembimbing harus dapat menerima tahap pertama.');
@@ -59,18 +59,18 @@ $conn->exec("INSERT INTO revisi VALUES (21, 21, 'Catatan', 'menunggu')");
 $conn->exec("INSERT INTO penguji_sidang VALUES (21, 21, 1, 'ketua_penguji')");
 $conn->exec("INSERT INTO mahasiswa VALUES (5, 'Anggota Skripsi', '105', 1, NULL, 'pengajuan_skripsi')");
 $conn->exec("INSERT INTO pendaftaran_pembahasan VALUES (1, 5, 1)");
-$conn->exec("INSERT INTO pendaftaran_sidang VALUES (100, 1, 5, 'skripsi', 1, datetime('now', '-2 minutes'), 'diajukan', NULL)");
+$conn->exec("INSERT INTO pendaftaran_sidang VALUES (100, 1, 5, 'skripsi', 1, datetime('now', '-2 minutes'), 'diajukan', NULL, NULL)");
 $conn->exec("INSERT INTO peserta_sidang (id, sidang_id, mahasiswa_id, hasil) VALUES (30, 21, 5, 'tidak_lulus')");
 checkProposal($committee->countAll('Anggota Skripsi') === 0, 'Pengajuan lama anggota sidang kelompok tidak boleh dijadwalkan kembali.');
 checkProposal(!(new RevisiSkripsiDosenModel())->terimaRevisiPenguji(21, 1), 'Revisi hasil tidak lulus tidak boleh diterima.');
 checkProposal($student->informasiUlangSkripsi(4)['boleh'], 'Hasil gagal tidak menunggu revisi.');
 checkProposal(strpos(renderSkripsiUlang(true), 'data-bs-target="#modalKonfirmasiAjukan"') !== false, 'Tombol ajukan sidang harus aktif setelah gagal.');
-$student->submitPengajuanForMahasiswa(4, 'skripsi', 10);
+$student->submitPengajuanForMahasiswa(4, 'skripsi', 10, 'https://example.com/?file=sidang');
 $rows = $lecturer->getAll(1, 'Uji Skripsi');
 checkProposal(count($rows) === 2 && (int) $rows[0]['tahap'] === 2 && (int) $rows[1]['tahap'] === 1, 'Tahap kedua harus menjadi baris baru.');
 checkProposal(!$student->informasiUlangSkripsi(4)['boleh'], 'Pengajuan yang masih aktif tidak boleh diduplikasi.');
 checkProposal($lecturer->tolak(4, 'Lengkapi', 1), 'Pembimbing dapat menolak tahap kedua.');
-$student->submitPengajuanForMahasiswa(4, 'skripsi', 10);
+$student->submitPengajuanForMahasiswa(4, 'skripsi', 10, 'https://example.com/?file=sidang');
 checkProposal((int) $conn->query("SELECT COUNT(*) FROM pendaftaran_sidang WHERE mahasiswa_id = 4 AND jenis_sidang = 'skripsi'")->fetchColumn() === 2, 'Penolakan pembimbing tidak menambah tahap.');
 checkProposal($lecturer->terima(4, 1), 'Pembimbing dapat menerima pengajuan kembali.');
 $applications = $committee->getAll('Uji Skripsi');
@@ -98,7 +98,7 @@ $status = $student->informasiUlangSkripsi(4);
 checkProposal(!$status['boleh'] && strpos($status['pesan'], 'tahun akademik berikutnya') !== false, 'Dua kegagalan harus dikunci sampai tahun berikutnya.');
 checkProposal(strpos(renderSkripsiUlang(false, $status['pesan']), 'data-bs-target="#modalKonfirmasiAjukan"') === false, 'Tombol harus terkunci setelah dua kegagalan.');
 try {
-    $student->submitPengajuanForMahasiswa(4, 'skripsi', 10);
+    $student->submitPengajuanForMahasiswa(4, 'skripsi', 10, 'https://example.com/?file=sidang');
     throw new RuntimeException('Pengajuan ketiga seharusnya ditolak.');
 } catch (RuntimeException $exception) {
     checkProposal(strpos($exception->getMessage(), 'tahun akademik berikutnya') !== false, 'Server harus menolak pengajuan ketiga.');
@@ -114,17 +114,17 @@ $conn->exec("UPDATE periode_akademik SET tanggal_selesai = date('now', '-1 day')
 $conn->exec("INSERT INTO periode_akademik VALUES (2, 'baru', date('now'), date('now', '+1 year'), 'aktif')");
 $conn->exec("UPDATE pendaftaran_sidang SET tanggal_pengajuan = datetime('now', '-1 day') WHERE mahasiswa_id = 4 AND jenis_sidang = 'skripsi'");
 checkProposal($student->informasiUlangSkripsi(4)['boleh'], 'Tahun akademik baru harus membuka kesempatan lagi.');
-$student->submitPengajuanForMahasiswa(4, 'skripsi', 10);
+$student->submitPengajuanForMahasiswa(4, 'skripsi', 10, 'https://example.com/?file=sidang');
 $rows = $lecturer->getAll(1, 'Uji Skripsi');
 checkProposal(count($rows) === 3 && (int) $rows[0]['tahap'] === 1, 'Tahun baru harus kembali ke tahap 1 dan mempertahankan riwayat.');
 
 $conn->exec("INSERT INTO mahasiswa VALUES (6, 'Lintas Tahun', '106', 1, NULL, 'pengajuan_skripsi')");
 $conn->exec("INSERT INTO bimbingan_mahasiswa VALUES (6, 6, 1, 'aktif')");
 $conn->exec("INSERT INTO pendaftaran_pembahasan VALUES (1, 6, 1)");
-$conn->exec("INSERT INTO pendaftaran_sidang VALUES (200, 1, 6, 'skripsi', 1, datetime('now', '-3 days'), 'dijadwalkan', NULL)");
+$conn->exec("INSERT INTO pendaftaran_sidang VALUES (200, 1, 6, 'skripsi', 1, datetime('now', '-3 days'), 'dijadwalkan', NULL, NULL)");
 $conn->exec("INSERT INTO sidang (id, pendaftaran_sidang_id, jenis_sidang, status, tanggal, jam_selesai, waktu_finalisasi, periode_akademik_id) VALUES (30, 200, 'skripsi', 'selesai', date('now', '-2 days'), '12:00:00', datetime('now', '-2 days', '-1 hour'), 1)");
 $conn->exec("INSERT INTO peserta_sidang (id, sidang_id, mahasiswa_id, hasil) VALUES (40, 30, 6, 'tidak_lulus')");
-$conn->exec("INSERT INTO pendaftaran_sidang VALUES (201, 1, 6, 'skripsi', 2, datetime('now', '-2 days'), 'diajukan', NULL)");
+$conn->exec("INSERT INTO pendaftaran_sidang VALUES (201, 1, 6, 'skripsi', 2, datetime('now', '-2 days'), 'diajukan', NULL, NULL)");
 $carried = $committee->getAll('Lintas Tahun');
 checkProposal(count($carried) === 1 && (int) $carried[0]['tahap'] === 1, 'Pengajuan yang terbawa ke tahun baru harus menjadi tahap 1.');
 $assertEligible->invoke($scheduler, [6], 2);

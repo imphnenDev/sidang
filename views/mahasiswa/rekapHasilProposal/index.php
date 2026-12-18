@@ -125,40 +125,6 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
             </p>
         </div>
-        <?php if (!empty($dokumenDownloadHtml)): ?>
-            <div class="d-flex flex-wrap gap-2">
-                <?= $dokumenDownloadHtml ?>
-            </div>
-        <?php elseif (!empty($showBeritaAcara)): ?>
-            <?php
-                $baLengkap = isset($beritaAcaraStatus)
-                    ? !empty($beritaAcaraStatus['lengkap'])
-                    : ($rekap !== null);
-                $baTooltip = $baLengkap
-                    ? 'Download / Cetak Berita Acara Proposal'
-                    : 'Data belum lengkap: ' . implode(', ', $beritaAcaraStatus['kurang'] ?? ['Hasil seminar proposal belum lengkap']);
-            ?>
-            <?php if ($baLengkap): ?>
-                <a href="<?= $e(BASE_URL . '/' . $slug . '?cetak=berita-acara') ?>"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   title="<?= $e($baTooltip) ?>"
-                   class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
-                   style="background-color: #004684; font-size: 0.85rem;">
-                    <i class="bi bi-download"></i>
-                    <span>Download Berita Acara</span>
-                </a>
-            <?php else: ?>
-                <button type="button"
-                        title="<?= $e($baTooltip) ?>"
-                        class="btn text-white fw-semibold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2 opacity-50"
-                        style="background-color: #004684; font-size: 0.85rem; cursor: not-allowed;"
-                        disabled>
-                    <i class="bi bi-download"></i>
-                    <span>Download Berita Acara</span>
-                </button>
-            <?php endif; ?>
-        <?php endif; ?>
     </div>
 
     <?php if ($showMahasiswaData && $rekap !== null): ?>
@@ -237,58 +203,6 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 </div>
             </div>
 
-            <div>
-                <div class="d-flex align-items-center gap-2 mb-3" style="color: #004684; font-weight: 700; font-size: 0.9rem;">
-                    <i class="bi bi-clipboard-check"></i>
-                    <span>Penilaian Proposal Skripsi</span>
-                </div>
-
-                <div class="rhp-table-wrap table-responsive">
-                    <table class="table rhp-table align-middle">
-                        <thead>
-                            <tr>
-                                <th class="text-center" style="width: 56px;">NO</th>
-                                <th style="min-width: 200px;">KRITERIA</th>
-                                <th style="min-width: 240px;">INDIKATOR PENILAIAN</th>
-                                <th class="text-center" style="width: 100px;">BOBOT</th>
-                                <th class="text-center" style="width: 100px;">SKOR</th>
-                                <th class="text-center" style="width: 100px;">NILAI</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (empty($kriteria)): ?>
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">
-                                        Data rubrik kriteria penilaian belum tersedia.
-                                    </td>
-                                </tr>
-                            <?php else: ?>
-                                <?php $no = 1; foreach ($kriteria as $row): ?>
-                                    <tr>
-                                        <td class="text-center text-muted fw-semibold"><?= $no++ ?></td>
-                                        <td class="fw-semibold text-dark"><?= $e($row['nama']) ?></td>
-                                        <td class="text-muted" style="font-size: 0.8rem; line-height: 1.6;">
-                                            <?= $row['deskripsi'] !== '' ? nl2br($e($row['deskripsi'])) : '-' ?>
-                                        </td>
-                                        <td class="text-center"><?= $e($formatAngka($row['bobot'])) ?></td>
-                                        <td class="text-center fw-semibold text-dark"><?= $e($formatAngka($row['skor'])) ?></td>
-                                        <td class="text-center fw-bold text-dark"><?= $e($formatAngka($row['nilai'])) ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="rhp-total-bar mt-3">
-                    <span class="fw-bold" style="color: #004684; font-size: 0.95rem; letter-spacing: 0.03em;">
-                        NILAI TOTAL
-                    </span>
-                    <span class="fw-bold text-dark" style="font-size: 1.25rem;">
-                        <?= $hasTotal ? $e($formatAngka($nilaiTotal)) : '-' ?>
-                    </span>
-                </div>
-            </div>
         </div>
 
         <!-- Card 2: Dewan Penguji & Pembimbing -->

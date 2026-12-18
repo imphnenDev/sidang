@@ -132,9 +132,9 @@ class JadwalBimbinganModel
     {
         $insert = $this->db->prepare(
             "INSERT INTO jadwal_bimbingan
-                (dosen_id, tanggal, jam_mulai, jam_selesai, tempat, kuota_bimbingan, status)
+                (dosen_id, tanggal, jam_mulai, jam_selesai, tempat, mode_bimbingan, kuota_bimbingan, status)
              VALUES
-                (:dosen_id, :tanggal, :jam_mulai, :jam_selesai, :tempat, :kuota, 'tersedia')"
+                (:dosen_id, :tanggal, :jam_mulai, :jam_selesai, :tempat, :mode, :kuota, 'tersedia')"
         );
 
         $this->db->beginTransaction();
@@ -147,6 +147,7 @@ class JadwalBimbinganModel
                     ':jam_mulai' => $slot['jam_mulai'],
                     ':jam_selesai' => $slot['jam_selesai'],
                     ':tempat' => $slot['tempat'],
+                    ':mode' => $slot['mode_bimbingan'],
                     ':kuota' => (int) $slot['kuota_bimbingan'],
                 ]);
                 $ids[] = (int) $this->db->lastInsertId();
@@ -175,6 +176,7 @@ class JadwalBimbinganModel
                        TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                        TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                        j.tempat,
+                       j.mode_bimbingan,
                        j.kuota_bimbingan,
                        j.status AS status_jadwal,
                        b.id AS bimbingan_id,
@@ -224,6 +226,7 @@ class JadwalBimbinganModel
                     'jam_mulai' => $row['jam_mulai'],
                     'jam_selesai' => $row['jam_selesai'],
                     'tempat' => $row['tempat'] ?? '',
+                    'mode' => $row['mode_bimbingan'] ?? 'offline',
                     'kuota' => (int) $row['kuota_bimbingan'],
                     'status' => $row['status_jadwal'],
                     'pemesanan' => [],

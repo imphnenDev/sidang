@@ -675,7 +675,13 @@ class PenilaianProposalModel
                         WHERE pj_ketua.sidang_id = s.id
                           AND pj_ketua.dosen_id = :dosen_ketua
                           AND pj_ketua.peran_penguji = 'ketua_penguji'
-                    ) AS boleh_menilai
+                    ) AS boleh_menilai,
+                    EXISTS (
+                        SELECT 1 FROM penguji_sidang pj_approval
+                        WHERE pj_approval.sidang_id = s.id
+                          AND pj_approval.dosen_id = :dosen_approval
+                          AND pj_approval.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                    ) AS boleh_approval
                FROM sidang s
                {$where}
               ORDER BY {$orderBy}
@@ -683,6 +689,7 @@ class PenilaianProposalModel
         );
         $this->bindParams($stmt, $params);
         $stmt->bindValue(':dosen_ketua', (int) $dosenId, PDO::PARAM_INT);
+        $stmt->bindValue(':dosen_approval', (int) $dosenId, PDO::PARAM_INT);
         $stmt->bindValue(':limit', max(1, (int) $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, (int) $offset), PDO::PARAM_INT);
         $stmt->execute();
@@ -695,11 +702,17 @@ class PenilaianProposalModel
         $sidangIds = array_column($rows, 'id');
         $pesertaBySidang = $this->getPesertaBySidangIds($sidangIds, $dosenId);
         $pengujiBySidang = $this->getPengujiBySidangIds($sidangIds);
+        $approvalBySidang = $this->getApprovalStatusesBySidangIds($sidangIds, $dosenId);
 
         foreach ($rows as &$row) {
             $sidangId = (int) $row['id'];
             $row['peserta'] = $pesertaBySidang[$sidangId] ?? [];
             $row['penguji'] = $pengujiBySidang[$sidangId] ?? [];
+            foreach ($row['peserta'] as &$peserta) {
+                $pesertaId = (int) $peserta['peserta_sidang_id'];
+                $peserta['approval_berita_acara'] = $approvalBySidang[$sidangId][$pesertaId] ?? null;
+            }
+            unset($peserta);
             $row['hari_tanggal'] = $this->formatTanggal($row['tanggal']);
             $row['waktu'] = $this->formatWaktu($row['jam_mulai'], $row['jam_selesai']);
             [
@@ -718,6 +731,95 @@ class PenilaianProposalModel
         unset($row);
 
         return $rows;
+    }
+
+    private function getApprovalStatusesBySidangIds(array $sidangIds, int $dosenId): array
+    {
+        $sidangIds = array_values(array_unique(array_filter(
+            array_map('intval', $sidangIds),
+            static fn($id) => $id > 0
+        )));
+        if ($sidangIds === []) {
+            return [];
+        }
+
+        $params = [];
+        $in = $this->inClause($sidangIds, 'approval_sidang', $params);
+        $params[':approval_dosen'] = $dosenId;
+        $stmt = $this->db->prepare(
+            "SELECT sidang_id, peserta_sidang_id, status, catatan, waktu_approval
+               FROM approval_berita_acara
+              WHERE dosen_id = :approval_dosen
+                AND sidang_id IN ({$in})"
+        );
+        $this->bindParams($stmt, $params);
+        $stmt->execute();
+
+        $result = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $sidangId = (int) $row['sidang_id'];
+            $pesertaId = (int) $row['peserta_sidang_id'];
+            $result[$sidangId][$pesertaId] = [
+                'status' => $row['status'],
+                'catatan' => $row['catatan'],
+                'waktu_approval' => $row['waktu_approval'],
+            ];
+        }
+        return $result;
+    }
+
+    public function approveBeritaAcara($sidangId, $pesertaSidangId, $dosenId, $catatan = '')
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT 1
+                   FROM peserta_sidang ps
+                   JOIN sidang s ON s.id = ps.sidang_id
+                   JOIN penguji_sidang pj ON pj.sidang_id = s.id
+                  WHERE ps.id = :peserta_sidang_id
+                    AND s.id = :sidang_id
+                    AND s.jenis_sidang = 'proposal'
+                    AND s.status <> 'dibatalkan'
+                    AND ps.hasil IS NOT NULL
+                    AND pj.dosen_id = :dosen_id
+                    AND pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                  LIMIT 1
+                  FOR UPDATE"
+            );
+            $stmt->execute([
+                ':peserta_sidang_id' => (int) $pesertaSidangId,
+                ':sidang_id' => (int) $sidangId,
+                ':dosen_id' => (int) $dosenId,
+            ]);
+            if ($stmt->fetchColumn() === false) {
+                throw new RuntimeException('Peserta belum dapat disetujui atau Anda bukan penguji pada seminar ini.');
+            }
+
+            $stmt = $this->db->prepare(
+                "INSERT INTO approval_berita_acara
+                    (sidang_id, peserta_sidang_id, dosen_id, status, catatan, waktu_approval)
+                 VALUES (:sidang_id, :peserta_sidang_id, :dosen_id, 'disetujui', :catatan, NOW())
+                 ON DUPLICATE KEY UPDATE
+                    status = 'disetujui',
+                    catatan = VALUES(catatan),
+                    waktu_approval = NOW()"
+            );
+            $stmt->execute([
+                ':sidang_id' => (int) $sidangId,
+                ':peserta_sidang_id' => (int) $pesertaSidangId,
+                ':dosen_id' => (int) $dosenId,
+                ':catatan' => trim((string) $catatan) !== '' ? trim((string) $catatan) : null,
+            ]);
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function buildWhere($dosenId, $search)
@@ -795,6 +897,7 @@ class PenilaianProposalModel
             "SELECT ps.id AS peserta_sidang_id,
                     ps.sidang_id,
                     ps.kelompok_id,
+                    ps.hasil,
                     m.nama,
                     m.nim,
                     CONCAT(prodi.nama, ' (', prodi.kode, ')') AS program_studi,

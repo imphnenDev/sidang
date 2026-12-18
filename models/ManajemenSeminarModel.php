@@ -153,6 +153,7 @@ class ManajemenSeminarModel
         $this->db->beginTransaction();
         try {
             $this->assertPesertaMemilikiPengajuanAktif($pesertaIds, 'proposal');
+            $this->assertKelompokSiap($pesertaIds, 'proposal');
             $this->assertPengujiBukanPembimbingPeserta($pesertaIds, $pengujiIds);
 
             $app = $this->resolvePendaftaranSidang($pesertaIds, 'proposal');
@@ -438,6 +439,7 @@ class ManajemenSeminarModel
                 if ($desiredIds !== []) {
                     $pesertaBaru = array_values(array_diff($desiredIds, array_keys($existingPeserta)));
                     $this->assertPesertaMemilikiPengajuanAktif($pesertaBaru, 'proposal');
+                    $this->assertKelompokSiap($desiredIds, 'proposal');
                     $this->assertPengujiBukanPembimbingPeserta($desiredIds, array_values($pengujiMap));
                 }
 
@@ -581,6 +583,50 @@ class ManajemenSeminarModel
         $eligibleIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
         if (count($eligibleIds) !== count($mahasiswaIds)) {
             throw new RuntimeException('Pilih hanya mahasiswa dengan pengajuan seminar yang diterima dan belum dijadwalkan.');
+        }
+    }
+
+    private function assertKelompokSiap(array $mahasiswaIds, string $jenisSidang): void
+    {
+        $mahasiswaIds = array_values(array_unique(array_filter(array_map('intval', $mahasiswaIds))));
+        if ($mahasiswaIds === []) {
+            return;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT pds.mahasiswa_id, p.kelompok_id
+               FROM pendaftaran_sidang pds
+               JOIN pendaftaran p ON p.id = pds.pendaftaran_id
+              WHERE pds.jenis_sidang = ?
+                AND pds.status = 'diajukan'
+                AND p.status = 'diterima'
+                AND pds.mahasiswa_id IN ($placeholders)"
+        );
+        $stmt->execute(array_merge([$jenisSidang], $mahasiswaIds));
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $selectedByGroup = [];
+        foreach ($rows as $row) {
+            if ($row['kelompok_id'] !== null) {
+                $selectedByGroup[(int) $row['kelompok_id']][] = (int) $row['mahasiswa_id'];
+            }
+        }
+
+        foreach ($selectedByGroup as $kelompokId => $selectedIds) {
+            $stmtAccepted = $this->db->prepare(
+                "SELECT mahasiswa_id
+                   FROM anggota_kelompok
+                  WHERE kelompok_id = ?
+                    AND status_konfirmasi = 'disetujui'
+                  ORDER BY mahasiswa_id"
+            );
+            $stmtAccepted->execute([$kelompokId]);
+            $acceptedIds = array_map('intval', $stmtAccepted->fetchAll(PDO::FETCH_COLUMN));
+            sort($selectedIds);
+            if ($selectedIds !== $acceptedIds) {
+                throw new RuntimeException('Semua anggota kelompok harus terkonfirmasi dan dijadwalkan bersama.');
+            }
         }
     }
 
