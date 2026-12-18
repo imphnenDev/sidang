@@ -22,6 +22,16 @@ class LogAktivitasModel
         }
     }
 
+    public function hasDetailErrorColumn()
+    {
+        try {
+            $stmt = $this->db->query("SHOW COLUMNS FROM log_aktivitas LIKE 'detail_error'");
+            return $stmt !== false && $stmt->fetchColumn() !== false;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     public function getSummary()
     {
         if (!$this->tableExists()) {
@@ -30,6 +40,7 @@ class LogAktivitasModel
                 'hari_ini'       => 0,
                 'login_sukses'   => 0,
                 'perubahan_data' => 0,
+                'total_error'    => 0,
             ];
         }
 
@@ -37,7 +48,8 @@ class LogAktivitasModel
             "SELECT COUNT(*) AS total,
                     SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS hari_ini,
                     SUM(CASE WHEN aktivitas = 'login' THEN 1 ELSE 0 END) AS login_sukses,
-                    SUM(CASE WHEN aktivitas IN ('create', 'update', 'delete') THEN 1 ELSE 0 END) AS perubahan_data
+                    SUM(CASE WHEN aktivitas IN ('create', 'update', 'delete') THEN 1 ELSE 0 END) AS perubahan_data,
+                    SUM(CASE WHEN aktivitas IN ('error', 'login_gagal') THEN 1 ELSE 0 END) AS total_error
                FROM log_aktivitas"
         )->fetch(PDO::FETCH_ASSOC);
 
@@ -46,6 +58,7 @@ class LogAktivitasModel
             'hari_ini'       => (int) ($row['hari_ini'] ?? 0),
             'login_sukses'   => (int) ($row['login_sukses'] ?? 0),
             'perubahan_data' => (int) ($row['perubahan_data'] ?? 0),
+            'total_error'    => (int) ($row['total_error'] ?? 0),
         ];
     }
 
@@ -69,7 +82,11 @@ class LogAktivitasModel
 
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
-            $where[] = "(l.username LIKE :search OR l.modul LIKE :search OR l.deskripsi LIKE :search OR l.url LIKE :search OR l.ip_address LIKE :search)";
+            $searchFields = "l.username LIKE :search OR l.modul LIKE :search OR l.deskripsi LIKE :search OR l.url LIKE :search OR l.ip_address LIKE :search";
+            if ($this->hasDetailErrorColumn()) {
+                $searchFields .= " OR l.detail_error LIKE :search";
+            }
+            $where[] = "({$searchFields})";
             $params[':search'] = '%' . $search . '%';
         }
 

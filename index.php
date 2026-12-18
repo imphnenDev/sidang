@@ -1,8 +1,45 @@
 <?php
 
 set_exception_handler(function (Throwable $exception) {
+    if (!class_exists('ActivityLogger') && is_file(__DIR__ . '/core/ActivityLogger.php')) {
+        @require_once __DIR__ . '/config/database.php';
+        @require_once __DIR__ . '/core/ActivityLogger.php';
+    }
+    if (class_exists('ActivityLogger')) {
+        $reqPath = trim((string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), '/');
+        ActivityLogger::logError(
+            $reqPath !== '' ? $reqPath : 'sistem',
+            'Error sistem (500): ' . $exception->getMessage(),
+            $exception,
+            500
+        );
+    }
     http_response_code(500);
     require __DIR__ . '/views/errors/crash.php';
+});
+
+register_shutdown_function(function () {
+    $err = error_get_last();
+    if ($err && in_array($err['type'] ?? 0, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        if (!class_exists('ActivityLogger') && is_file(__DIR__ . '/core/ActivityLogger.php')) {
+            @require_once __DIR__ . '/config/database.php';
+            @require_once __DIR__ . '/core/ActivityLogger.php';
+        }
+        if (class_exists('ActivityLogger')) {
+            $reqPath = trim((string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), '/');
+            ActivityLogger::logError(
+                $reqPath !== '' ? $reqPath : 'sistem',
+                'Fatal error: ' . ($err['message'] ?? 'Unknown fatal error'),
+                [
+                    'type' => $err['type'] ?? 0,
+                    'message' => $err['message'] ?? '',
+                    'file' => $err['file'] ?? '',
+                    'line' => $err['line'] ?? 0,
+                ],
+                500
+            );
+        }
+    }
 });
 
 // Core runner
@@ -30,6 +67,18 @@ define('BASE_URL', $base === '' ? '' : '/' . $base);
 
 function renderForbidden($message)
 {
+    if (class_exists('ActivityLogger')) {
+        $reqPath = trim((string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), '/');
+        ActivityLogger::logError(
+            $reqPath !== '' ? $reqPath : 'akses',
+            'Akses ditolak (403): ' . $message,
+            [
+                'status' => 403,
+                'message' => $message,
+            ],
+            403
+        );
+    }
     http_response_code(403);
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
         header('Content-Type: application/json; charset=utf-8');
@@ -234,6 +283,16 @@ if ($requiredRole !== '' && in_array($requiredRole, ['komite', 'dosen', 'mahasis
     if ($method === 'POST') {
         $kegiatanCheck = KegiatanGuard::checkModule($accessModule);
         if (!$kegiatanCheck['allowed']) {
+            ActivityLogger::logError(
+                $accessModule,
+                'Diblokir jadwal kegiatan: ' . $kegiatanCheck['message'],
+                [
+                    'status' => 403,
+                    'jenis_kegiatan' => $kegiatanCheck['jenis_kegiatan'] ?? null,
+                    'pesan' => $kegiatanCheck['message'],
+                ],
+                403
+            );
             $acceptsJson = strpos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false
                 || strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
             if ($acceptsJson) {
