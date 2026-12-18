@@ -24,6 +24,7 @@ class PengaturanSistem
             'slug'               => 'komite/pengaturan-sistem',
             'menuKey'            => 'komite',
             'enforcementEnabled' => KegiatanGuard::isEnforcementEnabled(),
+            'envBypassActive'    => KegiatanGuard::isTestingModeBypass(),
             'jenisStatusList'    => KegiatanGuard::getAllJenisStatus(),
             'flash'              => $flash,
         ]);
@@ -36,12 +37,19 @@ class PengaturanSistem
         $enabled = ($_POST['validasi_jadwal_kegiatan'] ?? '0') === '1';
         KegiatanGuard::setEnforcementEnabled($enabled);
 
-        $_SESSION['flash'] = [
-            'type'    => 'success',
-            'message' => $enabled
-                ? 'Validasi jadwal kegiatan berhasil DIAKTIFKAN. Semua modul kini mengikuti jadwal kegiatan dari Komite.'
-                : 'Validasi jadwal kegiatan berhasil DINONAKTIFKAN (Mode Testing). Semua modul dapat diakses tanpa batas jadwal kegiatan.',
-        ];
+        if ($enabled && KegiatanGuard::isTestingModeBypass()) {
+            $_SESSION['flash'] = [
+                'type'    => 'warning',
+                'message' => 'Pengaturan database disimpan sebagai AKTIF, tetapi mode testing masih dipaksa aktif oleh environment variable (SIDANG_TESTING_MODE / TESTING_MODE / APP_ENV=testing).',
+            ];
+        } else {
+            $_SESSION['flash'] = [
+                'type'    => 'success',
+                'message' => $enabled
+                    ? 'Validasi jadwal kegiatan berhasil DIAKTIFKAN. Semua modul kini mengikuti jadwal kegiatan dari Komite.'
+                    : 'Validasi jadwal kegiatan berhasil DINONAKTIFKAN (Mode Testing). Semua modul dapat diakses tanpa batas jadwal kegiatan.',
+            ];
+        }
 
         header('Location: ' . BASE_URL . '/komite/pengaturan-sistem');
         exit;

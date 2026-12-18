@@ -2,6 +2,7 @@
 $slug               = $slug ?? 'komite/pengaturan-sistem';
 $up                 = '../..';
 $enforcementEnabled = $enforcementEnabled ?? true;
+$envBypassActive    = $envBypassActive ?? false;
 $jenisStatusList    = $jenisStatusList ?? [];
 $flash              = $flash ?? null;
 
@@ -57,6 +58,12 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                             Saat <strong>Aktif</strong>, aksi pengajuan, bimbingan, seminar, sidang, penilaian, dan revisi pada modul terkait hanya dapat dilakukan sesuai rentang tanggal dan status aktif pada <em>Manajemen Kegiatan</em>.
                             Saat <strong>Nonaktif (Mode Testing)</strong>, pembatasan jadwal dilewati sementara agar seluruh alur dapat diuji kapan saja.
                         </p>
+                        <?php if ($envBypassActive): ?>
+                            <div class="alert alert-warning py-2 px-3 small mt-2 mb-0">
+                                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+                                Bypass sedang dipaksa aktif melalui environment variable (<code>SIDANG_TESTING_MODE</code> / <code>TESTING_MODE</code> / <code>APP_ENV=testing</code>).
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <form action="<?= $e(BASE_URL . '/' . $slug . '/0/update') ?>" method="POST" class="flex-shrink-0">

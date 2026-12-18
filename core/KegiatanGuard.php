@@ -59,7 +59,7 @@ class KegiatanGuard
         }
 
         global $conn;
-        if (!isset($conn)) {
+        if (!($conn instanceof PDO)) {
             return true;
         }
 
@@ -126,12 +126,26 @@ class KegiatanGuard
             ];
         }
 
+        if (!$enforcementEnabled) {
+            $options = self::jenisOptions();
+            return [
+                'gated' => true,
+                'enforcement_enabled' => false,
+                'allowed' => true,
+                'jenis_kegiatan' => $jenis,
+                'jenis_label' => $options[$jenis] ?? $jenis,
+                'active_schedule' => null,
+                'latest_schedule' => null,
+                'message' => '',
+            ];
+        }
+
         $status = self::getJenisStatus($jenis);
-        $allowed = !$enforcementEnabled || $status['is_open'];
+        $allowed = $status['is_open'];
 
         return [
             'gated' => true,
-            'enforcement_enabled' => $enforcementEnabled,
+            'enforcement_enabled' => true,
             'allowed' => $allowed,
             'jenis_kegiatan' => $jenis,
             'jenis_label' => $status['label'],
@@ -158,6 +172,18 @@ class KegiatanGuard
         global $conn;
         $options = self::jenisOptions();
         $label = $options[$jenis] ?? $jenis;
+
+        if (!($conn instanceof PDO)) {
+            return [
+                'jenis' => $jenis,
+                'label' => $label,
+                'is_open' => false,
+                'active_schedule' => null,
+                'latest_schedule' => null,
+                'closed_message' => "Koneksi database tidak tersedia untuk memeriksa jadwal {$label}.",
+            ];
+        }
+
         $today = (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
 
         $stmtActive = $conn->prepare(
