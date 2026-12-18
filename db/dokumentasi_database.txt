@@ -1,9 +1,15 @@
 DOKUMENTASI DATABASE pbl_sidang
 ============================================================
-Sumber skema: seluruh 30 file db/migrations, diurutkan menurut timestamp.
-Snapshot saat ini: 47 tabel, 9 grup, 62 foreign key, 5 view,
-5 function, 6 procedure, dan 29 trigger.
-Migration terakhir: 20261205115140_finalisasi_komite.php.
+Sumber skema: seluruh 43 file db/migrations, diurutkan menurut timestamp.
+Snapshot setelah seluruh migrasi up: 50 tabel aplikasi dalam 9 grup,
+5 view, 5 function, 6 procedure, dan 30 trigger. Tabel phinxlog untuk
+status migrasi tidak dihitung sebagai tabel aplikasi.
+Migration terakhir: 20261214120000_catat_penolakan_penugasan_pembimbing.php.
+
+Snapshot ini menggambarkan hasil migrasi, bukan jaminan semua lingkungan
+sudah menerapkannya. Periksa `composer status` pada masing-masing database
+sebelum menjalankan `composer migrate`. Jumlah constraint yang ditemukan
+dapat berbeda jika skema sebelumnya sudah diubah secara manual.
 
 PENTING: Snapshot saat ini di bagian 0 adalah acuan untuk skema terkini.
 Bagian 1-8 adalah peta historis dari rancangan dan definisi sebelumnya;
@@ -15,12 +21,17 @@ berurutan. Bagian 9 mencatat riwayat perubahan tersebut.
 0. SNAPSHOT SKEMA SAAT INI
 ============================================================
 
-0a. Tabel per grup (47 tabel)
+0a. Tabel per grup (50 tabel aplikasi)
 ------------------------------------------------------------
-GRUP 1 - AKUN & AKSES (6)
-  akun, akun_role, role, role_akses, akses, modul_akses.
+GRUP 1 - AKUN & AKSES (8)
+  akun, akun_role, role, role_akses, akses, modul_akses, notifikasi_baca,
+  log_aktivitas.
   role kini memiliki status dan authority_level. Level default role kustom
   10; dosen/pembimbing/penguji/mahasiswa 40; komite 80; superadmin 100.
+  akun.password_must_change menandai kewajiban mengganti password;
+  notifikasi_baca mencatat notifikasi terbaca per akun, sedangkan
+  log_aktivitas mencatat aktivitas dan boleh mempertahankan catatan ketika
+  akun dihapus.
 
 GRUP 2 - PROFIL PENGGUNA (6)
   mahasiswa, data_pribadi_mahasiswa, orang_tua, orang_tua_mahasiswa,
@@ -54,22 +65,26 @@ GRUP 6 - PENDAFTARAN (4)
   pilihan_dosen memiliki mahasiswa_id nullable, sehingga pilihan dapat
   dikaitkan dengan mahasiswa.
 
-GRUP 7 - BIMBINGAN (5)
+GRUP 7 - BIMBINGAN (6)
   jadwal_bimbingan, bimbingan, logbook_mahasiswa,
-  persetujuan_pembimbing, bimbingan_mahasiswa.
+  persetujuan_pembimbing, bimbingan_mahasiswa, riwayat_logbook_mahasiswa.
   Penugasan dosen pembimbing kini per mahasiswa melalui bimbingan_mahasiswa;
-  satu pembimbing aktif per mahasiswa ditegakkan oleh generated column unik.
+  generated column unik membatasi satu baris berstatus 'aktif' per mahasiswa.
+  ditolak_pada mencatat waktu penolakan penugasan; riwayat_logbook_mahasiswa
+  menyimpan versi logbook yang diarsipkan.
   persetujuan_pembimbing juga per mahasiswa dan tahap, tanpa kelompok_id.
 
 GRUP 8 - RUBRIK (2)
   versi_kriteria, kriteria_nilai. kriteria_nilai memiliki deskripsi dan
   kolom peran nullable.
 
-GRUP 9 - SIDANG & PENILAIAN (6)
+GRUP 9 - SIDANG & PENILAIAN (7)
   sidang, penguji_sidang, peserta_sidang, penilaian_sidang, revisi,
-  riwayat_penilaian. Satu sidang dapat memiliki banyak peserta.
+  riwayat_penilaian, penilaian_skripsi_terkunci.
+  Satu sidang dapat memiliki banyak peserta.
   sidang.mahasiswa_id dan kelompok_id nullable; peserta_sidang.kelompok_id
-  juga nullable. Nilai akhir dan hasil tersimpan per peserta.
+  juga nullable. Nilai akhir dan hasil tersimpan per peserta. Tabel
+  penilaian_skripsi_terkunci mencatat penguncian per peserta dan penilai.
 
 0b. Relasi penting dan perubahan bentuk data
 ------------------------------------------------------------
@@ -84,6 +99,13 @@ GRUP 9 - SIDANG & PENILAIAN (6)
     terpisah; relasi pembahasan tetap menjaga mahasiswa sebagai pemilik.
   - Pembimbing dan persetujuan pembimbing sudah berorientasi mahasiswa,
     bukan kelompok. Tabel dosen_pembimbing_kelompok sudah dihapus.
+  - Alur aplikasi: mahasiswa mengajukan topik dan pilihan dosen; komite
+    menerima atau menolak pengajuan, lalu menetapkan salah satu dosen yang
+    dipilih. Penugasan menunggu keputusan dosen; penerimaan menjadikannya
+    aktif, sedangkan penolakan dicatat sebagai status 'selesai' dengan
+    ditolak_pada terisi. Komite dapat menetapkan kembali dosen pilihan.
+    Aturan pemilihan dan urutan tahap tersebut ditangani aplikasi, bukan
+    seluruhnya dijamin oleh constraint database.
   - Kelompok tetap menjadi relasi anggota mahasiswa. Kolom jenis_penelitian
     dikembalikan pada migration finalisasi komite; peran ketua dan view
     v_ketua_kelompok tetap dihapus.
@@ -94,6 +116,15 @@ GRUP 9 - SIDANG & PENILAIAN (6)
     multi-peserta belum diganti. Baris peserta dapat menunjuk sidang yang
     tidak ada; ini celah integritas yang perlu dipertimbangkan.
   - riwayat_penilaian sengaja tidak memiliki FK (log append-only).
+  - riwayat_logbook_mahasiswa.logbook_id -> logbook_mahasiswa.id RESTRICT;
+    pasangan (logbook_id, versi) unik.
+  - penilaian_skripsi_terkunci memiliki FK komposit ke peserta dan penguji
+    pada sidang yang sama, serta FK opsional ke akun yang mengunci.
+  - notifikasi_baca.akun_id -> akun.id CASCADE;
+    log_aktivitas.akun_id -> akun.id SET NULL.
+  - penguji_sidang memiliki indeks nonunik (sidang_id, peran_penguji);
+    satu sidang skripsi dapat memiliki pembimbing berbeda untuk pesertanya.
+    Pasangan (sidang_id, dosen_id) tetap unik.
   - Tabel ruang serta pasangan gedung/ruangan hidup berdampingan. Kolom
     sidang.lokasi tetap teks, tanpa FK ke salah satu master lokasi.
 
@@ -123,14 +154,21 @@ PROCEDURE (6)
   sp_buka_pendaftaran_skripsi membuka baris per mahasiswa dari
   pendaftaran_pembahasan pada pendaftaran yang diterima.
 
-TRIGGER (29)
+TRIGGER (30)
   Migrasi 20261203064654 mengganti aturan pembimbing, bimbingan,
   persetujuan, pendaftaran, pendaftaran sidang, peserta, dan penguji agar
   sesuai relasi per mahasiswa. Trigger kelompok/ketua lama dilepas; dua
   trigger bimbingan_mahasiswa ditambahkan. Aturan penilaian dan finalisasi
-  dari migrasi sebelumnya tetap aktif, termasuk jumlah penilai yang
-  berbeda untuk proposal dan skripsi. trg_sidang_ai sudah dihapus; insert
-  sidang tidak lagi otomatis mengunci versi rubrik.
+  dari migrasi selanjutnya mengatur finalisasi dan penilaian pembimbing
+  per peserta. trg_bimbingan_bi mensyaratkan status pembimbing 'aktif';
+  trigger persetujuan memakai status yang setelah trim/lower bukan kosong,
+  'diajukan', atau 'selesai'. trg_sidang_ai sudah dihapus; insert sidang
+  tidak lagi otomatis mengunci versi rubrik.
+  Finalisasi skripsi memeriksa tiga peran penguji berbeda dan satu
+  pembimbing untuk setiap peserta hadir, beserta nilai kriteria yang berlaku
+  dan hasil peserta. Finalisasi proposal memeriksa satu nilai per kriteria.
+  sp_validasi_jadwal_sidang menolak bentrok waktu lokasi atau penguji,
+  kecuali sidang yang dibatalkan.
 
 0d. Migration lanjutan setelah perubahan multi-peserta
 ------------------------------------------------------------
@@ -176,6 +214,31 @@ TRIGGER (29)
     serta dosen.
   20261210143854_drop_usulan_judul_dosen:
     menghapus tabel usulan_judul_dosen yang tidak lagi dipakai.
+  20261211211955_create_logbook_history:
+    membuat riwayat_logbook_mahasiswa.
+  20261211213400_lock_penilaian_skripsi_after_submission:
+    membuat penilaian_skripsi_terkunci dan mengisi kunci nilai yang lengkap.
+  20261211224500_create_notifikasi_baca:
+    membuat notifikasi_baca jika belum ada.
+  20261212115000_allow_nonpending_bimbingan_status:
+    memperbarui trigger bimbingan dan persetujuan untuk status nonpending.
+    Aturan trigger bimbingan kemudian diganti lagi pada 20261212222000.
+  20261212164843_repair_tanggal_layak_skripsi_function:
+    memperbaiki fungsi kelayakan skripsi per mahasiswa.
+  20261212170000_allow_pembimbing_penilaian_per_mahasiswa:
+    mengganti indeks unik peran penguji menjadi indeks biasa dan mengisi
+    penugasan pembimbing pada sidang skripsi yang belum final.
+  20261212172000_fix_sidang_finalization_with_advisor_scores:
+    memperbarui trigger finalisasi agar memeriksa nilai pembimbing per peserta.
+  20261212222000_require_active_advisor_for_bimbingan:
+    mensyaratkan status 'aktif' untuk bimbingan baru.
+  20261213130000_allow_shared_sidang_location_without_overlap:
+    mengganti prosedur validasi bentrok jadwal sidang.
+  20261213205500_seed_superadmin_and_log_aktivitas:
+    memastikan role dan akun superadmin, membuat log_aktivitas jika belum ada,
+    serta mendaftarkan akses terkait.
+  20261214120000_catat_penolakan_penugasan_pembimbing:
+    menambah bimbingan_mahasiswa.ditolak_pada DATETIME NULL.
 
 Perhitungan jumlah objek di atas berdasarkan skema sesudah seluruh migration
 up berjalan berurutan. Migration data/seed dapat menghasilkan baris sesuai
@@ -685,7 +748,7 @@ Urutan migrasi: 10 kolom generated, 11 function, 12 procedure, 13 view,
 9. RIWAYAT MIGRASI PERUBAHAN SKEMA
 ============================================================
 Migrasi 9a-9d di bawah adalah perubahan historis setelah migrasi dasar.
-Perubahan berikutnya dan ringkasan kondisi final ada di bagian 0 dan 9e.
+Perubahan berikutnya dan ringkasan kondisi final ada di bagian 0 dan 9e-9p.
 Catatan: DDL MySQL tidak atomik (implicit commit), jadi bila migrasi gagal di
 tengah jalan, kondisi skema bisa setengah berubah dan perlu diperiksa manual
 sebelum menjalankan ulang.
@@ -1275,3 +1338,133 @@ UP
 
 DOWN
   - Membuat ulang struktur usulan_judul_dosen tanpa memulihkan data lama.
+
+
+9p. Migrasi lanjutan hingga 20261214120000
+------------------------------------------------------------
+20261206130000 - Password awal dan akses profil
+  UP: menambah akun.password_must_change BOOLEAN NOT NULL DEFAULT 0 bila
+  belum ada; menandai akun mahasiswa dan dosen yang ada dengan nilai 1,
+  serta membuat akses view profil dan grant untuk kedua role tersebut.
+  DOWN: menghapus grant dan akses modul profil tersebut serta kolomnya.
+  Penghapusan grant/akses tidak membedakan data lama dari data migrasi.
+
+20261211211955 - Riwayat logbook
+  UP: membuat riwayat_logbook_mahasiswa:
+    id                  BIGINT UNSIGNED, PK, auto increment
+    logbook_id          BIGINT UNSIGNED NOT NULL
+    versi               INT UNSIGNED NOT NULL
+    materi_pembahasan   TEXT NOT NULL
+    capaian             TEXT NULL
+    status              VARCHAR(20) NOT NULL
+    catatan_dosen       TEXT NULL
+    waktu_pembuatan     DATETIME NOT NULL
+    waktu_verifikasi    DATETIME NULL
+    waktu_diarsipkan    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  UNIQUE (logbook_id, versi); FK logbook_id -> logbook_mahasiswa.id
+  ON DELETE RESTRICT. Migrasi membuat tabel, bukan trigger pengarsipan.
+  DOWN: menghapus tabel dan seluruh riwayatnya.
+
+20261211213400 - Kunci penilaian skripsi
+  UP: membuat penilaian_skripsi_terkunci:
+    sidang_id               BIGINT UNSIGNED NOT NULL
+    peserta_sidang_id       BIGINT UNSIGNED NOT NULL
+    penguji_sidang_id       BIGINT UNSIGNED NOT NULL
+    dikunci_oleh_akun_id    BIGINT UNSIGNED NULL
+    waktu_penguncian        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  PK (peserta_sidang_id, penguji_sidang_id). FK komposit
+  (peserta_sidang_id, sidang_id) -> peserta_sidang(id, sidang_id) dan
+  (penguji_sidang_id, sidang_id) -> penguji_sidang(id, sidang_id), serta
+  FK dikunci_oleh_akun_id -> akun.id; semuanya ON DELETE RESTRICT.
+  Migrasi mengisi baris kunci untuk penilaian skripsi lama yang lengkap
+  menurut kriteria dan peran penilai dalam query migrasi. Tabel mencatat
+  kunci; migrasi ini tidak membuat trigger penguncian.
+  DOWN: menghapus tabel beserta catatan kuncinya.
+
+20261211224500 - Status notifikasi terbaca
+  UP: membuat notifikasi_baca jika belum ada:
+    id          BIGINT UNSIGNED, PK, auto increment
+    akun_id     BIGINT UNSIGNED NOT NULL
+    notif_key   VARCHAR(160) NOT NULL
+    read_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  UNIQUE (akun_id, notif_key); FK akun_id -> akun.id ON DELETE CASCADE.
+  DOWN: menghapus tabel jika ada beserta data status baca.
+
+20261212115000 - Status pembimbing nonpending
+  UP: mengganti trg_persetujuan_bi/bu dan trg_bimbingan_bi agar memeriksa
+  status pembimbing setelah LOWER/TRIM bukan '', 'diajukan', atau 'selesai'.
+  DOWN: mengembalikan ketiga trigger ke pemeriksaan status 'aktif'.
+  Perubahan trg_bimbingan_bi selanjutnya digantikan oleh migrasi
+  20261212222000; kedua trigger persetujuan tetap memakai aturan nonpending.
+
+20261212164843 - Perbaikan tanggal layak skripsi
+  UP: membuat ulang fn_tanggal_layak_skripsi(mahasiswa_id), mengambil
+  tanggal proposal final paling awal dengan hasil 'lulus' atau
+  'lulus_revisi', ditambah jeda bulan dari aturan_tahap skripsi; NULL jika
+  tidak ada proposal yang memenuhi syarat.
+  DOWN: ditolak oleh migrasi karena signature sebelumnya tidak kompatibel
+  dengan trigger aktif.
+
+20261212170000 - Penilaian pembimbing per mahasiswa
+  UP: mengganti UNIQUE (sidang_id, peran_penguji) dengan indeks nonunik,
+  lalu menambahkan pembimbing peserta ke penguji_sidang untuk sidang skripsi
+  belum final jika dosen tersebut belum tercatat pada sidang itu.
+  DOWN: ditolak jika masih ada penugasan berperan 'pembimbing'; jika tidak,
+  indeks unik dipulihkan dan dapat gagal bila data peran lain duplikat.
+
+20261212172000 - Finalisasi sidang dan nilai pembimbing
+  UP: mengganti trg_sidang_bu. Finalisasi mensyaratkan tepat tiga baris
+  penguji untuk peran ketua_penguji, anggota_1, anggota_2, ada peserta hadir,
+  serta seluruh kehadiran terkonfirmasi. Proposal memeriksa jumlah nilai
+  dan hasil peserta hadir. Skripsi juga memeriksa ketiga peran berbeda,
+  satu pembimbing yang sesuai per peserta hadir, kelengkapan nilai masing-
+  masing penilai, nilai akhir, dan hasil. Kriteria dengan deskripsi
+  'etika kerja' tidak diwajibkan untuk penguji; kriteria dengan nama
+  'penyajian alat/program aplikasi' tidak diwajibkan untuk pembimbing.
+  Pencocokan teks memakai LOWER/TRIM. Migrasi tidak mendefinisikan down
+  khusus untuk memulihkan trigger sebelumnya.
+
+20261212222000 - Pembimbing aktif untuk bimbingan
+  UP: mengganti trg_bimbingan_bi; jadwal harus tersedia, kuota belum penuh,
+  dan dosen harus pembimbing mahasiswa dengan status LOWER/TRIM = 'aktif'.
+  DOWN: mengembalikan pemeriksaan status nonpending dari 20261212115000.
+
+20261213130000 - Bentrok jadwal sidang
+  UP: mengganti sp_validasi_jadwal_sidang untuk menolak sidang lain yang
+  tidak dibatalkan pada tanggal dan lokasi sama dengan jam bertumpuk, atau
+  penguji yang bertumpuk pada sidang lain. Waktu yang hanya bersentuhan
+  pada batas mulai/selesai tidak dianggap bertumpuk.
+  DOWN: memasang prosedur yang sama, bukan mengembalikan versi sebelumnya.
+
+20261213205500 - Superadmin dan log aktivitas
+  UP: memastikan role superadmin aktif dengan authority_level 100,
+  membuat atau memperbarui akun superadmin dan menghubungkannya ke role.
+  Akun baru dibuat dengan password awal tetap dari file migrasi dan
+  password_must_change = 0; amankan atau ubah password setelah penerapan.
+  Migrasi juga mendaftarkan modul akses log aktivitas dan akun komite;
+  pendaftaran akses ini sendiri tidak membuat grant role_akses untuk modul
+  tersebut. Membuat log_aktivitas jika belum ada:
+    id          BIGINT UNSIGNED, PK, auto increment
+    akun_id     BIGINT UNSIGNED NULL
+    username    VARCHAR(100) NULL
+    role        VARCHAR(50) NULL
+    aktivitas   VARCHAR(50) NOT NULL
+    modul       VARCHAR(100) NOT NULL
+    deskripsi   TEXT NULL
+    method      VARCHAR(10) NOT NULL DEFAULT 'GET'
+    url         VARCHAR(255) NOT NULL DEFAULT ''
+    ip_address  VARCHAR(45) NULL
+    user_agent  VARCHAR(255) NULL
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  Indeks pada created_at, akun_id, aktivitas, dan modul; FK akun_id ->
+  akun.id ON DELETE SET NULL.
+  DOWN: menghapus tabel log beserta datanya, akses kedua modul, serta akun
+  dan relasi role yang cocok dengan identitas superadmin dalam migrasi.
+  Rollback tidak membedakan seluruh data yang sudah ada sebelumnya.
+
+20261214120000 - Penolakan penugasan pembimbing
+  CHANGE: menambah bimbingan_mahasiswa.ditolak_pada DATETIME NULL DEFAULT
+  NULL. Pada alur aplikasi, penolakan disimpan dengan status 'selesai'
+  dan tanggal penolakan terisi; kolom ini tidak mengubah generated column
+  aktif_key maupun trigger status. Rollback menghapus kolom dan data tanggal
+  penolakan.

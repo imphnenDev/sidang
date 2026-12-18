@@ -119,7 +119,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </div>
                                             </td>
                                             <td class="py-3">
-                                                <?php if ($isSelesai): ?>
+                                                <?php if (($row['status_revisi'] ?? '') === 'tidak_lulus'): ?>
+                                                    <span class="badge rounded-pill badge-nonaktif">Tidak Lulus</span>
+                                                <?php elseif ($isSelesai): ?>
                                                     <span class="badge rounded-pill badge-selesai fw-semibold">Selesai</span>
                                                 <?php else: ?>
                                                     <span class="badge rounded-pill badge-berlangsung fw-semibold">Berjalan</span>
@@ -133,7 +135,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </a>
                                             </td>
                                             <td class="py-3">
-                                                <?php if (!empty($row['accepted_by_me'])): ?>
+                                                <?php if (($row['hasil'] ?? '') === 'tidak_lulus'): ?>
+                                                    <span class="badge rounded-pill badge-nonaktif">Tidak Lulus</span>
+                                                <?php elseif (!empty($row['accepted_by_me'])): ?>
                                                     <span class="badge rounded-pill badge-aktif fw-semibold">Diterima</span>
                                                 <?php elseif (!empty($row['can_accept']) && ($row['hasil'] ?? '') === 'lulus_revisi'): ?>
                                                     <button type="button" class="btn btn-sm px-3"

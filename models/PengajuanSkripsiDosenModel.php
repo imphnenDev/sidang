@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/SidangSkripsiFlow.php';
+require_once __DIR__ . '/BimbinganMahasiswaModel.php';
 
 class PengajuanSkripsiDosenModel
 {
@@ -133,6 +135,8 @@ class PengajuanSkripsiDosenModel
                  LEFT JOIN persetujuan_pembimbing pp
                    ON pp.mahasiswa_id = m.id
                   AND pp.tahap = 'skripsi'
+                 LEFT JOIN pendaftaran_sidang pds
+                   ON pds.mahasiswa_id = m.id AND pds.jenis_sidang = 'skripsi'
                 WHERE m.status_mahasiswa = :status_pengajuan
                   AND COALESCE(bg.total_bimbingan, 0) >= :min_bimbingan
                   AND EXISTS (
@@ -215,12 +219,18 @@ class PengajuanSkripsiDosenModel
 
     private function selectColumns()
     {
+        $nomorTahap = SidangSkripsiFlow::tahapPengajuanSql('pds');
         return "SELECT m.id,
                        m.id AS mahasiswa_id,
                        ak_mhs.kelompok_id,
                        pp.id AS persetujuan_id,
-                       COALESCE(pp.status, 'menunggu') AS status,
-                       pp.catatan,
+                       pds.id AS pendaftaran_sidang_id,
+                       CASE WHEN pds.id IS NULL THEN 1 ELSE $nomorTahap END AS tahap,
+                       CASE WHEN pds.id IS NULL THEN COALESCE(pp.status, 'menunggu')
+                            WHEN pds.status = 'menunggu' THEN 'menunggu'
+                            WHEN pds.status = 'ditolak' THEN 'ditolak'
+                            ELSE 'disetujui' END AS status,
+                       CASE WHEN pds.id IS NULL THEN pp.catatan ELSE pds.catatan_admin END AS catatan,
                        pp.waktu_keputusan,
                        m.nama,
                        m.nim,
@@ -260,7 +270,7 @@ class PengajuanSkripsiDosenModel
 
         $sql = $this->selectColumns()
              . $fromWhere
-             . " ORDER BY (COALESCE(pp.status, 'menunggu') = 'menunggu') DESC, COALESCE(bg.total_bimbingan, 0) DESC, m.nama ASC, m.id ASC"
+             . " ORDER BY (pds.status = 'menunggu') DESC, COALESCE(bg.total_bimbingan, 0) DESC, m.nama ASC, m.id ASC, pds.id DESC"
              . " LIMIT :limit OFFSET :offset";
 
         $stmt = $this->db->prepare($sql);
@@ -284,7 +294,7 @@ class PengajuanSkripsiDosenModel
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, '');
 
-        $stmt = $this->db->prepare($this->selectColumns() . $fromWhere . ' AND m.id = :id LIMIT 1');
+        $stmt = $this->db->prepare($this->selectColumns() . $fromWhere . ' AND m.id = :id ORDER BY pds.id DESC LIMIT 1');
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
         }
@@ -337,6 +347,22 @@ class PengajuanSkripsiDosenModel
 
         $this->db->beginTransaction();
         try {
+            $lock = $this->db->prepare('SELECT id FROM mahasiswa WHERE id = ? FOR UPDATE');
+            $lock->execute([(int) $mahasiswaId]);
+            if ($lock->fetchColumn() === false) {
+                throw new RuntimeException('Mahasiswa tidak ditemukan.');
+            }
+            $row = $this->getById($mahasiswaId, $dosenId);
+            if (!$row || $row['status'] !== 'menunggu') {
+                $this->db->rollBack();
+                return false;
+            }
+            if ($status === 'disetujui' && $row['pendaftaran_sidang_id'] === null) {
+                $info = (new BimbinganMahasiswaModel())->informasiUlangSkripsi($mahasiswaId);
+                if ($info['pesan'] !== null) {
+                    throw new RuntimeException($info['pesan']);
+                }
+            }
             $stmt = $this->db->prepare(
                 "INSERT INTO persetujuan_pembimbing
                     (mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
@@ -355,7 +381,19 @@ class PengajuanSkripsiDosenModel
                 ':catatan'      => $catatan,
             ]);
 
-            if ($status === 'disetujui') {
+            if ($row['pendaftaran_sidang_id'] !== null) {
+                $stmt = $this->db->prepare(
+                    "UPDATE pendaftaran_sidang SET status = ?, catatan_admin = ?
+                      WHERE id = ? AND mahasiswa_id = ? AND status = 'menunggu'"
+                );
+                $stmt->execute([
+                    $status === 'disetujui' ? 'diajukan' : 'ditolak',
+                    $catatan, (int) $row['pendaftaran_sidang_id'], (int) $mahasiswaId,
+                ]);
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException('Pengajuan sidang sudah diproses.');
+                }
+            } elseif ($status === 'disetujui') {
                 // Ambil pendaftaran yang sudah diterima dan mencakup mahasiswa ini.
                 $stmtPend = $this->db->prepare(
                     "SELECT p.id

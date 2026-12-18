@@ -187,7 +187,9 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <button type="button" class="btn btn-outline-danger px-4" data-bs-dismiss="modal">
                         Tutup
                     </button>
-                    <?php if (
+                    <?php if (($item['hasil'] ?? '') === 'tidak_lulus'): ?>
+                        <span class="badge rounded-pill badge-nonaktif">Tidak Lulus</span>
+                    <?php elseif (
                         !empty($item['can_accept'])
                         && empty($item['accepted_by_me'])
                         && ($item['hasil'] ?? '') === 'lulus_revisi'

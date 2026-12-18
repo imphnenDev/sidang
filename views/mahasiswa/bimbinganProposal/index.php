@@ -107,9 +107,11 @@ if (is_file($formFile)) {
                                     <span class="mhs-dot mhs-dot-sidang"></span>
                                     <span>Memenuhi Syarat <?= $e($syaratLabel) ?></span>
                                 </span>
-                                <?php if ($persetujuanStatus === 'menunggu'): ?>
+                                <?php if ($persetujuanStatus === 'disetujui' && !empty($dapatMengajukanUlang)): ?>
+                                    <span class="badge badge-nonaktif">Proposal ditolak, silakan ajukan ulang</span>
+                                <?php elseif ($persetujuanStatus === 'menunggu'): ?>
                                     <span class="badge badge-terjadwal fw-semibold px-2 py-1 rounded-pill">Menunggu Persetujuan</span>
-                                <?php elseif ($persetujuanStatus === 'disetujui'): ?>
+                                <?php elseif ($persetujuanStatus === 'disetujui' && empty($dapatMengajukanUlang)): ?>
                                     <span class="badge badge-selesai">Disetujui Pembimbing</span>
                                 <?php elseif ($persetujuanStatus === 'ditolak'): ?>
                                     <span class="badge badge-nonaktif">Pengajuan Ditolak</span>
@@ -137,7 +139,7 @@ if (is_file($formFile)) {
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 Menunggu Persetujuan
                             </button>
-                        <?php elseif ($persetujuanStatus === 'disetujui'): ?>
+                        <?php elseif ($persetujuanStatus === 'disetujui' && empty($dapatMengajukanUlang)): ?>
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 Sudah Disetujui
                             </button>

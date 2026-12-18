@@ -181,7 +181,9 @@ $dokumenStatus = $dokumenStatus ?? [];
 
             <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
                 <a class="btn btn-sidang-outline" href="<?= $e(BASE_URL . '/' . $slug) ?>">Kembali</a>
-                <?php if (!empty($detail['accepted_by_me'])): ?>
+                <?php if (($detail['hasil'] ?? '') === 'tidak_lulus'): ?>
+                    <span class="badge rounded-pill badge-nonaktif">Tidak Lulus</span>
+                <?php elseif (!empty($detail['accepted_by_me'])): ?>
                     <span class="badge rounded-pill badge-aktif fw-semibold">Revisi diterima</span>
                 <?php elseif (!empty($detail['can_accept']) && ($detail['hasil'] ?? '') === 'lulus_revisi'): ?>
                     <button type="button" class="btn btn-sidang" data-bs-toggle="modal" data-bs-target="#konfirmasiRevisiPembimbing">

@@ -2,6 +2,7 @@
 
 // DEPLOY TRACK: pengajuan sidang tidak mensyaratkan relasi kelompok.
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/SidangSkripsiFlow.php';
 
 class PengajuanSidangModel
 {
@@ -45,7 +46,7 @@ class PengajuanSidangModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE ps.jenis_sidang = 'skripsi'
                   AND ps.status = 'diajukan'
-                  AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)";
+                  AND " . SidangSkripsiFlow::belumDijadwalkanSql('ps');
         $params = [];
 
         if ($search !== null && $search !== '') {
@@ -80,6 +81,7 @@ class PengajuanSidangModel
             "SELECT ps.id,
                     p.kelompok_id,
                     ps.jenis_sidang,
+                    " . SidangSkripsiFlow::tahapPengajuanSql('ps') . " AS tahap,
                     ps.status,
                     ps.tanggal_pengajuan AS tanggal,
                     m.id   AS mahasiswa_id,
@@ -116,8 +118,9 @@ class PengajuanSidangModel
             $row['jenis_label'] = $row['jenis_sidang'] === 'proposal' ? 'Proposal' : 'Skripsi';
 
             // anggota lain di kelompok (mahasiswa utama tidak diulang)
+            $anggotaKelompok = $row['kelompok_id'] !== null ? ($anggota[$row['kelompok_id']] ?? []) : [];
             $row['anggota'] = array_values(array_filter(
-                $anggota[$row['kelompok_id']] ?? [],
+                $anggotaKelompok,
                 fn($a) => (int) $a['mahasiswa_id'] !== (int) $row['mahasiswa_id']
             ));
 

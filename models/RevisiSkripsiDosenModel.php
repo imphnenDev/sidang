@@ -89,6 +89,7 @@ class RevisiSkripsiDosenModel
                     WHEN ps.hasil = 'lulus_revisi' THEN
                         CASE WHEN {$selesai} THEN 'selesai' ELSE '{$pendingLabel}' END
                     WHEN ps.hasil = 'lulus' THEN 'selesai'
+                    WHEN ps.hasil = 'tidak_lulus' THEN 'tidak_lulus'
                     ELSE '{$pendingLabel}'
                 END AS status_revisi";
     }

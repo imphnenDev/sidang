@@ -191,13 +191,13 @@ class DasborModel
                 AND s.status <> 'dibatalkan'
                 AND (
                     ps.hasil = 'lulus_revisi'
-                    OR EXISTS (
+                    OR (COALESCE(ps.hasil, '') <> 'tidak_lulus' AND EXISTS (
                         SELECT 1
                           FROM revisi rv_p
                          WHERE rv_p.peserta_sidang_id = ps.id
                            AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
                            AND rv_p.status <> 'diterima'
-                    )
+                    ))
                 )
               LIMIT 1"
         );

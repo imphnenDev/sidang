@@ -217,13 +217,13 @@ class BimbinganMahasiswaModel
                 AND s.status <> 'dibatalkan'
                 AND (
                     ps.hasil = 'lulus_revisi'
-                    OR EXISTS (
+                    OR (COALESCE(ps.hasil, '') <> 'tidak_lulus' AND EXISTS (
                         SELECT 1
                           FROM revisi rv_p
                          WHERE rv_p.peserta_sidang_id = ps.id
                            AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
                            AND rv_p.status <> 'diterima'
-                    )
+                    ))
                 )
               LIMIT 1"
         );
@@ -310,6 +310,88 @@ class BimbinganMahasiswaModel
         return $row === false ? null : $row;
     }
 
+    public function dapatMengajukanUlangProposal($mahasiswaId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT ps.hasil, s.waktu_finalisasi, s.pendaftaran_sidang_id,
+                    pds.id AS pengajuan_terakhir_id,
+                    pds.tanggal_pengajuan AS pengajuan_terakhir
+               FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
+               LEFT JOIN pendaftaran_sidang pds ON pds.id = (
+                   SELECT pds_terakhir.id
+                     FROM pendaftaran_sidang pds_terakhir
+                    WHERE pds_terakhir.mahasiswa_id = ps.mahasiswa_id
+                      AND pds_terakhir.jenis_sidang = 'proposal'
+                    ORDER BY pds_terakhir.percobaan_ke DESC, pds_terakhir.id DESC
+                    LIMIT 1
+               )
+              WHERE ps.mahasiswa_id = ?
+                AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                AND s.status <> 'dibatalkan'
+              ORDER BY s.tanggal DESC, s.id DESC, ps.id DESC
+              LIMIT 1"
+        );
+        $stmt->execute([(int) $mahasiswaId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row !== false
+            && $row['hasil'] === 'tidak_lulus'
+            && $row['waktu_finalisasi'] !== null
+            && ($row['pengajuan_terakhir_id'] === null
+                || (int) $row['pengajuan_terakhir_id'] === (int) $row['pendaftaran_sidang_id']
+                || $row['pengajuan_terakhir'] <= $row['waktu_finalisasi']);
+    }
+
+    public function informasiUlangSkripsi($mahasiswaId)
+    {
+        $query = $this->db->prepare(
+            "SELECT ps.hasil, s.waktu_finalisasi, s.pendaftaran_sidang_id,
+                    pds.id AS pengajuan_id, pds.tanggal_pengajuan
+               FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
+               LEFT JOIN pendaftaran_sidang pds ON pds.id = (
+                   SELECT p.id FROM pendaftaran_sidang p
+                    WHERE p.mahasiswa_id = ps.mahasiswa_id AND p.jenis_sidang = 'skripsi'
+                    ORDER BY p.id DESC LIMIT 1
+               )
+              WHERE ps.mahasiswa_id = ? AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
+                AND s.status <> 'dibatalkan'
+              ORDER BY s.tanggal DESC, s.id DESC, ps.id DESC LIMIT 1"
+        );
+        $query->execute([(int) $mahasiswaId]);
+        $hasil = $query->fetch(PDO::FETCH_ASSOC);
+        if (!$hasil || $hasil['hasil'] !== 'tidak_lulus' || $hasil['waktu_finalisasi'] === null) {
+            return ['boleh' => false, 'pesan' => null];
+        }
+
+        $tahun = $this->db->query(
+            "SELECT tahun_ajaran FROM periode_akademik
+              WHERE CURRENT_DATE BETWEEN tanggal_mulai AND tanggal_selesai
+              ORDER BY tanggal_mulai DESC, id DESC LIMIT 1"
+        )->fetchColumn();
+        if ($tahun === false) {
+            return ['boleh' => false, 'pesan' => 'Periode akademik saat ini belum tersedia.'];
+        }
+        $query = $this->db->prepare(
+            "SELECT COUNT(*) FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
+               JOIN periode_akademik pa ON pa.id = s.periode_akademik_id
+              WHERE ps.mahasiswa_id = ? AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
+                AND s.status <> 'dibatalkan' AND ps.hasil = 'tidak_lulus'
+                AND s.waktu_finalisasi IS NOT NULL AND pa.tahun_ajaran = ?"
+        );
+        $query->execute([(int) $mahasiswaId, $tahun]);
+        if ((int) $query->fetchColumn() >= 2) {
+            return ['boleh' => false, 'pesan' => 'Dua kesempatan sidang tahun akademik ini telah digunakan. Ajukan kembali pada tahun akademik berikutnya.'];
+        }
+        if ($hasil['pengajuan_id'] !== null
+            && (int) $hasil['pengajuan_id'] !== (int) $hasil['pendaftaran_sidang_id']
+            && $hasil['tanggal_pengajuan'] > $hasil['waktu_finalisasi']) {
+            return ['boleh' => false, 'pesan' => null];
+        }
+        return ['boleh' => true, 'pesan' => null];
+    }
+
     public function submitPengajuanForMahasiswa($mahasiswaId, $tahap, $minimalBimbingan)
     {
         $this->assertStage($tahap);
@@ -338,22 +420,39 @@ class BimbinganMahasiswaModel
 
         $dosenId    = (int) $info['dosen_id'];
 
-        $existing = $this->getPersetujuanForMahasiswa($mahasiswaId, $tahap);
-        if ($existing !== null) {
-            $statusExisting = strtolower((string) $existing['status']);
+        $targetStatusMahasiswa = $tahap === 'proposal' ? 'pengajuan_proposal' : 'pengajuan_skripsi';
+
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->prepare('SELECT id FROM mahasiswa WHERE id = ? FOR UPDATE');
+            $lock->execute([(int) $mahasiswaId]);
+            if ($lock->fetchColumn() === false) {
+                throw new RuntimeException('Mahasiswa tidak ditemukan.');
+            }
+
+            $existing = $this->getPersetujuanForMahasiswa($mahasiswaId, $tahap);
+            $statusExisting = strtolower((string) ($existing['status'] ?? ''));
+            $infoUlang = $tahap === 'skripsi' ? $this->informasiUlangSkripsi($mahasiswaId) : null;
+            if ($infoUlang !== null && $infoUlang['pesan'] !== null) {
+                throw new RuntimeException($infoUlang['pesan']);
+            }
+            $ulang = $tahap === 'proposal'
+                ? $this->dapatMengajukanUlangProposal($mahasiswaId)
+                : $infoUlang['boleh'];
             $label = $tahap === 'proposal' ? 'seminar proposal' : 'sidang skripsi';
-            if ($statusExisting === 'disetujui') {
+            if ($statusExisting === 'disetujui' && !$ulang) {
                 throw new RuntimeException("Pengajuan {$label} Anda sudah disetujui oleh dosen pembimbing.");
             }
             if ($statusExisting === 'menunggu') {
                 throw new RuntimeException("Pengajuan {$label} Anda sudah dikirim dan sedang menunggu persetujuan dosen pembimbing.");
             }
-        }
 
-        $targetStatusMahasiswa = $tahap === 'proposal' ? 'pengajuan_proposal' : 'pengajuan_skripsi';
+            if ($tahap === 'proposal') {
+                $this->simpanPengajuanSeminar($mahasiswaId, $statusExisting, $ulang);
+            } elseif ($tahap === 'skripsi') {
+                $this->simpanPendaftaranSkripsi($mahasiswaId, $statusExisting, $ulang);
+            }
 
-        $this->db->beginTransaction();
-        try {
             $upsert = $this->db->prepare(
                 "INSERT INTO persetujuan_pembimbing (mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
                  VALUES (:mahasiswa_id, :tahap, :dosen_id, 'menunggu', NULL, NULL)
@@ -385,6 +484,127 @@ class BimbinganMahasiswaModel
             }
             throw $e;
         }
+    }
+
+    private function simpanPendaftaranSkripsi($mahasiswaId, $statusExisting, $ulang)
+    {
+        $query = $this->db->prepare(
+            "SELECT id, percobaan_ke, status FROM pendaftaran_sidang
+              WHERE mahasiswa_id = ? AND jenis_sidang = 'skripsi'
+              ORDER BY id DESC LIMIT 1 FOR UPDATE"
+        );
+        $query->execute([(int) $mahasiswaId]);
+        $last = $query->fetch(PDO::FETCH_ASSOC);
+        $tahun = $this->db->query(
+            "SELECT tahun_ajaran FROM periode_akademik
+              WHERE CURRENT_DATE BETWEEN tanggal_mulai AND tanggal_selesai
+              ORDER BY tanggal_mulai DESC, id DESC LIMIT 1"
+        )->fetchColumn();
+        if ($tahun === false) {
+            throw new RuntimeException('Periode akademik saat ini belum tersedia.');
+        }
+        if ($statusExisting === 'ditolak' && $last && $last['status'] === 'ditolak') {
+            $query = $this->db->prepare(
+                "UPDATE pendaftaran_sidang
+                    SET status = 'menunggu', catatan_admin = NULL, tanggal_pengajuan = NOW()
+                  WHERE id = ?"
+            );
+            $query->execute([(int) $last['id']]);
+            return;
+        }
+        if ($last && !$ulang) {
+            throw new RuntimeException('Pengajuan sidang sebelumnya masih aktif atau sudah diproses.');
+        }
+        if ($ulang) {
+            $query = $this->db->prepare(
+                "SELECT CURRENT_TIMESTAMP > MAX(s.waktu_finalisasi)
+                   FROM peserta_sidang ps JOIN sidang s ON s.id = ps.sidang_id
+                  WHERE ps.mahasiswa_id = ? AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
+                    AND s.status <> 'dibatalkan' AND ps.hasil = 'tidak_lulus'"
+            );
+            $query->execute([(int) $mahasiswaId]);
+            if (!(bool) $query->fetchColumn()) {
+                throw new RuntimeException('Hasil sidang baru saja difinalisasi. Silakan coba beberapa saat lagi.');
+            }
+        }
+        $nomor = $last ? (int) $last['percobaan_ke'] + 1 : 1;
+        if ($nomor > 255) {
+            throw new RuntimeException('Batas nomor pendaftaran sidang pada database sudah tercapai.');
+        }
+        $query = $this->db->prepare(
+            "SELECT p.id FROM pendaftaran p
+               JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = p.id
+              WHERE pp.mahasiswa_id = ? AND p.status = 'diterima'
+              ORDER BY p.id DESC LIMIT 1"
+        );
+        $query->execute([(int) $mahasiswaId]);
+        $pendaftaranId = $query->fetchColumn();
+        if ($pendaftaranId === false) {
+            throw new RuntimeException('Pendaftaran topik berstatus diterima tidak ditemukan.');
+        }
+        $query = $this->db->prepare(
+            "INSERT INTO pendaftaran_sidang
+                (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
+             VALUES (?, ?, 'skripsi', ?, NOW(), 'menunggu')"
+        );
+        $query->execute([(int) $pendaftaranId, (int) $mahasiswaId, $nomor]);
+    }
+
+    private function simpanPengajuanSeminar($mahasiswaId, $statusExisting, $ulang)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT id, percobaan_ke, status
+               FROM pendaftaran_sidang
+              WHERE mahasiswa_id = ? AND jenis_sidang = 'proposal'
+              ORDER BY percobaan_ke DESC, id DESC LIMIT 1 FOR UPDATE"
+        );
+        $stmt->execute([(int) $mahasiswaId]);
+        $last = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($statusExisting === 'ditolak' && $last && $last['status'] === 'ditolak') {
+            $stmt = $this->db->prepare("UPDATE pendaftaran_sidang SET status = 'menunggu', catatan_admin = NULL, tanggal_pengajuan = NOW() WHERE id = ?");
+            $stmt->execute([(int) $last['id']]);
+            return;
+        }
+
+        if ($last && !$ulang) {
+            throw new RuntimeException('Pengajuan seminar sebelumnya masih aktif atau sudah diproses.');
+        }
+
+        if ($ulang) {
+            $stmt = $this->db->prepare(
+                "SELECT CURRENT_TIMESTAMP > MAX(s.waktu_finalisasi)
+                   FROM peserta_sidang ps JOIN sidang s ON s.id = ps.sidang_id
+                  WHERE ps.mahasiswa_id = ? AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                    AND s.status <> 'dibatalkan' AND ps.hasil = 'tidak_lulus'"
+            );
+            $stmt->execute([(int) $mahasiswaId]);
+            if (!(bool) $stmt->fetchColumn()) {
+                throw new RuntimeException('Hasil seminar baru saja difinalisasi. Silakan coba ajukan ulang beberapa saat lagi.');
+            }
+        }
+
+        $percobaan = $last ? (int) $last['percobaan_ke'] + 1 : 1;
+        if ($percobaan > 255) {
+            throw new RuntimeException('Batas nomor percobaan seminar pada database sudah tercapai.');
+        }
+        $stmt = $this->db->prepare(
+            "SELECT p.id FROM pendaftaran p
+               JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = p.id
+              WHERE pp.mahasiswa_id = ? AND p.status = 'diterima'
+              ORDER BY p.id DESC LIMIT 1"
+        );
+        $stmt->execute([(int) $mahasiswaId]);
+        $pendaftaranId = $stmt->fetchColumn();
+        if ($pendaftaranId === false) {
+            throw new RuntimeException('Pendaftaran topik berstatus diterima tidak ditemukan.');
+        }
+        $stmt = $this->db->prepare(
+            "INSERT INTO pendaftaran_sidang
+                (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
+             VALUES (?, ?, 'proposal', ?, NOW(), 'menunggu')"
+        );
+        $stmt->execute([(int) $pendaftaranId, (int) $mahasiswaId, $percobaan]);
     }
 
     public function getLogbooksForMahasiswa($mahasiswaId, $tahap)

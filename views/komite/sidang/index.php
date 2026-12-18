@@ -14,6 +14,7 @@ $rows = $rows ?? [];
 // ====================================================================
 $columns = [    
     'tempat'    => 'Tempat',
+    'tahap'     => 'Tahap',
     'tanggal'   => 'Tanggal',
     'penguji1'  => 'Penguji 1',
     'penguji2'  => 'Penguji 2',

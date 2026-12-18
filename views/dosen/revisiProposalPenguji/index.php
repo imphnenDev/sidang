@@ -157,7 +157,9 @@ if (is_file($formFile)) {
                                                 </div>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <?php if ($isSelesai): ?>
+                                                <?php if (($row['hasil'] ?? '') === 'tidak_lulus'): ?>
+                                                    <span class="badge rounded-pill badge-nonaktif fw-semibold">Ditolak</span>
+                                                <?php elseif ($isSelesai): ?>
                                                     <span class="badge rounded-pill badge-selesai fw-semibold">Selesai</span>
                                                 <?php else: ?>
                                                     <span class="badge rounded-pill badge-terjadwal fw-semibold">Menunggu</span>
@@ -171,7 +173,9 @@ if (is_file($formFile)) {
                                                 </button>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <?php if (!$isSelesai && !empty($row['can_accept'])): ?>
+                                                <?php if (($row['hasil'] ?? '') === 'tidak_lulus'): ?>
+                                                    <span class="badge rounded-pill badge-nonaktif fw-semibold">Ditolak</span>
+                                                <?php elseif (!$isSelesai && !empty($row['can_accept'])): ?>
                                                     <button type="button" class="btn btn-sm px-3 js-accept-btn"
                                                             style="color: #fff; background-color: var(--success); border-color: var(--success);"
                                                             data-id="<?= htmlspecialchars($row['id']) ?>"

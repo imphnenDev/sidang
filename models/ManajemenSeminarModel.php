@@ -104,7 +104,7 @@ class ManajemenSeminarModel
             . $from . $where . " ORDER BY $order LIMIT :limit OFFSET :offset"
         );
         $this->executeListQuery($stmt, $params, $limit, $offset);
-        return $this->addDetails($stmt->fetchAll(PDO::FETCH_ASSOC));
+        return $this->addDetails($stmt->fetchAll(PDO::FETCH_ASSOC), true);
     }
 
     public function getSeminarById($id)
@@ -129,7 +129,7 @@ class ManajemenSeminarModel
         );
         $params[':id'] = (int) $id;
         $stmt->execute($params);
-        $rows = $this->addDetails([$stmt->fetch(PDO::FETCH_ASSOC)]);
+        $rows = $this->addDetails([$stmt->fetch(PDO::FETCH_ASSOC)], true);
 
         return $rows[0] ?? null;
     }
@@ -262,6 +262,7 @@ class ManajemenSeminarModel
                 AND pds.status = 'diajukan'
                 AND p.status = 'diterima'
                 AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id)
+                AND " . $this->pengajuanBelumDigunakanSql('pds') . "
               ORDER BY pds.id ASC
               LIMIT 1"
         );
@@ -549,6 +550,7 @@ class ManajemenSeminarModel
                 AND NOT EXISTS (
                     SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id
                 )
+                AND " . $this->pengajuanBelumDigunakanSql('pds') . "
               ORDER BY m.nama ASC"
         );
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -572,7 +574,8 @@ class ManajemenSeminarModel
                 AND pds.mahasiswa_id IN ($placeholders)
                 AND NOT EXISTS (
                     SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id
-                )"
+                )
+                AND " . $this->pengajuanBelumDigunakanSql('pds')
         );
         $stmt->execute(array_merge([$jenisSidang], $mahasiswaIds));
         $eligibleIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
@@ -749,7 +752,8 @@ class ManajemenSeminarModel
                      AND p.status = 'diterima'
                      AND NOT EXISTS (
                          SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id
-                     )";
+                     )
+                     AND " . $this->pengajuanBelumDigunakanSql('pds');
 
         return [$from, $this->appendSearch($where, $search), $this->searchParams($search)];
     }
@@ -771,6 +775,21 @@ class ManajemenSeminarModel
                      AND p.status = 'diterima'";
 
         return [$from, $this->appendSearch($where, $search), $this->searchParams($search)];
+    }
+
+    private function pengajuanBelumDigunakanSql($alias)
+    {
+        return "NOT EXISTS (
+            SELECT 1 FROM peserta_sidang peserta_lama
+            JOIN sidang seminar_lama ON seminar_lama.id = peserta_lama.sidang_id
+            WHERE peserta_lama.mahasiswa_id = {$alias}.mahasiswa_id
+              AND seminar_lama.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+              AND seminar_lama.status <> 'dibatalkan'
+              AND {$alias}.tanggal_pengajuan <= COALESCE(
+                  seminar_lama.waktu_finalisasi,
+                  TIMESTAMP(seminar_lama.tanggal, seminar_lama.jam_selesai)
+              )
+        )";
     }
 
     private function applicationFrom($applicationAlias)
@@ -812,6 +831,7 @@ class ManajemenSeminarModel
                        pds.pendaftaran_id,
                        p.kelompok_id,
                        pds.jenis_sidang,
+                       pds.percobaan_ke AS tahap,
                        pds.status,
                        $dateColumn,
                        $applicationDateColumn
@@ -873,7 +893,7 @@ class ManajemenSeminarModel
         $stmt->execute();
     }
 
-    private function addDetails(array $rows)
+    private function addDetails(array $rows, $jadwal = false)
     {
         if (!$rows) {
             return [];
@@ -907,6 +927,11 @@ class ManajemenSeminarModel
             ));
             $row['referensi'] = $referensiByPembahasan[$row['pembahasan_id']] ?? [];
             $row['peserta'] = $pesertaBySidang[(int) $row['id']] ?? [];
+            if ($jadwal && count($row['peserta']) > 1) {
+                $row['tahap'] = implode(', ', array_map(static function ($peserta) {
+                    return $peserta['nama'] . ': ' . ($peserta['tahap'] ?? '-');
+                }, $row['peserta']));
+            }
             unset($row['dosen_nama'], $row['dosen_nip']);
         }
         unset($row);
@@ -926,12 +951,23 @@ class ManajemenSeminarModel
             "SELECT ps.sidang_id, m.id AS mahasiswa_id, m.nama, m.nim,
                     COALESCE(pr.nama, '') AS program_studi,
                     COALESCE(kls.nama, '') AS kelas,
+                    (SELECT pds_peserta.percobaan_ke
+                       FROM pendaftaran_sidang pds_peserta
+                      WHERE pds_peserta.mahasiswa_id = ps.mahasiswa_id
+                        AND pds_peserta.jenis_sidang = 'proposal'
+                        AND pds_peserta.status <> 'ditolak'
+                        AND pds_peserta.tanggal_pengajuan <= COALESCE(
+                            s.waktu_finalisasi, TIMESTAMP(s.tanggal, s.jam_selesai)
+                        )
+                      ORDER BY pds_peserta.percobaan_ke DESC, pds_peserta.id DESC
+                      LIMIT 1) AS tahap,
                     (SELECT bm.dosen_id
                        FROM bimbingan_mahasiswa bm
                       WHERE bm.mahasiswa_id = m.id
                         AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                    ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
                JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                LEFT JOIN program_studi pr ON pr.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -949,6 +985,7 @@ class ManajemenSeminarModel
                 'program_studi' => $participant['program_studi'],
                 'kelas' => $participant['kelas'],
                 'pembimbing_id' => (int) ($participant['pembimbing_id'] ?? 0),
+                'tahap' => $participant['tahap'] !== null ? (int) $participant['tahap'] : null,
             ];
         }
 

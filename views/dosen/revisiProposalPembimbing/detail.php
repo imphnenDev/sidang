@@ -27,6 +27,9 @@ $dokumenStatus = $dokumenStatus ?? [];
             <div class="d-flex flex-column gap-1">
                 <h3 class="mb-0 fw-bold">Revisi Seminar Proposal</h3>
                 <p class="small m-0 text-secondary">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+                <?php if (($detail['hasil'] ?? '') === 'tidak_lulus'): ?>
+                    <span class="badge rounded-pill badge-nonaktif fw-semibold align-self-start">Ditolak</span>
+                <?php endif; ?>
             </div>
             <?php if ($pesertaId > 0): ?>
                 <div class="d-flex flex-wrap gap-2">

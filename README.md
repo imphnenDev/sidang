@@ -43,6 +43,18 @@ Mahasiswa mengajukan materi dan memilih tiga calon pembimbing. Pengajuan kelompo
 
 Jalankan `composer migrate` pada setiap lingkungan setelah pembaruan agar riwayat penolakan penugasan tersedia. Uji integrasi lokal dapat dijalankan dengan `SIDANG_FLOW_TEST=1 php tests/pengajuan_topik_flow.php` (PowerShell: `$env:SIDANG_FLOW_TEST='1'; php tests\pengajuan_topik_flow.php`). Uji membuat dan menghapus basis data sementara dan memerlukan izin `CREATE DATABASE`.
 
+### Pengajuan ulang seminar proposal
+
+Mahasiswa yang tidak lulus mengajukan seminar kembali melalui bimbingan proposal tanpa menunggu penerimaan revisi. Setelah persetujuan pembimbing, komite menjadwalkan seminar baru; nomor tahap dan riwayat pengajuan ditampilkan pada halaman dosen dan komite. Penolakan pengajuan oleh pembimbing tidak menaikkan tahap seminar.
+
+Nomor tahap menggunakan `percobaan_ke` yang sudah ada dan dibatasi maksimum 255 oleh struktur database saat ini. Uji alur dapat dijalankan dengan `php tests\seminar_proposal_tahap.php`; uji memerlukan koneksi konfigurasi MySQL dan ekstensi `pdo_sqlite`, tetapi datanya hanya dibuat di SQLite dalam memori.
+
+### Pengajuan ulang sidang skripsi
+
+Mahasiswa yang tidak lulus dapat mengajukan sidang kembali setelah hasil difinalisasi tanpa menunggu penerimaan revisi. Maksimal dua sidang dalam satu tahun akademik; setelah gagal dua kali, pengajuan kembali dibuka pada tahun akademik berikutnya dan dimulai dari tahap 1. Tahun akademik ditentukan dari periode akademik saat pengajuan atau jadwal sidang. Riwayat menggunakan nomor pendaftaran yang sudah ada dan tetap dibatasi nilai maksimum 255.
+
+Uji alur dapat dijalankan dengan `php tests\alur_sidang_skripsi.php`; uji memerlukan konfigurasi MySQL dan ekstensi `pdo_sqlite`, tetapi data uji dibuat di SQLite dalam memori.
+
 ## Project conventions
 
 Pages are grouped per user (role). Models are shared: one per table.

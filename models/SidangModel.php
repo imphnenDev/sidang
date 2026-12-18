@@ -2,6 +2,7 @@
 
 // DEPLOY TRACK: validasi tanggal periode sidang dinonaktifkan sementara.
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/SidangSkripsiFlow.php';
 
 class SidangModel
 {
@@ -200,7 +201,9 @@ class SidangModel
 
         $this->db->beginTransaction();
         try {
+            $this->kunciPeserta($pesertaIds);
             $this->assertPesertaMemilikiPengajuanAktif($pesertaIds, 'skripsi');
+            $this->assertKesempatanSidang($pesertaIds, (int) $periodeId);
             $this->assertPengujiBukanPembimbingPeserta($pesertaIds, $pengujiIds);
 
             $application = $this->resolvePendaftaranSidang($pesertaIds, 'skripsi');
@@ -279,7 +282,7 @@ class SidangModel
                 AND ps.mahasiswa_id IN ($in)
                 AND ps.status = 'diajukan'
                 AND p.status = 'diterima'
-                AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)
+                AND " . SidangSkripsiFlow::belumDijadwalkanSql('ps') . "
               ORDER BY ps.id ASC
               LIMIT 1"
         );
@@ -352,7 +355,7 @@ class SidangModel
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE pds.jenis_sidang = 'skripsi'
                 AND pds.status = 'diajukan' AND p.status = 'diterima'
-                AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id)
+                AND " . SidangSkripsiFlow::belumDijadwalkanSql('pds') . "
            ORDER BY pds.tanggal_pengajuan, pds.id"
         );
 
@@ -408,11 +411,21 @@ class SidangModel
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE pds.jenis_sidang = 'skripsi'
                 AND pds.status = 'diajukan'
-                AND NOT EXISTS (
-                    SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id
-                )
+                AND " . SidangSkripsiFlow::belumDijadwalkanSql('pds') . "
               ORDER BY m.nama ASC"
         )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function kunciPeserta(array $mahasiswaIds): void
+    {
+        sort($mahasiswaIds, SORT_NUMERIC);
+        $stmt = $this->db->prepare('SELECT id FROM mahasiswa WHERE id = ? FOR UPDATE');
+        foreach ($mahasiswaIds as $mahasiswaId) {
+            $stmt->execute([(int) $mahasiswaId]);
+            if ($stmt->fetchColumn() === false) {
+                throw new RuntimeException('Mahasiswa peserta sidang tidak ditemukan.');
+            }
+        }
     }
 
     private function assertPesertaMemilikiPengajuanAktif(array $mahasiswaIds, string $jenisSidang): void
@@ -431,14 +444,35 @@ class SidangModel
                 AND pds.status = 'diajukan'
                 AND p.status = 'diterima'
                 AND pds.mahasiswa_id IN ($placeholders)
-                AND NOT EXISTS (
-                    SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id
-                )"
+                AND " . SidangSkripsiFlow::belumDijadwalkanSql('pds')
         );
         $stmt->execute(array_merge([$jenisSidang], $mahasiswaIds));
         $eligibleIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
         if (count($eligibleIds) !== count($mahasiswaIds)) {
             throw new RuntimeException('Pilih hanya mahasiswa dengan pengajuan sidang yang diterima dan belum dijadwalkan.');
+        }
+    }
+
+    private function assertKesempatanSidang(array $mahasiswaIds, int $periodeId, int $kecualiSidang = 0): void
+    {
+        $tahunStmt = $this->db->prepare('SELECT tahun_ajaran FROM periode_akademik WHERE id = ?');
+        $tahunStmt->execute([$periodeId]);
+        $tahun = $tahunStmt->fetchColumn();
+        if ($tahun === false) {
+            throw new RuntimeException('Periode akademik sidang tidak ditemukan.');
+        }
+        $jumlahStmt = $this->db->prepare(
+            "SELECT COUNT(*) FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
+               JOIN periode_akademik pa ON pa.id = s.periode_akademik_id
+              WHERE ps.mahasiswa_id = ? AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
+                AND s.status <> 'dibatalkan' AND s.id <> ? AND pa.tahun_ajaran = ?"
+        );
+        foreach ($mahasiswaIds as $mahasiswaId) {
+            $jumlahStmt->execute([(int) $mahasiswaId, $kecualiSidang, $tahun]);
+            if ((int) $jumlahStmt->fetchColumn() >= 2) {
+                throw new RuntimeException('Peserta sudah menggunakan dua kesempatan sidang pada tahun akademik ini.');
+            }
         }
     }
 
@@ -529,7 +563,7 @@ class SidangModel
         $this->db->beginTransaction();
         try {
             $stmtExists = $this->db->prepare(
-                "SELECT id, pendaftaran_sidang_id, waktu_finalisasi FROM {$this->table}
+                "SELECT id, pendaftaran_sidang_id, waktu_finalisasi, periode_akademik_id FROM {$this->table}
                   WHERE id = ? AND jenis_sidang = 'skripsi'
                   FOR UPDATE"
             );
@@ -541,7 +575,6 @@ class SidangModel
             if ($existing['waktu_finalisasi'] !== null) {
                 throw new RuntimeException('Sidang sudah difinalisasi dan tidak dapat diubah.');
             }
-
             if (array_key_exists('mahasiswa_ids', $data)) {
                 $desiredIds = array_values(array_unique(array_filter(
                     array_map('intval', $data['mahasiswa_ids']),
@@ -553,7 +586,21 @@ class SidangModel
                     $this->delete($id);
                     return 'deleted';
                 }
+                $this->kunciPeserta($desiredIds);
             }
+
+            $periodeStmt = $this->db->prepare(
+                "SELECT tahun_ajaran FROM periode_akademik WHERE tanggal_mulai <= ? AND tanggal_selesai >= ?
+                 ORDER BY tanggal_mulai DESC, id DESC LIMIT 1"
+            );
+            $periodeStmt->execute([$data['tanggal'], $data['tanggal']]);
+            $tahunBaru = $periodeStmt->fetchColumn();
+            $periodeStmt = $this->db->prepare('SELECT tahun_ajaran FROM periode_akademik WHERE id = ?');
+            $periodeStmt->execute([(int) $existing['periode_akademik_id']]);
+            if ($tahunBaru === false || $tahunBaru !== $periodeStmt->fetchColumn()) {
+                throw new RuntimeException('Tanggal sidang harus berada dalam tahun akademik jadwal semula.');
+            }
+            $periodeJadwal = (int) $existing['periode_akademik_id'];
 
             $jamMulai = $data['jam_mulai'] ?? $data['waktu'];
             $jamSelesai = $data['jam_selesai'] ?? date('H:i:s', strtotime($jamMulai . ' +1 hour'));
@@ -663,6 +710,7 @@ class SidangModel
                 }
                 $pesertaBaru = array_values(array_diff($desiredIds, array_keys($existingPeserta)));
                 $this->assertPesertaMemilikiPengajuanAktif($pesertaBaru, 'skripsi');
+                $this->assertKesempatanSidang($desiredIds, $periodeJadwal, (int) $id);
                 $this->assertPengujiBukanPembimbingPeserta($desiredIds, array_values($pengujiMap));
 
                 $stmtDelPeserta = $this->db->prepare(
@@ -911,6 +959,11 @@ class SidangModel
         $participants = $this->getParticipantsBySidangIds(array_column($rows, 'id'));
         foreach ($rows as &$row) {
             $row['peserta'] = $participants[(int) $row['id']] ?? [];
+            $labels = array_map(static function ($peserta) {
+                return $peserta['nama'] . ': ' . $peserta['tahap'];
+            }, $row['peserta']);
+            $row['tahap'] = count($row['peserta']) === 1
+                ? $row['peserta'][0]['tahap'] : implode(', ', $labels);
         }
         unset($row);
 
@@ -928,12 +981,21 @@ class SidangModel
         $stmt = $this->db->prepare(
             "SELECT ps.sidang_id, m.id AS mahasiswa_id, m.nama, m.nim,
                     pr.nama AS program_studi, kls.nama AS kelas,
+                    (SELECT COUNT(*) FROM peserta_sidang ps_lama
+                       JOIN sidang s_lama ON s_lama.id = ps_lama.sidang_id
+                       JOIN periode_akademik pa_lama ON pa_lama.id = s_lama.periode_akademik_id
+                      WHERE ps_lama.mahasiswa_id = ps.mahasiswa_id
+                        AND s_lama.jenis_sidang IN ('skripsi', 'sidang_skripsi') AND s_lama.status <> 'dibatalkan'
+                        AND pa_lama.tahun_ajaran = pa.tahun_ajaran
+                        AND (s_lama.tanggal < s.tanggal OR (s_lama.tanggal = s.tanggal AND s_lama.id <= s.id))) AS tahap,
                     (SELECT bm.dosen_id
                        FROM bimbingan_mahasiswa bm
                       WHERE bm.mahasiswa_id = m.id
                         AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                    ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
+               JOIN periode_akademik pa ON pa.id = s.periode_akademik_id
                JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                LEFT JOIN program_studi pr ON pr.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -951,6 +1013,7 @@ class SidangModel
                 'program_studi' => $participant['program_studi'] ?? '',
                 'kelas' => $participant['kelas'] ?? '',
                 'pembimbing_id' => (int) ($participant['pembimbing_id'] ?? 0),
+                'tahap' => (int) $participant['tahap'],
             ];
         }
 

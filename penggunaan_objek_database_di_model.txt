@@ -1,0 +1,356 @@
+1 DAFTAR PENGGUNAAN OBJEK DATABASE PADA MODEL
+============================================================
+Sumber objek: daftar_objek_pbl_sidang.txt / pbl_sidang.sql (dump lama).
+Sumber pemakaian: 36 file PHP di models/ pada saat dokumen dibuat.
+Lokasi ditulis sebagai path:baris | metode. Ini analisis statis kode,
+bukan bukti bahwa query dijalankan atau trigger tersedia di server.
+
+Langsung: nama objek muncul dalam query model. Tidak ditemukan langsung
+berarti tidak ditemukan referensi nama dalam models/, bukan pasti tidak dipakai.
+Digunakan oleh objek SQL: rujukan menurut definisi dump, bukan menurut migrasi.
+Untuk trigger, lokasi adalah operasi tabel yang BERPELUANG memicu trigger
+jika trigger versi dump dipasang pada tabel terkait dan operasi benar-benar
+terjadi. INSERT ... ON DUPLICATE KEY UPDATE juga dicatat untuk UPDATE pada
+cabang duplikat. Operasi oleh objek SQL lain, cascade, dan SQL dinamis yang
+belum dapat disimpulkan dari kode tidak dijamin tercakup.
+
+PENTING: definisi pada dump adalah versi lama; migrasi mengubah/menghapus
+beberapa trigger dan view serta mengubah parameter fungsi. Model saat ini
+memanggil fn_tanggal_layak_skripsi dengan 1 argumen, sedangkan dump 2.
+Pemakaian view di DasborModel juga masih merujuk tabel kelompok lama.
+
+PROCEDURE (6)
+============================================================
+sp_buka_pendaftaran_skripsi
+  Pemakaian langsung pada model: tidak ditemukan.
+  Referensi dari objek SQL lain dalam dump: tidak ditemukan.
+
+sp_finalisasi_sidang
+  Pemakaian langsung pada model: tidak ditemukan.
+  Referensi dari objek SQL lain dalam dump: tidak ditemukan.
+
+sp_validasi_jadwal_bimbingan
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - trg_jadwal_bimbingan_bi (TRIGGER)
+    - trg_jadwal_bimbingan_bu (TRIGGER)
+
+sp_validasi_jadwal_sidang
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - trg_sidang_bi (TRIGGER)
+    - trg_sidang_bu (TRIGGER)
+
+sp_validasi_penilaian
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - trg_penilaian_bi (TRIGGER)
+    - trg_penilaian_bu (TRIGGER)
+
+sp_validasi_periode_sidang
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - trg_sidang_bi (TRIGGER)
+    - trg_sidang_bu (TRIGGER)
+
+FUNCTION (5)
+============================================================
+fn_bimbingan_selesai
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - trg_peserta_sidang_bi (TRIGGER)
+    - v_kesiapan_sidang (VIEW)
+    Melalui v_kesiapan_sidang, model yang merujuk view:
+    - models/DasborModel.php:612 | getDosenProgressStats()
+    - models/MahasiswaBimbinganModel.php:317 | getDashboardSummary()
+
+fn_disetujui_pembimbing
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - trg_peserta_sidang_bi (TRIGGER)
+    - v_kesiapan_sidang (VIEW)
+    Melalui v_kesiapan_sidang, model yang merujuk view:
+    - models/DasborModel.php:612 | getDosenProgressStats()
+    - models/MahasiswaBimbinganModel.php:317 | getDashboardSummary()
+
+fn_sidang_final
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - sp_validasi_penilaian (PROCEDURE)
+    - trg_penguji_sidang_bd (TRIGGER)
+    - trg_penguji_sidang_bi (TRIGGER)
+    - trg_penguji_sidang_bu (TRIGGER)
+    - trg_penilaian_bd (TRIGGER)
+    - trg_peserta_sidang_bd (TRIGGER)
+    - trg_peserta_sidang_bi (TRIGGER)
+    - trg_peserta_sidang_bu (TRIGGER)
+
+fn_tanggal_layak_skripsi
+  Pemakaian langsung pada model:
+    - models/PengajuanSkripsiDosenModel.php:240 | selectColumns()
+    - selectColumns() dipakai oleh getAll() (baris 261) dan getById() (baris 287).
+  Digunakan oleh objek SQL dalam dump:
+    - sp_buka_pendaftaran_skripsi (PROCEDURE)
+    - trg_pendaftaran_sidang_bi (TRIGGER)
+    - trg_peserta_sidang_bi (TRIGGER)
+    - v_kesiapan_sidang (VIEW)
+    - v_kompen_skripsi (VIEW)
+    Melalui v_kesiapan_sidang, model yang merujuk view:
+    - models/DasborModel.php:612 | getDosenProgressStats()
+    - models/MahasiswaBimbinganModel.php:317 | getDashboardSummary()
+
+fn_tanggal_syarat_terpenuhi
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - v_kompen_skripsi (VIEW)
+
+VIEW (6)
+============================================================
+v_fakta_penilaian
+  Pemakaian langsung pada model: tidak ditemukan.
+  Referensi dari objek SQL lain dalam dump: tidak ditemukan.
+
+v_kesiapan_sidang
+  Pemakaian langsung pada model:
+    - models/DasborModel.php:612 | getDosenProgressStats()
+    - models/MahasiswaBimbinganModel.php:317 | getDashboardSummary()
+  Referensi dari objek SQL lain dalam dump: tidak ditemukan.
+
+v_ketua_kelompok
+  Pemakaian langsung pada model: tidak ditemukan.
+  Referensi dari objek SQL lain dalam dump: tidak ditemukan.
+
+v_kompen_skripsi
+  Pemakaian langsung pada model: tidak ditemukan.
+  Referensi dari objek SQL lain dalam dump: tidak ditemukan.
+
+v_nilai_peserta
+  Pemakaian langsung pada model: tidak ditemukan.
+  Digunakan oleh objek SQL dalam dump:
+    - sp_finalisasi_sidang (PROCEDURE)
+    - v_validasi_nilai_akhir (VIEW)
+
+v_validasi_nilai_akhir
+  Pemakaian langsung pada model: tidak ditemukan.
+  Referensi dari objek SQL lain dalam dump: tidak ditemukan.
+
+TRIGGER (35)
+============================================================
+trg_anggota_kelompok_bi
+  Peristiwa dump: BEFORE INSERT pada anggota_kelompok
+  Operasi model terkait:
+    - models/PengajuanMateriModel.php:867 | submitPengajuan() | INSERT
+    - models/PengajuanMateriModel.php:878 | submitPengajuan() | INSERT
+
+trg_anggota_kelompok_bu
+  Peristiwa dump: BEFORE UPDATE pada anggota_kelompok
+  Operasi model terkait:
+    - models/PengajuanMateriModel.php:512 | respondInvitation() | UPDATE
+    - models/PengajuanMateriModel.php:839 | submitPengajuan() | UPDATE
+
+trg_bimbingan_bi
+  Peristiwa dump: BEFORE INSERT pada bimbingan
+  Operasi model terkait:
+    - models/BimbinganMahasiswaModel.php:261 | createBooking() | INSERT
+    - models/BimbinganMahasiswaModel.php:622 | createLogbookForMahasiswa() | INSERT
+    - models/BimbinganModel.php:316 | createBooking() | INSERT
+
+trg_dpk_bi
+  Peristiwa dump: BEFORE INSERT pada dosen_pembimbing_kelompok
+  Operasi tabel terkait pada model: tidak ditemukan secara statis.
+
+trg_dpk_bu
+  Peristiwa dump: BEFORE UPDATE pada dosen_pembimbing_kelompok
+  Operasi tabel terkait pada model: tidak ditemukan secara statis.
+
+trg_jadwal_bimbingan_bi
+  Peristiwa dump: BEFORE INSERT pada jadwal_bimbingan
+  Operasi model terkait:
+    - models/BimbinganMahasiswaModel.php:609 | createLogbookForMahasiswa() | INSERT
+    - models/JadwalBimbinganModel.php:134 | createSlots() | INSERT
+
+trg_jadwal_bimbingan_bu
+  Peristiwa dump: BEFORE UPDATE pada jadwal_bimbingan
+  Operasi tabel terkait pada model: tidak ditemukan secara statis.
+
+trg_kelompok_bi
+  Peristiwa dump: BEFORE INSERT pada kelompok
+  Operasi model terkait:
+    - models/PengajuanMateriModel.php:856 | submitPengajuan() | INSERT
+
+trg_kelompok_bu
+  Peristiwa dump: BEFORE UPDATE pada kelompok
+  Operasi model terkait:
+    - models/ManajemenSkripsiModel.php:349 | terima() | UPDATE
+    - models/PengajuanMateriModel.php:624 | respondInvitation() | UPDATE
+
+trg_kriteria_nilai_bd
+  Peristiwa dump: BEFORE DELETE pada kriteria_nilai
+  Operasi model terkait:
+    - models/RubrikPenilaianModel.php:286 | deleteKriteria() | DELETE
+    - models/RubrikPenilaianModel.php:487 | delete() | DELETE
+
+trg_kriteria_nilai_bi
+  Peristiwa dump: BEFORE INSERT pada kriteria_nilai
+  Operasi model terkait:
+    - models/RubrikPenilaianModel.php:176 | createKriteria() | INSERT
+
+trg_kriteria_nilai_bu
+  Peristiwa dump: BEFORE UPDATE pada kriteria_nilai
+  Operasi model terkait:
+    - models/RubrikPenilaianModel.php:232 | updateKriteria() | UPDATE
+    - models/RubrikPenilaianModel.php:247 | updateKriteria() | UPDATE
+
+trg_pendaftaran_bi
+  Peristiwa dump: BEFORE INSERT pada pendaftaran
+  Operasi model terkait:
+    - models/PengajuanMateriModel.php:948 | submitPengajuan() | INSERT
+
+trg_pendaftaran_bu
+  Peristiwa dump: BEFORE UPDATE pada pendaftaran
+  Operasi model terkait:
+    - models/ManajemenSkripsiModel.php:338 | terima() | UPDATE
+    - models/ManajemenSkripsiModel.php:396 | tolak() | UPDATE
+    - models/PengajuanMateriModel.php:629 | respondInvitation() | UPDATE
+    - models/PengajuanMateriModel.php:637 | respondInvitation() | UPDATE
+    - models/PengajuanMateriModel.php:981 | submitPengajuan() | UPDATE
+
+trg_pendaftaran_sidang_bi
+  Peristiwa dump: BEFORE INSERT pada pendaftaran_sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:302 | resolvePendaftaranSidang() | INSERT
+    - models/PengajuanSeminarDosenModel.php:312 | simpanKeputusan() | INSERT
+    - models/PengajuanSkripsiDosenModel.php:401 | simpanKeputusan() | INSERT
+    - models/SidangModel.php:320 | resolvePendaftaranSidang() | INSERT
+
+trg_penguji_sidang_bd
+  Peristiwa dump: BEFORE DELETE pada penguji_sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:349 | updateSeminar() | DELETE
+    - models/ManajemenSeminarModel.php:508 | deleteSeminar() | DELETE
+    - models/SidangModel.php:730 | delete() | DELETE
+
+trg_penguji_sidang_bi
+  Peristiwa dump: BEFORE INSERT pada penguji_sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:214 | createSeminar() | INSERT
+    - models/ManajemenSeminarModel.php:389 | updateSeminar() | INSERT
+    - models/SidangModel.php:242 | create() | INSERT
+    - models/SidangModel.php:502 | syncPembimbingAssignments() | INSERT
+    - models/SidangModel.php:618 | update() | INSERT
+
+trg_penguji_sidang_bu
+  Peristiwa dump: BEFORE UPDATE pada penguji_sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:387 | updateSeminar() | UPDATE
+    - models/SidangModel.php:615 | update() | UPDATE
+
+trg_penilaian_ad
+  Peristiwa dump: AFTER DELETE pada penilaian_sidang
+  Operasi model terkait:
+    - models/PenilaianProposalModel.php:470 | finalizeAssessment() | DELETE
+    - models/PenilaianSkripsiModel.php:468 | saveAssessment() | DELETE
+
+trg_penilaian_ai
+  Peristiwa dump: AFTER INSERT pada penilaian_sidang
+  Operasi model terkait:
+    - models/PenilaianProposalModel.php:458 | finalizeAssessment() | INSERT
+    - models/PenilaianSkripsiModel.php:460 | saveAssessment() | INSERT
+
+trg_penilaian_au
+  Peristiwa dump: AFTER UPDATE pada penilaian_sidang
+  Operasi model terkait:
+    - models/PenilaianProposalModel.php:466 | finalizeAssessment() | UPDATE
+    - models/PenilaianSkripsiModel.php:467 | saveAssessment() | UPDATE
+
+trg_penilaian_bd
+  Peristiwa dump: BEFORE DELETE pada penilaian_sidang
+  Operasi model terkait:
+    - models/PenilaianProposalModel.php:470 | finalizeAssessment() | DELETE
+    - models/PenilaianSkripsiModel.php:468 | saveAssessment() | DELETE
+
+trg_penilaian_bi
+  Peristiwa dump: BEFORE INSERT pada penilaian_sidang
+  Operasi model terkait:
+    - models/PenilaianProposalModel.php:458 | finalizeAssessment() | INSERT
+    - models/PenilaianSkripsiModel.php:460 | saveAssessment() | INSERT
+
+trg_penilaian_bu
+  Peristiwa dump: BEFORE UPDATE pada penilaian_sidang
+  Operasi model terkait:
+    - models/PenilaianProposalModel.php:466 | finalizeAssessment() | UPDATE
+    - models/PenilaianSkripsiModel.php:467 | saveAssessment() | UPDATE
+
+trg_persetujuan_bi
+  Peristiwa dump: BEFORE INSERT pada persetujuan_pembimbing
+  Operasi model terkait:
+    - models/BimbinganMahasiswaModel.php:362 | submitPengajuanForMahasiswa() | INSERT
+    - models/PengajuanSeminarDosenModel.php:256 | simpanKeputusan() | INSERT
+    - models/PengajuanSkripsiDosenModel.php:341 | simpanKeputusan() | INSERT
+
+trg_persetujuan_bu
+  Peristiwa dump: BEFORE UPDATE pada persetujuan_pembimbing
+  Operasi model terkait:
+    - models/BimbinganMahasiswaModel.php:362 | submitPengajuanForMahasiswa() | UPDATE saat duplicate key
+    - models/PengajuanSeminarDosenModel.php:256 | simpanKeputusan() | UPDATE saat duplicate key
+    - models/PengajuanSkripsiDosenModel.php:341 | simpanKeputusan() | UPDATE saat duplicate key
+
+trg_peserta_sidang_bd
+  Peristiwa dump: BEFORE DELETE pada peserta_sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:444 | updateSeminar() | DELETE
+    - models/ManajemenSeminarModel.php:509 | deleteSeminar() | DELETE
+    - models/SidangModel.php:669 | update() | DELETE
+    - models/SidangModel.php:731 | delete() | DELETE
+
+trg_peserta_sidang_bi
+  Peristiwa dump: BEFORE INSERT pada peserta_sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:225 | createSeminar() | INSERT
+    - models/ManajemenSeminarModel.php:455 | updateSeminar() | INSERT
+    - models/SidangModel.php:231 | create() | INSERT
+    - models/SidangModel.php:680 | update() | INSERT
+
+trg_peserta_sidang_bu
+  Peristiwa dump: BEFORE UPDATE pada peserta_sidang
+  Operasi model terkait:
+    - models/PenilaianProposalModel.php:503 | finalizeAssessment() | UPDATE
+    - models/PenilaianProposalModel.php:990 | confirmAttendance() | UPDATE
+    - models/PenilaianSkripsiModel.php:959 | finalizeSkripsiParticipant() | UPDATE
+    - models/PenilaianSkripsiModel.php:1775 | confirmAttendance() | UPDATE
+    - models/RevisiProposalDosenModel.php:465 | terimaRevisiPenguji() | UPDATE
+
+trg_riwayat_penilaian_bd
+  Peristiwa dump: BEFORE DELETE pada riwayat_penilaian
+  Operasi tabel terkait pada model: tidak ditemukan secara statis.
+
+trg_riwayat_penilaian_bu
+  Peristiwa dump: BEFORE UPDATE pada riwayat_penilaian
+  Operasi tabel terkait pada model: tidak ditemukan secara statis.
+
+trg_sidang_ai
+  Peristiwa dump: AFTER INSERT pada sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:189 | createSeminar() | INSERT
+    - models/SidangModel.php:213 | create() | INSERT
+
+trg_sidang_bi
+  Peristiwa dump: BEFORE INSERT pada sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:189 | createSeminar() | INSERT
+    - models/SidangModel.php:213 | create() | INSERT
+
+trg_sidang_bu
+  Peristiwa dump: BEFORE UPDATE pada sidang
+  Operasi model terkait:
+    - models/ManajemenSeminarModel.php:332 | updateSeminar() | UPDATE
+    - models/PenilaianProposalModel.php:582 | finalizeAssessment() | UPDATE
+    - models/PenilaianSkripsiModel.php:1013 | finalizeSkripsiParticipant() | UPDATE
+    - models/RevisiProposalDosenModel.php:478 | terimaRevisiPenguji() | UPDATE
+    - models/SidangModel.php:571 | update() | UPDATE via $this->table
+
+trg_versi_kriteria_bu
+  Peristiwa dump: BEFORE UPDATE pada versi_kriteria
+  Operasi model terkait:
+    - models/RubrikPenilaianModel.php:442 | update() | UPDATE
+

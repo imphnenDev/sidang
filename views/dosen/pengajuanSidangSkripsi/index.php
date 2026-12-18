@@ -118,6 +118,7 @@ if (is_file($formFile)) {
                                         <th class="py-2" style="width: 28%;">Mahasiswa</th>
                                         <th class="py-2" style="width: 20%;">Prodi &amp; Kelas</th>
                                         <th class="py-2" style="width: 18%;">Total Bimbingan</th>
+                                        <th class="py-2 text-center">Tahap</th>
                                         <th class="py-2 text-center" style="width: 14%;">Detail</th>
                                         <th class="py-2 text-center" style="width: 20%;">Aksi</th>
                                     </tr>
@@ -141,10 +142,11 @@ if (is_file($formFile)) {
                                             <td class="py-2">
                                                 <?= (int) ($row['total_bimbingan'] ?? 0) ?> Terlaksana
                                             </td>
+                                            <td class="py-2 text-center"><?= htmlspecialchars((string) ($row['tahap'] ?? '-')) ?></td>
                                             <td class="py-2 text-center">
                                                 <button type="button" class="btn btn-lihat btn-sm px-3"
                                                         data-bs-toggle="modal"
-                                                        data-bs-target="#<?= htmlspecialchars($modalFormId . '-' . $row['id']) ?>">
+                                                        data-bs-target="#<?= htmlspecialchars($modalFormId . '-' . ($row['pendaftaran_sidang_id'] ?? ('m' . $row['id']))) ?>">
                                                     <i class="bi bi-eye-fill"></i> Lihat
                                                 </button>
                                             </td>

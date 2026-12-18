@@ -118,7 +118,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </div>
                                             </td>
                                             <td class="py-3">
-                                                <?php if ($isSelesai): ?>
+                                                <?php if (($row['hasil'] ?? '') === 'tidak_lulus'): ?>
+                                                    <span class="badge rounded-pill badge-nonaktif fw-semibold">Ditolak</span>
+                                                <?php elseif ($isSelesai): ?>
                                                     <span class="badge rounded-pill badge-selesai fw-semibold">Selesai</span>
                                                 <?php else: ?>
                                                     <span class="badge rounded-pill badge-berlangsung fw-semibold">Berjalan</span>

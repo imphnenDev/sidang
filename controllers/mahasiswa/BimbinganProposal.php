@@ -31,6 +31,9 @@ class BimbinganProposal
 
         $minimalBimbingan = $this->resolveMinimalBimbingan($page['tahap']);
         $stageBlockReason = $this->checkStageEligibility($mahasiswaId);
+        $skripsiUlang = $page['tahap'] === 'skripsi'
+            ? $this->model->informasiUlangSkripsi($mahasiswaId)
+            : ['boleh' => false, 'pesan' => null];
 
         $this->load->view($page['view'], [
             'slug' => 'mahasiswa/' . $page['route'],
@@ -43,6 +46,9 @@ class BimbinganProposal
             'sessions' => $this->model->getLogbooksForMahasiswa($mahasiswaId, $page['tahap']),
             'bookings' => $this->model->getBookingsForMahasiswa($mahasiswaId, $page['tahap']),
             'persetujuan' => $this->model->getPersetujuanForMahasiswa($mahasiswaId, $page['tahap']),
+            'dapatMengajukanUlang' => $page['tahap'] === 'proposal'
+                ? $this->model->dapatMengajukanUlangProposal($mahasiswaId) : $skripsiUlang['boleh'],
+            'pesanUlangSkripsi' => $skripsiUlang['pesan'],
             'completedCount' => $this->model->countCompletedSessionsForMahasiswa($mahasiswaId, $page['tahap']),
             'minimalBimbingan' => $minimalBimbingan,
             'stageBlockReason' => $stageBlockReason,

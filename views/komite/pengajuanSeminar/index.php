@@ -13,6 +13,7 @@ $columns = [
     'mahasiswa' => 'Mahasiswa',
     'dosen'     => 'Dosen',
     'tanggal'   => 'Tanggal',
+    'tahap'     => 'Tahap',
     'judul'     => 'Judul Skripsi',
 ];
 
@@ -20,6 +21,7 @@ $widths = [
     'mahasiswa' => 20,
     'dosen'     => 20,
     'tanggal'   => 14,
+    'tahap'     => 8,
     'judul'     => 18,
 ];
 

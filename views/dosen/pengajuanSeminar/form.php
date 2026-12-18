@@ -10,7 +10,7 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
 ?>
 
 <?php foreach ($rows as $item): ?>
-    <?php $mid = $modalId . '-' . $item['id']; ?>
+    <?php $mid = $modalId . '-' . (!empty($item['pendaftaran_sidang_id']) ? 'p' . $item['pendaftaran_sidang_id'] : 'm' . $item['id']); ?>
 
     <!-- Modal Detail Data Mahasiswa Bimbingan -->
     <div class="modal fade" id="<?= htmlspecialchars($mid) ?>" tabindex="-1" aria-labelledby="<?= htmlspecialchars($mid) ?>Label" aria-hidden="true">
@@ -64,6 +64,7 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
                             <span class="fw-semibold">Bimbingan Proposal</span>
                             <span class="text-muted"><?= (int) ($item['total_bimbingan'] ?? 0) ?> Pertemuan Terlaksana</span>
                         </div>
+                        <div class="mt-2 small">Tahap seminar: <?= (int) ($item['tahap'] ?? 1) ?></div>
 
                         <?php if (!empty($item['catatan'])): ?>
                             <div class="mt-3">

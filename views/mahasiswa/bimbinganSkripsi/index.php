@@ -30,6 +30,8 @@ $canManageSkripsi  = ($stageBlockReason === null);
 $memenuhiSyarat    = $canManageSkripsi && ($completedCount >= $minimalBimbingan);
 $sisaPertemuan     = max(0, $minimalBimbingan - $completedCount);
 $persetujuanStatus = strtolower((string) ($persetujuan['status'] ?? ''));
+$dapatMengajukanUlang = $dapatMengajukanUlang ?? false;
+$pesanUlangSkripsi = $pesanUlangSkripsi ?? null;
 
 $e = static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -117,7 +119,9 @@ if (is_file($formFile)) {
                                     <span class="mhs-dot mhs-dot-sidang"></span>
                                     <span>Memenuhi Syarat <?= $e($syaratLabel) ?></span>
                                 </span>
-                                <?php if ($persetujuanStatus === 'menunggu'): ?>
+                                <?php if ($persetujuanStatus === 'disetujui' && ($dapatMengajukanUlang || $pesanUlangSkripsi)): ?>
+                                    <span class="badge badge-nonaktif">Tidak Lulus</span>
+                                <?php elseif ($persetujuanStatus === 'menunggu'): ?>
                                     <span class="badge badge-terjadwal fw-semibold px-2 py-1 rounded-pill">Menunggu Persetujuan</span>
                                 <?php elseif ($persetujuanStatus === 'disetujui'): ?>
                                     <span class="badge badge-selesai">Disetujui Pembimbing</span>
@@ -125,6 +129,9 @@ if (is_file($formFile)) {
                                     <span class="badge badge-nonaktif">Pengajuan Ditolak</span>
                                 <?php endif; ?>
                             </div>
+                            <?php if ($pesanUlangSkripsi): ?>
+                                <div class="small text-danger mt-1"><?= $e($pesanUlangSkripsi) ?></div>
+                            <?php endif; ?>
                             <?php if ($persetujuanStatus === 'ditolak' && trim((string) ($persetujuan['catatan'] ?? '')) !== ''): ?>
                                 <div class="small text-danger mt-1">
                                     Catatan penolakan: <?= $e($persetujuan['catatan']) ?>
@@ -143,7 +150,7 @@ if (is_file($formFile)) {
                     </div>
 
                     <div>
-                        <?php if (!$memenuhiSyarat || !$advisor): ?>
+                        <?php if (!$memenuhiSyarat || !$advisor || $pesanUlangSkripsi): ?>
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 <?= $e($ajukanLabel) ?>
                             </button>
@@ -151,7 +158,7 @@ if (is_file($formFile)) {
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 Menunggu Persetujuan
                             </button>
-                        <?php elseif ($persetujuanStatus === 'disetujui'): ?>
+                        <?php elseif ($persetujuanStatus === 'disetujui' && !$dapatMengajukanUlang): ?>
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 Sudah Disetujui
                             </button>

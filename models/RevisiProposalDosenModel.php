@@ -47,6 +47,7 @@ class RevisiProposalDosenModel
     private function statusRevisiCase($pendingLabel)
     {
         return "CASE
+                    WHEN ps.hasil = 'tidak_lulus' THEN 'ditolak'
                     WHEN EXISTS (
                         SELECT 1
                           FROM revisi rv_pending
@@ -431,7 +432,7 @@ class RevisiProposalDosenModel
             return false;
         }
         $row = $this->getByIdPenguji($pesertaSidangId, $dosenId);
-        if ($row === null || empty($row['can_accept']) || ($row['status_revisi'] ?? '') === 'selesai') {
+        if ($row === null || empty($row['can_accept']) || ($row['hasil'] ?? '') === 'tidak_lulus' || ($row['status_revisi'] ?? '') === 'selesai') {
             return false;
         }
 

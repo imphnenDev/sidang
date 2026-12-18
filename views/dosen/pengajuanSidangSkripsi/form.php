@@ -13,7 +13,7 @@ $formatDate = static fn($value) => $value
 ?>
 
 <?php foreach ($rows as $item): ?>
-    <?php $mid = $modalId . '-' . $item['id']; ?>
+    <?php $mid = $modalId . '-' . ($item['pendaftaran_sidang_id'] ?? ('m' . $item['id'])); ?>
 
     <!-- Modal Detail Data Mahasiswa Bimbingan -->
     <div class="modal fade" id="<?= htmlspecialchars($mid) ?>" tabindex="-1" aria-labelledby="<?= htmlspecialchars($mid) ?>Label" aria-hidden="true">

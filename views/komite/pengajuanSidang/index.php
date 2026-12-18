@@ -16,6 +16,7 @@ $columns = [
     'mahasiswa' => 'Mahasiswa',
     'dosen'     => 'Dosen',
     'tanggal'   => 'Tanggal',
+    'tahap'     => 'Tahap',
     'judul'     => 'Judul Skripsi',
 ];
 
