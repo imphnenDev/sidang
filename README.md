@@ -37,6 +37,17 @@ The root URL shows the public SIDANG landing page. The navigation links open `/t
 
 After importing an existing database, run `composer migrate` to enable the required first-login password change and profile page permissions. New student and lecturer accounts receive a randomly generated temporary password by email and must change it at first login. Login accepts an account email; students can use their NIM and lecturers can use their NIP.
 
+### Mode testing jadwal kegiatan
+
+Untuk menjalankan alur otomatis tanpa batas jadwal kegiatan, set environment:
+
+```powershell
+$env:SIDANG_TESTING_MODE='1'
+```
+
+Nilai `APP_ENV=testing` atau `TESTING_MODE=1` juga dikenali. Mode ini melewati
+validasi jadwal pada aksi POST tanpa mengubah pengaturan validasi di database.
+
 ### Alur pengajuan topik
 
 Mahasiswa mengajukan materi dan memilih tiga calon pembimbing. Pengajuan kelompok dikirim ke komite setelah anggota merespons undangan. Komite menerima atau menolak pengajuan, lalu menetapkan salah satu dosen pilihan masing-masing mahasiswa. Dosen menerima atau menolak penugasan; jika ditolak, komite dapat menetapkan kembali dosen pilihan mahasiswa. Bimbingan baru aktif setelah dosen menerima.

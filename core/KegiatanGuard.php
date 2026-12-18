@@ -50,6 +50,10 @@ class KegiatanGuard
 
     public static function isEnforcementEnabled()
     {
+        if (self::isTestingModeBypass()) {
+            return false;
+        }
+
         if (self::$enforcementCache !== null) {
             return self::$enforcementCache;
         }
@@ -69,6 +73,17 @@ class KegiatanGuard
 
         self::$enforcementCache = ($val === false) ? true : ((string) $val === '1');
         return self::$enforcementCache;
+    }
+
+    public static function isTestingModeBypass()
+    {
+        $testingMode = strtolower(trim((string) getenv('SIDANG_TESTING_MODE')));
+        $appEnv = strtolower(trim((string) getenv('APP_ENV')));
+        $legacyTestingMode = strtolower(trim((string) getenv('TESTING_MODE')));
+
+        return in_array($testingMode, ['1', 'true', 'yes', 'on'], true)
+            || in_array($legacyTestingMode, ['1', 'true', 'yes', 'on'], true)
+            || $appEnv === 'testing';
     }
 
     public static function setEnforcementEnabled($enabled)
