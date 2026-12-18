@@ -42,17 +42,21 @@ SQL);
 
     public function down(): void
     {
-        $pembimbingAssignments = (int) $this->fetchRow(
+        $assessmentRows = (int) $this->fetchRow(
             "SELECT COUNT(*) AS jumlah
-               FROM penguji_sidang
-              WHERE peran_penguji = 'pembimbing'"
+               FROM penilaian_sidang pn
+               JOIN penguji_sidang pj ON pj.id = pn.penguji_sidang_id
+              WHERE pj.peran_penguji = 'pembimbing'"
         )['jumlah'];
-        if ($pembimbingAssignments > 0) {
+        if ($assessmentRows > 0) {
             throw new RuntimeException(
-                'Cannot safely remove pembimbing assignments; preserve assessment history before rolling back.'
+                'Cannot safely remove pembimbing assessment history before rolling back.'
             );
         }
 
+        $this->execute(
+            "DELETE FROM penguji_sidang WHERE peran_penguji = 'pembimbing'"
+        );
         $this->execute(
             'ALTER TABLE `penguji_sidang`
              DROP INDEX `idx_penguji_sidang_peran`,

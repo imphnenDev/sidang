@@ -759,140 +759,39 @@ class BimbinganMahasiswaModel
             throw new RuntimeException('Dosen pembimbing aktif belum ditetapkan.');
         }
 
-        $dosenId = (int) $advisor['id'];
-
         $this->db->beginTransaction();
         try {
-            if ($bimbinganId !== null) {
-                $findBimb = $this->db->prepare(
-                    "SELECT b.id
-                       FROM bimbingan b
-                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-                      WHERE b.id = :bimbingan_id
-                        AND b.mahasiswa_id = :mahasiswa_id
-                        AND b.tahap = :tahap
-                        AND j.tanggal = :tanggal
-                        AND b.status NOT IN ('ditolak', 'dibatalkan')
-                        AND NOT EXISTS (
-                            SELECT 1
-                              FROM logbook_mahasiswa l
-                             WHERE l.bimbingan_id = b.id
-                        )
-                      FOR UPDATE"
-                );
-                $findBimb->execute([
-                    ':bimbingan_id' => (int) $bimbinganId,
-                    ':mahasiswa_id' => (int) $mahasiswaId,
-                    ':tahap' => $tahap,
-                    ':tanggal' => $tanggal,
-                ]);
-                $foundBimbinganId = $findBimb->fetchColumn();
-                if ($foundBimbinganId === false) {
-                    throw new RuntimeException('Sesi bimbingan tidak ditemukan atau logbook sudah pernah diajukan.');
-                }
-                $bimbinganId = (int) $foundBimbinganId;
-            } else {
-                // Cari sesi pada tanggal yang dipilih, atau buat sesi ad-hoc bila tidak ada.
-                $findBimb = $this->db->prepare(
-                    "SELECT b.id
-                       FROM bimbingan b
-                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-                      WHERE b.mahasiswa_id = :mahasiswa_id
-                        AND b.tahap = :tahap
-                        AND j.tanggal = :tanggal
-                        AND b.status NOT IN ('ditolak', 'dibatalkan')
-                        AND NOT EXISTS (
-                            SELECT 1
-                              FROM logbook_mahasiswa l
-                             WHERE l.bimbingan_id = b.id
-                        )
-                      ORDER BY b.id DESC
-                      LIMIT 1"
-                );
-                $findBimb->execute([
-                    ':mahasiswa_id' => (int) $mahasiswaId,
-                    ':tahap' => $tahap,
-                    ':tanggal' => $tanggal,
-                ]);
-                $bimbinganId = $findBimb->fetchColumn();
+            if ($bimbinganId === null || (int) $bimbinganId < 1) {
+                throw new RuntimeException('Pilih sesi bimbingan yang sudah dijadwalkan.');
             }
 
-            if ($bimbinganId === false) {
-                $findRevision = $this->db->prepare(
-                    "SELECT 1
-                       FROM bimbingan b
-                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-                       JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
-                      WHERE b.mahasiswa_id = :mahasiswa_id
-                        AND b.tahap = :tahap
-                        AND j.tanggal = :tanggal
-                        AND b.status NOT IN ('ditolak', 'dibatalkan')
-                        AND l.status = 'revisi'
-                      LIMIT 1"
-                );
-                $findRevision->execute([
-                    ':mahasiswa_id' => (int) $mahasiswaId,
-                    ':tahap' => $tahap,
-                    ':tanggal' => $tanggal,
-                ]);
-                if ($findRevision->fetchColumn() !== false) {
-                    throw new RuntimeException('Logbook pada tanggal ini masih perlu diperbaiki. Gunakan tombol Perbaiki & Ajukan Ulang.');
-                }
-
-                // 2. Cari jadwal bimbingan dosen yang tersedia pada tanggal tersebut
-                $findSlot = $this->db->prepare(
-                    "SELECT j.id
-                       FROM jadwal_bimbingan j
-                      WHERE j.dosen_id = :dosen_id
-                        AND j.tanggal = :tanggal
-                        AND j.status = 'tersedia'
-                        AND NOT EXISTS (
-                            SELECT 1 FROM bimbingan b
-                             WHERE b.jadwal_bimbingan_id = j.id
-                               AND b.mahasiswa_id = :mahasiswa_id
-                        )
-                        AND (
-                            SELECT COUNT(*) FROM bimbingan b2
-                             WHERE b2.jadwal_bimbingan_id = j.id
-                               AND b2.status NOT IN ('ditolak', 'dibatalkan')
-                        ) < j.kuota_bimbingan
-                      ORDER BY j.jam_mulai ASC
-                      LIMIT 1"
-                );
-                $findSlot->execute([
-                    ':dosen_id' => $dosenId,
-                    ':tanggal' => $tanggal,
-                    ':mahasiswa_id' => (int) $mahasiswaId,
-                ]);
-                $jadwalId = $findSlot->fetchColumn();
-
-                if ($jadwalId === false) {
-                    // 3. Buat slot jadwal bimbingan baru yang tidak bentrok dengan jadwal dosen pada tanggal tsb
-                    [$jamMulai, $jamSelesai] = $this->findFreeSlotWindow($dosenId, $tanggal);
-                    $insJadwal = $this->db->prepare(
-                        "INSERT INTO jadwal_bimbingan (dosen_id, tanggal, jam_mulai, jam_selesai, tempat, kuota_bimbingan, status)
-                         VALUES (:dosen_id, :tanggal, :jam_mulai, :jam_selesai, 'Ruang Bimbingan TIK', 1, 'tersedia')"
-                    );
-                    $insJadwal->execute([
-                        ':dosen_id' => $dosenId,
-                        ':tanggal' => $tanggal,
-                        ':jam_mulai' => $jamMulai,
-                        ':jam_selesai' => $jamSelesai,
-                    ]);
-                    $jadwalId = (int) $this->db->lastInsertId();
-                }
-
-                $insBimb = $this->db->prepare(
-                    "INSERT INTO bimbingan (jadwal_bimbingan_id, mahasiswa_id, tahap, status)
-                     VALUES (:jadwal_id, :mahasiswa_id, :tahap, 'menunggu')"
-                );
-                $insBimb->execute([
-                    ':jadwal_id' => (int) $jadwalId,
-                    ':mahasiswa_id' => (int) $mahasiswaId,
-                    ':tahap' => $tahap,
-                ]);
-                $bimbinganId = (int) $this->db->lastInsertId();
+            $findBimb = $this->db->prepare(
+                "SELECT b.id
+                   FROM bimbingan b
+                   JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                  WHERE b.id = :bimbingan_id
+                    AND b.mahasiswa_id = :mahasiswa_id
+                    AND b.tahap = :tahap
+                    AND j.tanggal = :tanggal
+                    AND b.status NOT IN ('ditolak', 'dibatalkan')
+                    AND NOT EXISTS (
+                        SELECT 1
+                          FROM logbook_mahasiswa l
+                         WHERE l.bimbingan_id = b.id
+                    )
+                  FOR UPDATE"
+            );
+            $findBimb->execute([
+                ':bimbingan_id' => (int) $bimbinganId,
+                ':mahasiswa_id' => (int) $mahasiswaId,
+                ':tahap' => $tahap,
+                ':tanggal' => $tanggal,
+            ]);
+            $foundBimbinganId = $findBimb->fetchColumn();
+            if ($foundBimbinganId === false) {
+                throw new RuntimeException('Sesi bimbingan tidak ditemukan atau logbook sudah pernah diajukan.');
             }
+            $bimbinganId = (int) $foundBimbinganId;
 
             $insLog = $this->db->prepare(
                 "INSERT INTO logbook_mahasiswa

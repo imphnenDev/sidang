@@ -125,12 +125,9 @@ class BimbinganProposal
             $this->redirectWithFlash($page, 'danger', 'Sesi bimbingan yang dipilih tidak valid.');
         }
         $rawBimbinganId = trim((string) $rawBimbinganId);
-        $bimbinganId = null;
-        if ($rawBimbinganId !== '') {
-            $bimbinganId = filter_var($rawBimbinganId, FILTER_VALIDATE_INT);
-            if ($bimbinganId === false || $bimbinganId < 1) {
-                $this->redirectWithFlash($page, 'danger', 'Sesi bimbingan yang dipilih tidak valid.');
-            }
+        $bimbinganId = filter_var($rawBimbinganId, FILTER_VALIDATE_INT);
+        if ($bimbinganId === false || $bimbinganId < 1) {
+            $this->redirectWithFlash($page, 'danger', 'Pilih sesi bimbingan yang sudah dijadwalkan.');
         }
 
         if ($tanggal === '' || $materi === '' || $capaian === '') {
