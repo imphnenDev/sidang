@@ -53,38 +53,8 @@ class MahasiswaBimbingan
 
     public function accept($id)
     {
-        $dosenId = $this->requireDosenId();
-        if ($dosenId === null) {
-            return;
-        }
-
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-            http_response_code(405);
-            header('Allow: POST');
-            echo '405 - Metode permintaan tidak diizinkan';
-            return;
-        }
-
-        $mahasiswaId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($mahasiswaId === false || $mahasiswaId === null || $mahasiswaId < 1) {
-            $this->redirectWithFlash('danger', 'Data mahasiswa bimbingan tidak valid.');
-        }
-
-        try {
-            if ($this->model->acceptPendingAssignment($dosenId, $mahasiswaId)) {
-                try {
-                    require_once __DIR__ . '/../../core/NotificationMailer.php';
-                    NotificationMailer::sendKeputusanPembimbing($dosenId, $mahasiswaId, true);
-                } catch (Throwable $mailError) {
-                    error_log($mailError);
-                }
-                $this->redirectWithFlash('success', 'Persetujuan bimbingan mahasiswa berhasil diberikan. Mahasiswa kini aktif dibimbing.');
-            }
-
-            $this->redirectWithFlash('warning', 'Penugasan tidak valid, belum disetujui komite, atau sudah diproses.');
-        } catch (Throwable $e) {
-            $this->redirectWithFlash('danger', 'Gagal menyetujui bimbingan: ' . $e->getMessage());
-        }
+        http_response_code(410);
+        echo '410 - Penugasan pembimbing tidak lagi memerlukan persetujuan dosen.';
     }
 
     public function reject($id)
@@ -110,7 +80,7 @@ class MahasiswaBimbingan
 
         $requestedPage = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
         $currentPage = $requestedPage === false ? 1 : max(1, (int) $requestedPage);
-        $totalMahasiswa = $this->model->countStudents($dosenId, $search, true);
+        $totalMahasiswa = $this->model->countStudents($dosenId, $search);
         $totalPages = max(1, (int) ceil($totalMahasiswa / self::PER_PAGE));
         $currentPage = min($currentPage, $totalPages);
         $offset = ($currentPage - 1) * self::PER_PAGE;
@@ -121,7 +91,6 @@ class MahasiswaBimbingan
             $sort,
             self::PER_PAGE,
             $offset,
-            true,
             true
         );
 
@@ -147,12 +116,9 @@ class MahasiswaBimbingan
         }
         unset($mahasiswa);
 
-        $pendingCount = $this->model->countPendingAssignments($dosenId);
-
         $this->load->view('views/dosen/mahasiswaBimbingan/index.php', [
             'slug'           => 'dosen/mahasiswa-bimbingan',
             'mahasiswaList'  => $mahasiswaList,
-            'pendingCount'   => $pendingCount,
             'search'         => $search,
             'sort'           => $sort,
             'totalMahasiswa' => $totalMahasiswa,

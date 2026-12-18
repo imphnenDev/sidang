@@ -50,9 +50,13 @@ validasi jadwal pada aksi POST tanpa mengubah pengaturan validasi di database.
 
 ### Alur pengajuan topik
 
-Mahasiswa mengajukan materi dan memilih tiga calon pembimbing. Pengajuan kelompok dikirim ke komite setelah anggota merespons undangan. Komite menerima atau menolak pengajuan, lalu menetapkan salah satu dosen pilihan masing-masing mahasiswa. Dosen menerima atau menolak penugasan; jika ditolak, komite dapat menetapkan kembali dosen pilihan mahasiswa. Bimbingan baru aktif setelah dosen menerima.
+Mahasiswa mengajukan materi dan memilih tiga calon pembimbing. Anggota kelompok menerima undangan melalui notifikasi dan halaman pengajuan materi di web, bukan email. Setelah login, anggota dapat menolak atau menerima undangan dengan mengisi judul yang berbeda dari pengaju; sub judul opsional dan tiga pilihan pembimbing anggota otomatis sama dengan pengaju. Pengajuan kelompok dikirim ke komite setelah seluruh anggota menerima; jika ada yang menolak, pengajuan dibatalkan setelah semua anggota merespons. Proses komite terdiri dari verifikasi pendaftaran dan penetapan dosen pembimbing. Pilihan mahasiswa menjadi referensi, dan bimbingan langsung aktif saat komite menetapkan pembimbing tanpa persetujuan dosen.
 
-Jalankan `composer migrate` pada setiap lingkungan setelah pembaruan agar riwayat penolakan penugasan tersedia. Uji integrasi lokal dapat dijalankan dengan `SIDANG_FLOW_TEST=1 php tests/pengajuan_topik_flow.php` (PowerShell: `$env:SIDANG_FLOW_TEST='1'; php tests\pengajuan_topik_flow.php`). Uji membuat dan menghapus basis data sementara dan memerlukan izin `CREATE DATABASE`.
+Pada pembagian bimbingan, memilih mahasiswa kelompok otomatis memilih anggota lain dalam pengajuan yang sama jika sudah diterima dan belum memiliki pembimbing. Setiap mahasiswa tetap dapat dihapus sendiri dari pilihan atau dari bimbingan, sehingga anggota kelompok dapat ditetapkan ke pembimbing yang berbeda. Mahasiswa individu dipilih satu per satu.
+
+Untuk penugasan lama yang masih menunggu, komite membuka Edit pada pembimbing terkait lalu menyimpan ulang. Penugasan tersebut aktif jika pengajuan sudah diterima, tidak ada penugasan ganda, dan kuota mencukupi; tidak diperlukan migrasi baru. Uji integrasi lokal dapat dijalankan dengan `SIDANG_FLOW_TEST=1 php tests/pengajuan_topik_flow.php` (PowerShell: `$env:SIDANG_FLOW_TEST='1'; php tests\pengajuan_topik_flow.php`). Uji membuat dan menghapus basis data sementara dan memerlukan izin `CREATE DATABASE`.
+
+Uji HTTP undangan dapat dijalankan dengan `SIDANG_FLOW_TEST=1 php tests/pengajuan_undangan_http.php` (PowerShell: `$env:SIDANG_FLOW_TEST='1'; php tests\pengajuan_undangan_http.php`). Uji ini menjalankan server lokal dan menggunakan basis data sementara; konfigurasi koneksi harus memakai variabel `DB_*`, tanpa `config/database.local.php`.
 
 ### Pengajuan ulang seminar proposal
 

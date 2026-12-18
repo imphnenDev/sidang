@@ -229,6 +229,9 @@ class DokumenSidangHelper
         $header = $rekap['header'] ?? [];
         $dewan  = $rekap['dewan'] ?? [];
 
+        if (!self::isFilled($header['waktu_finalisasi'] ?? null) || !self::isFilled($header['hasil'] ?? null)) {
+            $kurang[] = 'Hasil seminar proposal belum difinalisasi';
+        }
         if (!self::isFilled($mahasiswa['nama'] ?? $header['nama'] ?? null)) {
             $kurang[] = 'Nama mahasiswa';
         }
@@ -278,6 +281,9 @@ class DokumenSidangHelper
         $header = $rekap['header'] ?? [];
         $dewan  = $rekap['dewan'] ?? [];
 
+        if (!self::isFilled($header['waktu_finalisasi'] ?? null) || !self::isFilled($header['hasil'] ?? null)) {
+            $kurang[] = 'Hasil sidang skripsi belum difinalisasi';
+        }
         if (!self::isFilled($mahasiswa['nama'] ?? $header['nama'] ?? null)) {
             $kurang[] = 'Nama mahasiswa';
         }

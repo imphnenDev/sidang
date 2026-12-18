@@ -318,7 +318,7 @@ if (is_file($formFile)) {
 
                                             <td class="py-2 text-center">
                                                 <button type="button" class="btn btn-lihat btn-sm px-3"
-                                                        title="Lihat detail mahasiswa" aria-label="Lihat detail mahasiswa"
+                                                        title="Lihat detail dosen" aria-label="Lihat detail dosen"
                                                         data-mode="detail" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                                     <i class="bi bi-eye-fill" aria-hidden="true"></i>Lihat
                                                 </button>
@@ -326,13 +326,13 @@ if (is_file($formFile)) {
                                             <td class="py-2 text-center">
                                                 <div class="d-inline-flex justify-content-center gap-1 text-nowrap">
                                                     <button type="button" class="btn btn-sidang btn-sm px-2"
-                                                            title="Edit mahasiswa" aria-label="Edit mahasiswa"
+                                                            title="Edit dosen" aria-label="Edit dosen"
                                                             data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                                         Edit
                                                     </button>
                                                     <button type="button" class="btn btn-hapus btn-sm px-2 js-delete-btn"
-                                                            title="Hapus mahasiswa" aria-label="Hapus mahasiswa"
-                                                            data-bs-toggle="modal" data-bs-target="#modalHapusMahasiswa">
+                                                            title="Hapus dosen" aria-label="Hapus dosen"
+                                                            data-bs-toggle="modal" data-bs-target="#modalHapusDosen">
                                                         Hapus
                                                     </button>
                                                 </div>
@@ -482,8 +482,9 @@ if (is_file($formFile)) {
                                 <tr><td><strong>NIP*</strong></td><td>Isi nomor NIP tanpa spasi atau tanda hubung.</td></tr>
                                 <tr><td><strong>Nama Lengkap*</strong></td><td>Isi nama dosen sesuai data yang digunakan.</td></tr>
                                 <tr><td><strong>Email*</strong></td><td>Contoh: <code>nama@example.com</code>. Jangan ada spasi.</td></tr>
+                                <tr><td><strong>Keahlian</strong></td><td>Bidang kepakaran/keahlian dosen (opsional, maksimal 500 karakter).</td></tr>
                                 <tr><td><strong>Role</strong></td><td>Isi pembimbing, penguji, atau pembimbing dan penguji sesuai template.</td></tr>
-                                <tr><td><strong>Kuota</strong></td><td>Isi angka kuota, misalnya <code>10</code>.</td></tr>
+                                <tr><td><strong>Kuota Bimbingan</strong></td><td>Isi angka kuota bimbingan, misalnya <code>10</code>.</td></tr>
                                 <tr><td><strong>Status</strong></td><td>Isi <code>Aktif</code> atau <code>Nonaktif</code>.</td></tr>
                             </tbody>
                         </table>

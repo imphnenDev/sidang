@@ -4,7 +4,18 @@ $header = $rekap['header'] ?? [];
 $jenisRekap = $jenisRekap ?? 'proposal';
 $showBeritaAcara = false;
 $showMahasiswaData = true;
+$showNilai = true;
 $mahasiswa = $header;
+require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
+$recapBaseUrl = $recapBaseUrl ?? '';
+$dokumenStatus = $dokumenStatus ?? [];
+$dokumenDownloadHtml = '';
+if ($recapBaseUrl !== '') {
+    $docList = $jenisRekap === 'skripsi'
+        ? DokumenSidangHelper::getSkripsiDokumenList()
+        : DokumenSidangHelper::getProposalDokumenList();
+    $dokumenDownloadHtml = DokumenSidangHelper::renderDownloadButtons($docList, $dokumenStatus, $recapBaseUrl);
+}
 
 if ($jenisRekap === 'skripsi') {
     $hasil = strtolower(trim((string) ($header['hasil'] ?? '')));
@@ -37,11 +48,12 @@ if ($jenisRekap === 'skripsi') {
     $tanggalFormatted = $tanggalTimestamp
         ? date('j', $tanggalTimestamp) . ' ' . $bulan[(int) date('n', $tanggalTimestamp)] . ' ' . date('Y', $tanggalTimestamp)
         : '-';
+    $batasHariRevisi = max(1, (int) ($header['batas_hari_revisi'] ?? 10));
     $batasRevisi = '-';
     if (!empty($tanggalSidang)) {
         $tanggal = new DateTimeImmutable((string) $tanggalSidang);
         $hariKerja = 0;
-        while ($hariKerja < 10) {
+        while ($hariKerja < $batasHariRevisi) {
             $tanggal = $tanggal->modify('+1 day');
             if ((int) $tanggal->format('N') <= 5) {
                 $hariKerja++;

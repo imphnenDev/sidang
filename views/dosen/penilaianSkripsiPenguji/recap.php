@@ -376,6 +376,13 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                 <?php if (!empty($pesertaTerpilih['ada_catatan_revisi'])): ?>
                                     <div class="form-text">Status Lulus tidak tersedia karena terdapat catatan revisi.</div>
                                 <?php endif; ?>
+                                <div class="mt-3">
+                                    <label class="form-label fw-semibold" for="batasHariRevisi">Batas Waktu Revisi (Hari Kerja)</label>
+                                    <input type="number" class="form-control input-sidang" id="batasHariRevisi"
+                                           name="batas_hari_revisi" min="1" max="60"
+                                           value="<?= (int) ($sidang['batas_hari_revisi'] ?? 10) ?>">
+                                    <div class="form-text">Default 10 hari kerja setelah tanggal sidang. Dapat disesuaikan oleh Ketua Sidang.</div>
+                                </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="submit" class="btn btn-sidang px-4">Simpan Status</button>

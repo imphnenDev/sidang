@@ -55,6 +55,7 @@ class ManajemenSkripsiModel
                 p.tanggal_pengajuan AS tanggal,
 
                 t.id   AS topik_id,
+                t.nama AS topik,
                 t.nama AS judul,
                 CASE WHEN EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = pmb.topik_id)
                      THEN t.nama ELSE NULL END AS topik_dosen,

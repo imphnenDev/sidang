@@ -300,7 +300,7 @@ class RekapHasilProposalModel
             ':sidang_id'         => $sidangId,
         ]);
         $stmtApproval = $this->db->prepare(
-            "SELECT dosen_id, status
+            "SELECT dosen_id, status, catatan, waktu_approval
                FROM approval_berita_acara
               WHERE sidang_id = :sidang_id
                 AND peserta_sidang_id = :peserta_sidang_id"
@@ -311,7 +311,11 @@ class RekapHasilProposalModel
         ]);
         $approvalMap = [];
         foreach ($stmtApproval->fetchAll(PDO::FETCH_ASSOC) as $approval) {
-            $approvalMap[(int) $approval['dosen_id']] = $approval['status'] === 'disetujui';
+            $approvalMap[(int) $approval['dosen_id']] = [
+                'approved' => $approval['status'] === 'disetujui',
+                'catatan' => trim((string) ($approval['catatan'] ?? '')),
+                'waktu_approval' => $approval['waktu_approval'] ?? null,
+            ];
         }
 
         $isFinalized = !empty($header['waktu_finalisasi']);
@@ -333,12 +337,15 @@ class RekapHasilProposalModel
                 'anggota_2', 'penguji_3' => 'Penguji 3',
                 default     => ucwords(str_replace('_', ' ', $peran)),
             };
+            $approvalRow = $approvalMap[(int) $pj['dosen_id']] ?? null;
             $pengujiMap[$slot] = [
-                'role'      => $label,
-                'nama'      => $pj['nama'],
-                'nip'       => $pj['nip'],
-                'validated' => $isFinalized || ((int) $pj['jumlah_nilai'] > 0),
-                'approved'  => !empty($approvalMap[(int) $pj['dosen_id']]),
+                'role'           => $label,
+                'nama'           => $pj['nama'],
+                'nip'            => $pj['nip'],
+                'validated'      => $isFinalized || ((int) $pj['jumlah_nilai'] > 0),
+                'approved'       => !empty($approvalRow['approved']),
+                'catatan_approval' => $approvalRow['catatan'] ?? '',
+                'waktu_approval' => $approvalRow['waktu_approval'] ?? null,
             ];
         }
 

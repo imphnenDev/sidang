@@ -28,15 +28,6 @@ $dokumenStatus = $dokumenStatus ?? [];
                 <h3 class="mb-0 fw-bold">Revisi Sidang Skripsi</h3>
                 <p class="small m-0 text-secondary">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
             </div>
-            <?php if ($pesertaId > 0): ?>
-                <div class="d-flex flex-wrap gap-2">
-                    <?= DokumenSidangHelper::renderDownloadButtons(
-                        DokumenSidangHelper::getSkripsiDokumenList(),
-                        $dokumenStatus,
-                        BASE_URL . '/' . $slug . '/' . $pesertaId
-                    ) ?>
-                </div>
-            <?php endif; ?>
         </div>
 
         <div id="content" class="main-content">

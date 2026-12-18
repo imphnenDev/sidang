@@ -219,6 +219,9 @@ if (!class_exists($controllerName)) {
 
 $methodAllowed = $action === 'logout'
     || ($action === 'change-password' && in_array($method, ['GET', 'POST'], true))
+    || ($roleDir === 'mahasiswa/' && $controllerName === 'PengajuanMateri'
+        && in_array($action, ['responUndangan', 'respon-undangan'], true)
+        && in_array($method, ['GET', 'POST'], true))
     || ($expectsPost ? $method === 'POST' : $method === 'GET');
 
 // Validate HTTP method

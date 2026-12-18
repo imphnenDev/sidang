@@ -19,13 +19,13 @@ $rows = $rows ?? [];
 $columns = [
         'mahasiswa' => 'Mahasiswa',
         'tanggal'   => 'Tanggal',
-        'judul_pembahasan' => 'Judul Penelitian',
+        'topik'     => 'Topik',
 ];
 
 $widths = [
     'mahasiswa' => 24,
     'tanggal'   => 14,
-    'judul_pembahasan' => 24,
+    'topik'     => 24,
 ];
 
 $mahasiswaCell = function ($row) {

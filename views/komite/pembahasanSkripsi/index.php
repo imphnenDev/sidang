@@ -18,16 +18,16 @@ $rows = $rows ?? [];
 // Kolom tabel:  'kunci_data' => 'Judul Kolom'
 $columns = [
     'mahasiswa' => 'Mahasiswa',    
-    'judul'     => 'Topik/Judul',
+    'topik'     => 'Topik',
     'dosen'     => 'Dosen Pembimbing',
     'status_label' => 'Status Skripsi',
 ];
 
 $widths = [
-    'mahasiswa'   => 22,
-    'dosen'       => 22,
-    'judul'       => 22,
-    'status_label' => 18,
+    'mahasiswa'    => 20,
+    'topik'        => 20,
+    'dosen'        => 18,
+    'status_label' => 14,
 ];
 
 // Isi sel Mahasiswa: [teks utama, teks kecil di bawahnya]
@@ -170,7 +170,7 @@ if (is_file($formFile)) {
                         <!-- ===================== TABEL ===================== -->
                         <div class="border rounded overflow-hidden">
                             <div class="table-responsive">
-                                <table class="table tbl-sidang table-hover align-middle mb-0">
+                                <table class="table tbl-sidang thesis-data-table table-hover align-middle mb-0">
                                     <thead>
                                     <tr>
                                         <?php foreach ($columns as $key => $label): ?>
@@ -178,9 +178,9 @@ if (is_file($formFile)) {
                                                 <?= htmlspecialchars($label) ?>
                                             </th>
                                         <?php endforeach; ?>
-                                        <th class="py-2 text-center">Proposal</th>
-                                        <th class="py-2 text-center">Skripsi</th>
-                                        <th class="py-2 text-center">Detail</th>                                        
+                                        <th class="py-2 text-center" style="width: 10%;">Proposal</th>
+                                        <th class="py-2 text-center" style="width: 9%;">Skripsi</th>
+                                        <th class="py-2 text-center" style="width: 9%;">Detail</th>
                                     </tr>
                                     </thead>
 

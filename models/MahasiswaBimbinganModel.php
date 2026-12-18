@@ -50,162 +50,9 @@ class MahasiswaBimbinganModel
         return $nim === false ? null : (string) $nim;
     }
 
-    public function acceptPendingAssignment($dosenId, $mahasiswaId)
+    public function countStudents($dosenId, $search = '')
     {
-        return $this->respondPendingAssignment($dosenId, $mahasiswaId, true);
-    }
-
-    public function rejectPendingAssignment($dosenId, $mahasiswaId)
-    {
-        throw new RuntimeException('Dosen pembimbing tidak dapat menolak penetapan mahasiswa.');
-    }
-
-    private function respondPendingAssignment($dosenId, $mahasiswaId, bool $accept)
-    {
-        $this->db->beginTransaction();
-        try {
-            $stmtMahasiswa = $this->db->prepare("SELECT id FROM mahasiswa WHERE id = ? FOR UPDATE");
-            $stmtMahasiswa->execute([(int) $mahasiswaId]);
-            if ($stmtMahasiswa->fetchColumn() === false) {
-                $this->db->rollBack();
-                return false;
-            }
-
-            $stmt = $this->db->prepare(
-                "SELECT bm.id
-                   FROM bimbingan_mahasiswa bm
-                   JOIN dosen d ON d.id = bm.dosen_id
-                   JOIN akun a ON a.id = d.akun_id AND a.status = 'aktif'
-                  WHERE bm.dosen_id = :dosen_id
-                    AND bm.mahasiswa_id = :mahasiswa_id
-                    AND LOWER(TRIM(bm.status)) = 'diajukan'
-                    AND (
-                        EXISTS (
-                            SELECT 1
-                              FROM akun_role ar
-                              JOIN role r ON r.id = ar.role_id
-                             WHERE ar.akun_id = d.akun_id
-                               AND r.nama = 'pembimbing'
-                               AND r.status = 'aktif'
-                        )
-                        OR NOT EXISTS (
-                            SELECT 1
-                              FROM akun_role ar_any
-                              JOIN role r_any ON r_any.id = ar_any.role_id
-                             WHERE ar_any.akun_id = d.akun_id
-                               AND r_any.nama IN ('pembimbing', 'penguji')
-                               AND r_any.status = 'aktif'
-                        )
-                    )
-                    AND EXISTS (
-                        SELECT 1
-                          FROM pendaftaran_pembahasan pp
-                          JOIN pendaftaran p ON p.id = pp.pendaftaran_id
-                         WHERE pp.mahasiswa_id = bm.mahasiswa_id
-                           AND p.status = 'diterima'
-                           AND p.id = (
-                               SELECT MAX(p2.id)
-                                 FROM pendaftaran_pembahasan pp2
-                                 JOIN pendaftaran p2 ON p2.id = pp2.pendaftaran_id
-                                WHERE pp2.mahasiswa_id = bm.mahasiswa_id
-                                  AND p2.status NOT IN ('ditolak', 'dibatalkan')
-                           )
-                    )
-                  ORDER BY bm.id DESC
-                  LIMIT 1
-                  FOR UPDATE"
-            );
-            $stmt->execute([
-                ':dosen_id' => (int) $dosenId,
-                ':mahasiswa_id' => (int) $mahasiswaId,
-            ]);
-            $assignmentId = $stmt->fetchColumn();
-            if ($assignmentId === false) {
-                $this->db->rollBack();
-                return false;
-            }
-
-            if ($accept) {
-                $stmtKuota = $this->db->prepare(
-                    "SELECT d.kuota_bimbingan,
-                            (
-                                SELECT COUNT(*)
-                                  FROM bimbingan_mahasiswa bm_aktif
-                                 WHERE bm_aktif.dosen_id = d.id
-                                   AND LOWER(TRIM(bm_aktif.status)) NOT IN ('', 'diajukan', 'selesai')
-                            ) AS terpakai
-                       FROM dosen d
-                      WHERE d.id = :dosen_id
-                      FOR UPDATE"
-                );
-                $stmtKuota->execute([':dosen_id' => (int) $dosenId]);
-                $kuota = $stmtKuota->fetch(PDO::FETCH_ASSOC);
-                if ($kuota === false) {
-                    throw new RuntimeException('Dosen pembimbing tidak ditemukan.');
-                }
-                if ((int) $kuota['terpakai'] >= (int) $kuota['kuota_bimbingan']) {
-                    throw new RuntimeException('Kuota bimbingan dosen sudah penuh.');
-                }
-            }
-
-            $stmtExisting = $this->db->prepare(
-                "SELECT id
-                   FROM bimbingan_mahasiswa
-                  WHERE mahasiswa_id = :mahasiswa_id
-                    AND id <> :assignment_id
-                    AND LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')
-                  LIMIT 1
-                  FOR UPDATE"
-            );
-            $stmtExisting->execute([
-                ':mahasiswa_id' => (int) $mahasiswaId,
-                ':assignment_id' => (int) $assignmentId,
-            ]);
-            if ($accept && $stmtExisting->fetchColumn() !== false) {
-                $this->db->rollBack();
-                return false;
-            }
-
-            $stmtUpdate = $this->db->prepare(
-                "UPDATE bimbingan_mahasiswa
-                    SET status = :status, ditolak_pada = " . ($accept ? 'NULL' : 'NOW()') . "
-                  WHERE id = :assignment_id
-                    AND LOWER(TRIM(status)) = 'diajukan'"
-            );
-            $stmtUpdate->execute([
-                ':status' => $accept ? 'aktif' : 'selesai',
-                ':assignment_id' => (int) $assignmentId,
-            ]);
-            $updated = $stmtUpdate->rowCount() === 1;
-            $this->db->commit();
-
-            return $updated;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
-    }
-
-    public function countPendingAssignments($dosenId)
-    {
-        $stmt = $this->db->prepare(
-            "SELECT COUNT(*)
-               FROM bimbingan_mahasiswa bm
-               JOIN mahasiswa m ON m.id = bm.mahasiswa_id
-              WHERE bm.dosen_id = :dosen_id
-                AND LOWER(TRIM(bm.status)) = 'diajukan'
-                AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')"
-        );
-        $stmt->execute([':dosen_id' => (int) $dosenId]);
-
-        return (int) $stmt->fetchColumn();
-    }
-
-    public function countStudents($dosenId, $search = '', $includePending = false)
-    {
-        [$fromWhere, $params] = $this->fromWhere($dosenId, $search, $includePending);
+        [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
         $stmt = $this->db->prepare('SELECT COUNT(*)' . $fromWhere);
         $stmt->execute($params);
 
@@ -218,15 +65,11 @@ class MahasiswaBimbinganModel
         $sort = '',
         $limit = 10,
         $offset = 0,
-        $includeReferences = false,
-        $includePending = false
+        $includeReferences = false
     )
     {
-        [$fromWhere, $params] = $this->fromWhere($dosenId, $search, $includePending);
+        [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
         $orderBy = $this->sorts[$sort] ?? $this->sorts['nama_asc'];
-        if ($includePending && $sort === '') {
-            $orderBy = "CASE WHEN LOWER(TRIM(bm.status)) = 'diajukan' THEN 0 ELSE 1 END ASC, " . $orderBy;
-        }
         $stmt = $this->db->prepare(
             "SELECT m.id AS mahasiswa_id,
                     COALESCE((
@@ -458,7 +301,7 @@ class MahasiswaBimbinganModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    private function fromWhere($dosenId, $search, $includePending = false)
+    private function fromWhere($dosenId, $search)
     {
         $fromWhere = " FROM bimbingan_mahasiswa bm
                        JOIN mahasiswa m ON m.id = bm.mahasiswa_id
@@ -492,9 +335,7 @@ class MahasiswaBimbinganModel
                                 ELSE 'proposal'
                             END
                       WHERE bm.dosen_id = :dosen_id";
-        $fromWhere .= $includePending
-            ? " AND bm.status <> 'selesai'"
-            : " AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')";
+        $fromWhere .= " AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')";
         $params = [
             ':dosen_id' => (int) $dosenId,
             ':logbook_dosen_id' => (int) $dosenId,

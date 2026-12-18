@@ -3,8 +3,9 @@ $up        = '../..';
 $slug      = $slug ?? 'mahasiswa/rekap-hasil-skripsi';
 $menuKey   = $menuKey ?? 'mahasiswa';
 $pageTitle = $pageTitle ?? 'Rekap Hasil Sidang Skripsi';
-$showBeritaAcara = $showBeritaAcara ?? true;
+$showBeritaAcara = $showBeritaAcara ?? false;
 $showMahasiswaData = $showMahasiswaData ?? false;
+$showNilai = $showNilai ?? false;
 
 require_once __DIR__ . '/../../layout/header.php';
 
@@ -22,6 +23,7 @@ $rekap            = $rekap ?? null;
 $statusInfo       = $statusInfo ?? ['label' => 'BELUM ADA JADWAL', 'tone' => 'neutral', 'revisi_state' => '-'];
 $tanggalFormatted = $tanggalFormatted ?? '-';
 $batasRevisi      = $batasRevisi ?? '-';
+$batasHariRevisi  = max(1, (int) ($batasHariRevisi ?? ($rekap['header']['batas_hari_revisi'] ?? 10)));
 
 $toneStyles = [
     'success' => 'background-color:#ecfdf5;border:1px solid #34d399;color:#059669;',
@@ -152,6 +154,11 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
             </p>
         </div>
+        <?php if (!empty($dokumenDownloadHtml)): ?>
+            <div class="d-flex flex-wrap gap-2">
+                <?= $dokumenDownloadHtml ?>
+            </div>
+        <?php endif; ?>
     </div>
 
     <?php if ($showMahasiswaData && $rekap !== null): ?>
@@ -234,6 +241,95 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
                 </div>
             </div>
 
+            <?php if (!empty($showNilai)): ?>
+                <!-- Lembar Rekapitulasi Nilai Akhir Skripsi -->
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3" style="color: #004684; font-weight: 700; font-size: 0.9rem;">
+                        <i class="bi bi-card-list"></i>
+                        <span>Lembar Rekapitulasi Nilai Akhir Skripsi</span>
+                    </div>
+
+                    <div class="rhs-table-wrap table-responsive">
+                        <table class="table rhs-table text-center align-middle">
+                            <thead>
+                                <tr>
+                                    <th colspan="4" class="border-end">NILAI PENGUJI</th>
+                                    <th colspan="2">NILAI PEMBIMBING</th>
+                                </tr>
+                                <tr>
+                                    <th>Penguji 1</th>
+                                    <th>Penguji 2</th>
+                                    <th>Penguji 3</th>
+                                    <th class="border-end" style="color:#004684;">Nilai Rata-rata (NRP)</th>
+                                    <th>Pembimbing</th>
+                                    <th style="color:#004684;">NB (Nilai Pembimbing)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><?= $e($formatSkor($np['penguji_1'] ?? null)) ?></td>
+                                    <td><?= $e($formatSkor($np['penguji_2'] ?? null)) ?></td>
+                                    <td><?= $e($formatSkor($np['penguji_3'] ?? null)) ?></td>
+                                    <td class="border-end" style="color:#004684;"><?= $e($formatSkor($np['nrp'] ?? null)) ?></td>
+                                    <td><?= $e($formatSkor($nb)) ?></td>
+                                    <td style="color:#004684;"><?= $e($formatSkor($nb)) ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Perhitungan Nilai Akhir Skripsi (NS) -->
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3" style="color: #004684; font-weight: 700; font-size: 0.9rem;">
+                        <i class="bi bi-calculator"></i>
+                        <span>Perhitungan Nilai Akhir Skripsi (NS)</span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <div class="rhs-metric-card">
+                                <div class="text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.04em;">
+                                    NILAI AKHIR SKRIPSI (NS)
+                                </div>
+                                <div class="fw-bold text-dark mb-1" style="font-size: 1.75rem;">
+                                    <?= $e($formatSkor($ns)) ?>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.72rem;">
+                                    Skor Terhitung (Bobot 100%)
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="rhs-metric-card">
+                                <div class="text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.04em;">
+                                    ANGKA MUTU
+                                </div>
+                                <div class="fw-bold text-dark mb-1" style="font-size: 1.75rem;">
+                                    <?= $e($grade['angka_mutu']) ?>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.72rem;">
+                                    Skala Indeks Prestasi (0.00 - 4.00)
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="rhs-metric-card">
+                                <div class="text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.04em;">
+                                    HURUF MUTU
+                                </div>
+                                <div class="fw-bold mb-2" style="font-size: 1.75rem; color: #059669;">
+                                    <?= $e($grade['huruf_mutu']) ?>
+                                </div>
+                                <span class="badge rounded-pill px-2 py-1" style="background-color: #dcfce7; color: #15803d; font-size: 0.68rem; font-weight: 700;">
+                                    <?= $e($grade['predikat']) ?>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <!-- Dewan Penguji & Pembimbing -->
             <div class="border rounded-3 p-3">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -275,29 +371,41 @@ $bannerStyle = $toneStyles[$statusInfo['tone']] ?? $toneStyles['neutral'];
             </div>
         </div>
 
-        <!-- Card 2: Persyaratan Kelulusan -->
+        <!-- Card 2: Persyaratan Kelulusan / Informasi Pengajuan Sidang Ulang -->
+        <?php $isTidakLulus = ($statusInfo['tone'] ?? '') === 'danger'; ?>
         <div class="rhs-card p-3 p-md-4">
-            <div class="d-flex align-items-center gap-2 mb-3" style="color: #004684; font-weight: 700; font-size: 0.9rem;">
+            <div class="d-flex align-items-center gap-2 mb-3" style="color: <?= $isTidakLulus ? '#dc2626' : '#004684' ?>; font-weight: 700; font-size: 0.9rem;">
                 <i class="bi bi-exclamation-circle"></i>
-                <span>Persyaratan Kelulusan</span>
+                <span><?= $isTidakLulus ? 'Informasi Pengajuan Sidang Ulang' : 'Persyaratan Kelulusan' ?></span>
             </div>
 
-            <ol class="text-muted small mb-3 ps-3 d-flex flex-column gap-2" style="line-height: 1.6;">
-                <li>
-                    Merevisi Alat/Program Aplikasi dan atau laporan skripsi sesuai Form F8 dan harus dipenuhi paling lambat pada tanggal
-                    <strong class="text-dark"><?= $e($batasRevisi) ?></strong>, yaitu 10 hari kerja setelah tanggal pelaksanaan sidang.
-                </li>
-                <li>
-                    Jika revisi tidak dipenuhi sampai batas waktu pada poin (1), putusan ini dinyatakan batal dan teruji harus mengikuti sidang ulang pada periode sidang yang ditentukan.
-                </li>
-            </ol>
+            <?php if ($isTidakLulus): ?>
+                <ol class="text-muted small mb-3 ps-3 d-flex flex-column gap-2" style="line-height: 1.6;">
+                    <li>
+                        Mahasiswa yang dinyatakan <strong class="text-danger">TIDAK LULUS</strong> harus melakukan perbaikan berdasarkan evaluasi Dewan Penguji dan mengajukan <strong class="text-dark">Sidang Skripsi Ulang</strong> melalui halaman <strong class="text-dark">Bimbingan Skripsi</strong> setelah mengunggah link laporan terbaru dan memperoleh persetujuan Dosen Pembimbing.
+                    </li>
+                    <li>
+                        Kesempatan mengikuti Sidang Skripsi diberikan maksimal <strong class="text-dark">2 (dua) kali</strong> dalam 1 (satu) tahun akademik berjalan. Apabila batas kesempatan telah terpenuhi, pengajuan sidang ulang baru dapat dilakukan pada tahun akademik berikutnya sesuai ketentuan Jurusan Teknik Informatika &amp; Komputer PNJ.
+                    </li>
+                </ol>
+            <?php else: ?>
+                <ol class="text-muted small mb-3 ps-3 d-flex flex-column gap-2" style="line-height: 1.6;">
+                    <li>
+                        Merevisi Alat/Program Aplikasi dan atau laporan skripsi sesuai Form F8 dan harus dipenuhi paling lambat pada tanggal
+                        <strong class="text-dark"><?= $e($batasRevisi) ?></strong>, yaitu <?= (int) $batasHariRevisi ?> hari kerja setelah tanggal pelaksanaan sidang.
+                    </li>
+                    <li>
+                        Jika revisi tidak dipenuhi sampai batas waktu pada poin (1), putusan ini dinyatakan batal dan teruji harus mengikuti sidang ulang pada periode sidang yang ditentukan.
+                    </li>
+                </ol>
+            <?php endif; ?>
 
             <div class="border-top pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 0.78rem;">
                 <span class="text-muted">
                     <i class="bi bi-shield-check me-1"></i>
                     Ketentuan mutlak panitia sidang Jurusan Teknik Informatika &amp; Komputer PNJ
                 </span>
-                <span class="fw-semibold" style="color: #004684;">
+                <span class="fw-semibold" style="color: <?= $isTidakLulus ? '#dc2626' : '#004684' ?>;">
                     Status: <?= $e($statusInfo['revisi_state']) ?>
                 </span>
             </div>

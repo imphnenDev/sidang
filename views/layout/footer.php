@@ -472,8 +472,15 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             var studentId = choice.dataset.studentId;
             if (isSelected(studentId)) return;
 
-            var mahasiswa = JSON.parse(choice.dataset.student || '{}');
-            selected.appendChild(createStudentRow(mahasiswa, studentId));
+            choices.forEach(function (candidate) {
+                var sameGroup = choice.dataset.kelompokId
+                    && candidate.dataset.kelompokId === choice.dataset.kelompokId
+                    && candidate.dataset.pendaftaranId === choice.dataset.pendaftaranId;
+                if ((candidate === choice || sameGroup) && !isSelected(candidate.dataset.studentId)) {
+                    var mahasiswa = JSON.parse(candidate.dataset.student || '{}');
+                    selected.appendChild(createStudentRow(mahasiswa, candidate.dataset.studentId));
+                }
+            });
 
             search.value = '';
             search.setCustomValidity('');

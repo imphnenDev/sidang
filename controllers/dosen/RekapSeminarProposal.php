@@ -81,25 +81,9 @@ class RekapSeminarProposal
             return;
         }
 
-        $dokumenStatus = DokumenSidangHelper::evaluateProposalDokumen($detail);
-        $cetak = (string) ($_GET['cetak'] ?? '');
-        if ($cetak !== '') {
-            foreach (DokumenSidangHelper::getProposalDokumenList() as $doc) {
-                if ($doc['param'] === $cetak) {
-                    if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
-                        $this->load->view($doc['view'], [
-                            'slug'      => $this->slug,
-                            'menuKey'   => 'dosen',
-                            'mahasiswa' => $detail['header'] ?? [],
-                            'rekap'     => $detail,
-                            'backUrl'   => BASE_URL . '/' . $this->slug . '/' . $pesertaId,
-                        ]);
-                        return;
-                    }
-                    header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
-                    exit();
-                }
-            }
+        if (isset($_GET['cetak']) && $_GET['cetak'] !== '') {
+            header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
+            exit();
         }
 
         $this->load->view('views/dosen/rekapSeminarProposal/recap.php', [
@@ -108,7 +92,6 @@ class RekapSeminarProposal
             'pageTitle'     => 'Rekap Hasil Seminar Proposal',
             'rekap'         => $detail,
             'pesertaId'     => $pesertaId,
-            'dokumenStatus' => $dokumenStatus,
         ]);
     }
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * views/komite/pembagianBimbingan/form.php
- * Deployment tracking: pemilihan dan pelepasan bimbingan dilakukan per mahasiswa.
+ * Anggota kelompok dipilih bersama secara default, tetapi dapat dilepas per mahasiswa.
  *
  * Modal-modal untuk halaman Pembagian Bimbingan:
  *   1. Modal Tambah   (#modalFormPembagianBimbingan-tambah)
@@ -54,6 +54,8 @@ $renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
             class="list-group-item list-group-item-action text-start js-student-choice"
             role="option" aria-selected="false"
             data-student-id="<?= (int) $pilihan['mahasiswa_id'] ?>"
+            data-kelompok-id="<?= $e($pilihan['kelompok_id'] ?? '') ?>"
+            data-pendaftaran-id="<?= (int) $pilihan['pendaftaran_id'] ?>"
             data-pilihan-dosen="<?= $e($pilihan['pilihan_dosen_ids'] ?? '') ?>"
             data-label="<?= $e($label) ?>"
             data-search="<?= $e($pencarian) ?>"
@@ -127,9 +129,9 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="fw-semibold"><?= $e($mahasiswa['nama'] ?? $mahasiswa['mahasiswa'] ?? '') ?></span>
                 <?php if ($statusBimbingan === 'diajukan'): ?>
-                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">Menunggu ACC Dosen</span>
+                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">Perlu disimpan ulang</span>
                 <?php elseif ($statusBimbingan === 'aktif'): ?>
-                    <span class="badge rounded-pill badge-aktif fw-semibold">Disetujui</span>
+                    <span class="badge rounded-pill badge-aktif fw-semibold">Aktif</span>
                 <?php endif; ?>
             </div>
             <div class="small text-secondary">
@@ -257,6 +259,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                         <small class="form-text text-secondary mt-1">
                             <i class="bi bi-info-circle me-1"></i>
                             Pilih mahasiswa yang pengajuannya sudah diterima dan belum memiliki pembimbing. Pilihan dosen mahasiswa hanya sebagai referensi; komite dapat menetapkan ke pembimbing mana saja.
+                            Anggota kelompok yang memenuhi syarat otomatis ikut dipilih dan dapat dihapus satu per satu.
                         </small>
                     </section>
 
@@ -375,9 +378,9 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                                     </div>
                                     <?php $stBimb = strtolower(trim((string) ($mahasiswa['status_bimbingan'] ?? ''))); ?>
                                     <?php if ($stBimb === 'diajukan'): ?>
-                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">Menunggu ACC Dosen</span>
+                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">Perlu disimpan ulang</span>
                                     <?php elseif ($stBimb === 'aktif'): ?>
-                                        <span class="badge rounded-pill badge-aktif fw-semibold">Disetujui</span>
+                                        <span class="badge rounded-pill badge-aktif fw-semibold">Aktif</span>
                                     <?php endif; ?>
                                 </div>
                                 <div class="row g-2">
@@ -499,6 +502,8 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                             <small class="form-text text-secondary mt-1">
                                 <i class="bi bi-info-circle me-1"></i>
                                 Pilih mahasiswa yang pengajuannya sudah diterima dan belum memiliki pembimbing. Pilihan dosen mahasiswa hanya sebagai referensi; komite dapat menetapkan ke pembimbing mana saja.
+                                Anggota kelompok yang memenuhi syarat otomatis ikut dipilih dan dapat dihapus satu per satu.
+                                Penugasan lama yang belum aktif akan diaktifkan saat perubahan disimpan.
                             </small>
                         </section>
 

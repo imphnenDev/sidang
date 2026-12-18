@@ -454,6 +454,8 @@ if (is_file($formFile)) {
                                         'penguji1' => $agenda['penguji1'] ?? '',
                                         'penguji2' => $agenda['penguji2'] ?? '',
                                         'penguji3' => $agenda['penguji3'] ?? '',
+                                        'peserta' => $agenda['peserta'] ?? [],
+                                        'dokumen_peserta' => $agenda['dokumen_peserta'] ?? [],
                                     ];
                                     ?>
                                     <div class="agenda-card" data-row="<?= htmlspecialchars(json_encode($agendaRowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">

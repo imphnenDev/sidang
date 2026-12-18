@@ -510,9 +510,12 @@ if (is_file($formFile)) {
                                 <tr><td><strong>NIM*</strong></td><td>Isi nomor NIM dengan angka, tanpa spasi atau tanda hubung.</td></tr>
                                 <tr><td><strong>Nama Lengkap*</strong></td><td>Isi nama mahasiswa sesuai data yang digunakan.</td></tr>
                                 <tr><td><strong>Email*</strong></td><td>Contoh: <code>nama@example.com</code>. Jangan ada spasi.</td></tr>
-                                <tr><td><strong>Tanggal Lahir</strong></td><td>Gunakan format <code>tahun-bulan-tanggal</code>, contoh <code>2005-08-17</code>.</td></tr>
+                                <tr><td><strong>No HP &amp; Alamat</strong></td><td>Nomor telepon aktif mahasiswa dan alamat domisili (opsional).</td></tr>
+                                <tr><td><strong>Tanggal Lahir</strong></td><td>Gunakan format <code>YYYY-MM-DD</code>, contoh <code>2005-08-17</code>.</td></tr>
                                 <tr><td><strong>Program Studi &amp; Kelas</strong></td><td>Isi sesuai pilihan yang tersedia pada aplikasi.</td></tr>
-                                <tr><td><strong>Semester &amp; Tahun Akademik</strong></td><td>Semester berupa angka. Tahun akademik contoh <code>2026/2027</code>.</td></tr>
+                                <tr><td><strong>Semester &amp; Tahun Akademik</strong></td><td>Semester berupa angka (1-14). Tahun akademik contoh <code>2026/2027</code>.</td></tr>
+                                <tr><td><strong>Status</strong></td><td>Isi <code>Aktif</code> atau <code>Nonaktif</code>.</td></tr>
+                                <tr><td><strong>Nama &amp; No HP Wali</strong></td><td>Nama dan nomor telepon orang tua/wali mahasiswa (opsional).</td></tr>
                             </tbody>
                         </table>
                     </div>

@@ -249,6 +249,12 @@ class PenilaianSkripsiPenguji
             );
             if ($saved) {
                 $_SESSION['status_skripsi'][(int) $sidangId][(int) $pesertaId] = $hasil;
+                if (isset($_POST['batas_hari_revisi'])) {
+                    $batasHari = filter_var($_POST['batas_hari_revisi'], FILTER_VALIDATE_INT);
+                    if ($batasHari !== false && $batasHari >= 1 && $batasHari <= 60) {
+                        $this->model->updateBatasHariRevisi((int) $sidangId, $dosenId, (int) $batasHari);
+                    }
+                }
             }
             $_SESSION['flash'] = [
                 'type' => $saved ? 'success' : 'warning',

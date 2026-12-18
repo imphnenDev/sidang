@@ -53,6 +53,18 @@ $e = $e ?? static function ($value) {
                                                 <div class="detail-label small fw-semibold mb-1">Kelas</div>
                                                 <div class="detail-value form-detail"><?= $e($peserta['kelas'] ?? '-') ?></div>
                                             </div>
+                                            <div class="col-12">
+                                                <div class="detail-label small fw-semibold mb-1">Link File Proposal</div>
+                                                <div class="detail-value form-detail text-break">
+                                                    <?php if (!empty($peserta['link_file'])): ?>
+                                                        <a href="<?= $e($peserta['link_file']) ?>" target="_blank" rel="noopener noreferrer">
+                                                            <?= $e($peserta['link_file']) ?>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        -
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
                                         </div>
                                         <?php if (!empty($row['boleh_approval'])): ?>
                                             <?php $approval = $peserta['approval_berita_acara'] ?? null; ?>

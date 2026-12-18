@@ -78,28 +78,13 @@ class RevisiProposalPembimbing
             return;
         }
 
-        $rekap = $this->rekapModel->getRekapProposalByPesertaSidangIdForDosen($pesertaId, $dosenId, 'pembimbing', false);
-        $dokumenStatus = DokumenSidangHelper::evaluateProposalDokumen($rekap);
-
-        $cetak = (string) ($_GET['cetak'] ?? '');
-        if ($cetak !== '') {
-            foreach (DokumenSidangHelper::getProposalDokumenList() as $doc) {
-                if ($doc['param'] === $cetak) {
-                    if (!empty($dokumenStatus[$doc['key']]['lengkap']) && $rekap !== null) {
-                        $this->load->view($doc['view'], [
-                            'slug'      => $this->slug,
-                            'menuKey'   => 'dosen',
-                            'mahasiswa' => $rekap['header'] ?? [],
-                            'rekap'     => $rekap,
-                            'backUrl'   => BASE_URL . '/' . $this->slug . '/' . $pesertaId,
-                        ]);
-                        return;
-                    }
-                    header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
-                    exit();
-                }
-            }
+        if (isset($_GET['cetak']) && $_GET['cetak'] !== '') {
+            header('Location: ' . BASE_URL . '/' . $this->slug . '/' . $pesertaId);
+            exit();
         }
+
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
 
         $this->load->view($this->detailViewPath, [
             'slug'          => $this->slug,
@@ -107,7 +92,7 @@ class RevisiProposalPembimbing
             'breadcrumb'    => 'Catatan Revisi',
             'detail'        => $detail,
             'pesertaId'     => $pesertaId,
-            'dokumenStatus' => $dokumenStatus,
+            'flash'         => $flash,
         ]);
     }
 

@@ -23,6 +23,7 @@ $columns = [
 
 $widths = [    
     'tempat'    => 14,
+    'tahap'     => 10,
     'tanggal'   => 13,
     'penguji1'  => 14,
     'penguji2'  => 14,
@@ -454,6 +455,7 @@ if (is_file($formFile)) {
                                         'penguji1'       => $u['penguji1_id'] ?? '',
                                         'penguji2'       => $u['penguji2_id'] ?? '',
                                         'penguji3'       => $u['penguji3_id'] ?? '',
+                                        'dokumen_peserta' => $u['dokumen_peserta'] ?? [],
                                     ];
                                     ?>
                                     <div class="agenda-card" data-row="<?= htmlspecialchars(json_encode($uRow, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
