@@ -196,7 +196,7 @@ if (is_file($formFile)) {
                                         <div class="fw-bold text-dark mb-1"><?= $e($slot['tanggal_lengkap'] ?? $slot['tanggal']) ?></div>
                                         <div class="small text-secondary"><?= $e($slot['waktu_range'] ?? ($slot['jam_mulai'] . ' s.d ' . $slot['jam_selesai'] . ' WIB')) ?></div>
                                         <div class="small text-secondary">
-                                            <?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?>
+                                            <?= $e(ucfirst($slot['mode'] ?? 'offline')) ?> &middot; <?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?>
                                             &bull; Sisa kuota <?= $sisaKuota ?> dari <?= (int) $slot['kuota'] ?>
                                         </div>
                                     </div>
@@ -246,7 +246,7 @@ if (is_file($formFile)) {
                                         <div>
                                             <h6 class="fw-bold text-primary mb-1">Bimbingan Ke-<?= (int) $session['no'] ?></h6>
                                             <div class="small text-secondary">
-                                                <i class="bi bi-calendar3 me-1"></i><?= $e($session['tanggal_kartu']) ?> &bull; <?= $e($session['tempat']) ?>
+                                                <i class="bi bi-calendar3 me-1"></i><?= $e($session['tanggal_kartu']) ?> &bull; <?= $e(ucfirst($session['mode'] ?? 'offline')) ?> &bull; <?= $e($session['tempat']) ?>
                                             </div>
                                         </div>
                                     </div>
@@ -257,6 +257,8 @@ if (is_file($formFile)) {
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Terjadwal</span>
                                     <?php elseif ($statusRaw === 'logbook_belum_diisi'): ?>
                                         <span class="badge bg-secondary-subtle text-secondary fw-semibold px-3 py-2 rounded-2">Logbook Belum Diisi</span>
+                                    <?php elseif ($statusRaw === 'disetujui'): ?>
+                                        <span class="badge rounded-pill badge-aktif fw-semibold px-3 py-2">Disetujui</span>
                                     <?php elseif ($statusRaw === 'revisi'): ?>
                                         <span class="badge bg-warning-subtle text-warning-emphasis fw-semibold px-3 py-2 rounded-2">Perlu Perbaikan</span>
                                     <?php elseif ($statusRaw === 'ditolak'): ?>

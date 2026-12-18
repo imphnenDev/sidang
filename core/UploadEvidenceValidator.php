@@ -33,9 +33,10 @@ class UploadEvidenceValidator
         }
 
         return [
-            'bytes' => $bytes,
-            'mime' => $mime,
-            'name' => basename((string) ($file['name'] ?? 'bukti-bimbingan')),
+            'bytes'  => $bytes,
+            'base64' => base64_encode($bytes),
+            'mime'   => $mime,
+            'name'   => basename((string) ($file['name'] ?? 'bukti-bimbingan')),
         ];
     }
 }

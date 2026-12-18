@@ -383,6 +383,7 @@ $initialSlotsJson = json_encode(
                                 ));
                                 ?>
                                 <?php if ($upcomingBookings): ?>
+                                    <p><?= $e(ucfirst($item['mode'] ?? 'offline')) ?> · <?= $e($item['tempat'] ?: 'Lokasi belum ditentukan') ?></p>
                                     <?php foreach ($upcomingBookings as $booking): ?>
                                         <div class="jb-booking">
                                             <span class="jb-booking-stage <?= $e($booking['tahap']) ?>"><?= $e($booking['tahap_label']) ?></span>

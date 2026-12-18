@@ -140,7 +140,7 @@ class BimbinganProposal
         } catch (Throwable $e) {
             $this->redirectWithFlash($page, 'danger', $e->getMessage());
         }
-        $buktiFoto = $validated['bytes'];
+        $buktiFoto = $validated['base64'];
         $mime = $validated['mime'];
 
         $parsedDate = DateTimeImmutable::createFromFormat('Y-m-d', $tanggal);
@@ -246,7 +246,9 @@ class BimbinganProposal
 
         header('Content-Type: ' . ($evidence['bukti_foto_mime'] ?: 'application/octet-stream'));
         header('Content-Disposition: inline; filename="' . rawurlencode($evidence['bukti_foto_nama'] ?: 'bukti-bimbingan') . '"');
-        echo $evidence['bukti_foto'];
+        $raw = (string) ($evidence['bukti_foto'] ?? '');
+        $decoded = base64_decode($raw, true);
+        echo ($decoded !== false && base64_encode($decoded) === $raw) ? $decoded : $raw;
     }
 
     protected function checkStageEligibility($mahasiswaId)

@@ -408,6 +408,9 @@ class BimbinganModel
                     l.catatan_dosen,
                     l.waktu_pembuatan,
                     l.link_laporan,
+                    l.bukti_foto_mime,
+                    l.bukti_foto_nama,
+                    l.bukti_foto IS NOT NULL AS has_bukti_foto,
                     j.tanggal AS tanggal_jadwal,
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
@@ -492,6 +495,9 @@ class BimbinganModel
                 'rencana' => $row['capaian'] ?? '',
                 'catatan_dosen' => $row['catatan_dosen'] ?? '',
                 'link_laporan' => trim((string) ($row['link_laporan'] ?? '')),
+                'has_bukti_foto' => (bool) ($row['has_bukti_foto'] ?? false),
+                'bukti_foto_mime' => $row['bukti_foto_mime'] ?? '',
+                'bukti_foto_nama' => $row['bukti_foto_nama'] ?? '',
                 'status_raw' => $status,
                 'status' => $statusLabels[$status] ?? ucfirst($status),
                 'versi' => count($previousVersions) + 1,
@@ -501,6 +507,26 @@ class BimbinganModel
         }
 
         return $logbooks;
+    }
+
+    public function getEvidenceForLogbookByDosen($dosenId, $logbookId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT l.bukti_foto, l.bukti_foto_mime, l.bukti_foto_nama
+               FROM logbook_mahasiswa l
+               JOIN bimbingan b ON b.id = l.bimbingan_id
+               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+              WHERE l.id = :logbook_id
+                AND j.dosen_id = :dosen_id
+                AND l.bukti_foto IS NOT NULL
+              LIMIT 1"
+        );
+        $stmt->execute([
+            ':logbook_id' => (int) $logbookId,
+            ':dosen_id'   => (int) $dosenId,
+        ]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
     }
 
     private function getLogbookHistoryByIds(array $logbookIds)

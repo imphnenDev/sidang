@@ -189,7 +189,7 @@ require_once __DIR__ . '/../../layout/header.php';
                                     </div>
                                     <div class="small text-muted lh-base">
                                         <div><?= $e($slot['waktu_teks']) ?></div>
-                                        <div><?= $e($slot['tempat']) ?><?= !empty($slot['nama_dosen']) ? ' &bull; ' . $e($slot['nama_dosen']) : '' ?></div>
+                                        <div><?= $e(ucfirst($slot['mode'] ?? 'offline')) ?> &middot; <?= $e($slot['tempat']) ?><?= !empty($slot['nama_dosen']) ? ' &bull; ' . $e($slot['nama_dosen']) : '' ?></div>
                                     </div>
                                 </div>
 

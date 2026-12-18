@@ -141,6 +141,33 @@ class BimbinganProposal
         $this->review($id, 'revisi');
     }
 
+    public function foto($id)
+    {
+        $dosenId = $this->requireDosenId();
+        if ($dosenId === null) {
+            return;
+        }
+        $logbookId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($logbookId === false || $logbookId < 1) {
+            http_response_code(404);
+            echo 'Bukti foto tidak ditemukan.';
+            return;
+        }
+
+        $evidence = $this->model->getEvidenceForLogbookByDosen($dosenId, (int) $logbookId);
+        if ($evidence === null) {
+            http_response_code(404);
+            echo 'Bukti foto tidak ditemukan.';
+            return;
+        }
+
+        header('Content-Type: ' . ($evidence['bukti_foto_mime'] ?: 'application/octet-stream'));
+        header('Content-Disposition: inline; filename="' . rawurlencode($evidence['bukti_foto_nama'] ?: 'bukti-bimbingan') . '"');
+        $raw = (string) ($evidence['bukti_foto'] ?? '');
+        $decoded = base64_decode($raw, true);
+        echo ($decoded !== false && base64_encode($decoded) === $raw) ? $decoded : $raw;
+    }
+
     private function review($id, $status)
     {
         $pageConfig = $this->getPageConfig();
@@ -184,20 +211,6 @@ class BimbinganProposal
         try {
             NotificationMailer::sendLogbookReviewed($logbookId, $status, $catatan);
         } catch (\Throwable $ignored) {}
-
-        // Auto-persetujuan: cek apakah mahasiswa sudah memenuhi syarat minimal bimbingan
-        if ($status === 'disetujui') {
-            try {
-                $minimal = $this->model->getMinimumSessions($pageConfig['tahap']);
-                if ($minimal !== null) {
-                    // Hitung logbook disetujui menggunakan BimbinganMahasiswaModel (lewat subquery)
-                    $approvedCount = $this->countApprovedLogbooks($mahasiswaId, $dosenId, $pageConfig['tahap']);
-                    if ($approvedCount >= $minimal) {
-                        $this->maybeCreateAutoPersetujuan($mahasiswaId, $dosenId, $pageConfig['tahap'], $approvedCount, $minimal);
-                    }
-                }
-            } catch (\Throwable $ignored) {}
-        }
 
         $message = $status === 'disetujui'
             ? 'Logbook berhasil disetujui.'

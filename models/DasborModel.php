@@ -332,6 +332,7 @@ class DasborModel
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                     j.tempat,
+                    j.mode_bimbingan AS mode,
                     d.nama AS nama_dosen
                FROM bimbingan b
                JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
