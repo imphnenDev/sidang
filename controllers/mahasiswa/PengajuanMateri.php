@@ -1,7 +1,5 @@
 <?php
 
-require_once __DIR__ . '/../../core/MailHelper.php';
-
 class PengajuanMateri
 {
     private $load;
@@ -247,7 +245,7 @@ class PengajuanMateri
     }
 
     /**
-     * Tahap 2 -> Tahap 3: Simpan pengajuan ke DB dan munculkan proses ACC.
+     * Simpan pengajuan dan tampilkan proses verifikasi komite.
      */
     public function submit()
     {
@@ -273,24 +271,10 @@ class PengajuanMateri
             unset($_SESSION['pengajuan_materi_draft']);
 
             if (!empty($invitedRows)) {
-                $judulEmail = trim((string) ($draft['judul'] ?? ''));
-                if ($judulEmail === '' && !empty($draft['topik_id'])) {
-                    $judulEmail = 'Topik Pilihan #' . (int) $draft['topik_id'];
-                }
-                $mailSummary = $this->sendInvitationEmails($mhs, $judulEmail !== '' ? $judulEmail : '-', $invitedRows);
-                $sentCount   = $mailSummary['sent'];
-                $failedCount = count($mailSummary['errors']);
-                if ($failedCount === 0) {
-                    $_SESSION['flash'] = [
-                        'type'    => 'success',
-                        'message' => 'Pengajuan disimpan. Notifikasi email berhasil dikirim ke ' . $sentCount . ' anggota untuk konfirmasi bergabung.',
-                    ];
-                } else {
-                    $_SESSION['flash'] = [
-                        'type'    => 'warning',
-                        'message' => 'Pengajuan disimpan (' . $sentCount . ' email terkirim, ' . $failedCount . ' gagal: ' . implode('; ', $mailSummary['errors']) . '). Anggota tetap dapat mengonfirmasi lewat portal.',
-                    ];
-                }
+                $_SESSION['flash'] = [
+                    'type'    => 'success',
+                    'message' => 'Pengajuan disimpan. Anggota dapat menerima atau menolak undangan melalui notifikasi dan halaman pengajuan materi di web.',
+                ];
             } else {
                 $_SESSION['flash'] = [
                     'type'    => 'success',
@@ -311,34 +295,23 @@ class PengajuanMateri
     }
 
     /**
-     * Endpoint konfirmasi undangan anggota kelompok (dari tautan email GET atau tombol aplikasi POST).
-     * Jika menerima undangan, anggota wajib mengisi sub judul dan 3 dosen pembimbing.
+     * Endpoint konfirmasi undangan anggota kelompok melalui aplikasi.
+     * Jika menerima undangan, anggota mengisi judul dan dapat mengisi sub judul.
      */
     public function responUndangan()
     {
+        $mhs = $this->requireMahasiswa();
+        if ($mhs === null) {
+            return;
+        }
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $akId = (int) ($_POST['anggota_kelompok_id'] ?? 0);
-            $aksi = ($_POST['aksi'] ?? '') === 'terima' ? 'terima' : 'tolak';
-            $sig  = (string) ($_POST['sig'] ?? '');
-
-            $viaEmailToken = false;
-            $targetMahasiswaId = 0;
-
-            if ($sig !== '') {
-                $inv = $this->model->getInvitationById($akId);
-                if ($inv === null || !hash_equals($this->signInvitation($akId, (int) $inv['mahasiswa_id'], $aksi), $sig)) {
-                    http_response_code(400);
-                    echo 'Token konfirmasi undangan tidak valid.';
-                    return;
-                }
-                $viaEmailToken = true;
-                $targetMahasiswaId = (int) $inv['mahasiswa_id'];
-            } else {
-                $mhs = $this->requireMahasiswa();
-                if ($mhs === null) {
-                    return;
-                }
-                $targetMahasiswaId = (int) $mhs['id'];
+            $aksi = $_POST['aksi'] ?? '';
+            if (!in_array($aksi, ['terima', 'tolak'], true)) {
+                $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Tindakan undangan tidak valid.'];
+                header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
+                exit();
             }
 
             try {
@@ -346,11 +319,6 @@ class PengajuanMateri
                 if ($aksi === 'terima') {
                     $judul    = trim((string) ($_POST['judul'] ?? ''));
                     $subJudul = trim((string) ($_POST['sub_judul'] ?? ''));
-                    $dosenIds = [
-                        (int) ($_POST['dosen_1'] ?? 0),
-                        (int) ($_POST['dosen_2'] ?? 0),
-                        (int) ($_POST['dosen_3'] ?? 0),
-                    ];
                     if ($judul === '') {
                         throw new \RuntimeException('Judul penelitian wajib diisi sebelum menerima undangan.');
                     }
@@ -360,179 +328,29 @@ class PengajuanMateri
                     if ($subJudul !== '' && (function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
                         throw new \RuntimeException('Sub judul maksimal 255 karakter.');
                     }
-                    if ($subJudul === '') {
-                        throw new \RuntimeException('Sub judul wajib diisi untuk materi berkelompok.');
-                    }
-                    if (count(array_filter($dosenIds, static function ($id) {
-                        return $id > 0;
-                    })) !== 3 || count(array_unique($dosenIds)) < 3) {
-                        throw new \RuntimeException('Wajib memilih 3 dosen pembimbing yang berbeda.');
-                    }
                     $memberData = [
                         'judul'     => $judul,
                         'sub_judul' => $subJudul,
-                        'dosen_ids' => $dosenIds,
                     ];
                 }
 
-                $statusBaru = $this->model->respondInvitation($akId, $targetMahasiswaId, $aksi, $memberData);
+                $statusBaru = $this->model->respondInvitation($akId, (int) $mhs['id'], $aksi, $memberData);
                 $_SESSION['flash'] = [
                     'type'    => $statusBaru === 'disetujui' ? 'success' : 'info',
                     'message' => $statusBaru === 'disetujui'
-                        ? 'Anda bergabung dalam kelompok dengan sub judul & 3 pilihan dosen pembimbing Anda. Proses bimbingan dan sidang selanjutnya tetap berjalan mandiri.'
+                        ? 'Anda bergabung dalam kelompok dengan pilihan dosen pembimbing yang sama dengan pengaju. Proses bimbingan dan sidang selanjutnya tetap berjalan mandiri.'
                         : 'Anda telah menolak undangan kelompok tersebut.',
                 ];
             } catch (\Throwable $e) {
                 $_SESSION['flash'] = ['type' => 'danger', 'message' => $e->getMessage()];
-                if ($viaEmailToken && $aksi === 'terima') {
-                    header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi/respon-undangan?' . http_build_query([
-                        'id'   => $akId,
-                        'aksi' => 'terima',
-                        'sig'  => $sig,
-                    ]));
-                    exit();
-                }
             }
 
-            if ($viaEmailToken && empty($_SESSION['user_id'])) {
-                header('Location: ' . BASE_URL . '/auth');
-            } else {
-                header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
-            }
+            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
             exit();
         }
 
-        // GET dari tautan email
-        $akId = (int) ($_GET['id'] ?? 0);
-        $aksi = ($_GET['aksi'] ?? '') === 'terima' ? 'terima' : 'tolak';
-        $sig  = (string) ($_GET['sig'] ?? '');
-
-        $inv = $this->model->getInvitationById($akId);
-        if ($inv === null || !hash_equals($this->signInvitation($akId, (int) $inv['mahasiswa_id'], $aksi), $sig)) {
-            http_response_code(400);
-            echo 'Tautan konfirmasi undangan tidak valid atau telah kedaluwarsa.';
-            return;
-        }
-
-        if ($aksi === 'terima' && $inv['status_konfirmasi'] === 'menunggu') {
-            $flash = $_SESSION['flash'] ?? null;
-            unset($_SESSION['flash']);
-            $this->load->view('views/mahasiswa/pengajuanMateri/terima_undangan.php', [
-                'slug'       => 'mahasiswa/pengajuan-materi',
-                'invitation' => $inv,
-                'dosenList'  => $this->model->getDosenList(),
-                'sig'        => $sig,
-                'flash'      => $flash,
-            ]);
-            return;
-        }
-
-        try {
-            $statusBaru = $this->model->respondInvitation($akId, (int) $inv['mahasiswa_id'], $aksi);
-            $_SESSION['flash'] = [
-                'type'    => $statusBaru === 'disetujui' ? 'success' : 'info',
-                'message' => $statusBaru === 'disetujui'
-                    ? 'Undangan kelompok sudah diterima sebelumnya.'
-                    : 'Undangan kelompok ditolak.',
-            ];
-        } catch (\Throwable $e) {
-            $_SESSION['flash'] = ['type' => 'danger', 'message' => $e->getMessage()];
-        }
-
-        if (!empty($_SESSION['user_id'])) {
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
-        } else {
-            header('Location: ' . BASE_URL . '/auth');
-        }
+        header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
         exit();
-    }
-
-    private function sendInvitationEmails(array $ketua, $judulUsulan, array $invitedRows)
-    {
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        $base   = (strpos(BASE_URL, 'http') === 0) ? BASE_URL : ($scheme . '://' . $host . BASE_URL);
-
-        $logDir = __DIR__ . '/../../storage/logs';
-        if (!is_dir($logDir)) {
-            @mkdir($logDir, 0775, true);
-        }
-
-        $sent   = 0;
-        $errors = [];
-
-        foreach ($invitedRows as $row) {
-            $akId  = (int) $row['anggota_kelompok_id'];
-            $mhsId = (int) $row['mahasiswa_id'];
-            $email = trim((string) ($row['email'] ?? ''));
-            if ($email === '') {
-                $errors[] = ($row['nama'] ?? 'Anggota') . ' tidak memiliki email';
-                continue;
-            }
-
-            $sigTerima = $this->signInvitation($akId, $mhsId, 'terima');
-            $sigTolak  = $this->signInvitation($akId, $mhsId, 'tolak');
-
-            $urlTerima = $base . '/mahasiswa/pengajuan-materi/respon-undangan?' . http_build_query([
-                'id'   => $akId,
-                'aksi' => 'terima',
-                'sig'  => $sigTerima,
-            ]);
-            $urlTolak = $base . '/mahasiswa/pengajuan-materi/respon-undangan?' . http_build_query([
-                'id'   => $akId,
-                'aksi' => 'tolak',
-                'sig'  => $sigTolak,
-            ]);
-
-            $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-            $subject = 'Undangan Bergabung Kelompok Pendaftaran Skripsi';
-
-            $htmlBody = '
-            <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;padding:24px;color:#0f172a;">
-                <h2 style="color:#004684;margin-top:0;">Undangan Kelompok Pendaftaran</h2>
-                <p>Halo <strong>' . $e($row['nama']) . '</strong> (' . $e($row['nim']) . '),</p>
-                <p><strong>' . $e($ketua['nama']) . '</strong> (' . $e($ketua['nim']) . ') mengundang Anda untuk bergabung dalam kelompok pendaftaran awal pengajuan materi skripsi:</p>
-                <div style="background:#eef5fc;border-left:4px solid #004684;padding:12px 16px;border-radius:6px;margin:16px 0;">
-                    <div style="font-size:12px;color:#475569;">Judul Usulan:</div>
-                    <div style="font-weight:bold;color:#0f172a;margin-top:4px;">' . $e($judulUsulan) . '</div>
-                </div>
-                <p style="font-size:13px;color:#475569;">
-                    <em>Catatan: Kelompok ini hanya untuk pendaftaran awal; proses bimbingan dan sidang selanjutnya tetap berjalan sendiri-sendiri.</em>
-                </p>
-                <div style="margin-top:20px;">
-                    <a href="' . $e($urlTerima) . '" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:bold;margin-right:8px;">Terima &amp; Gabung</a>
-                    <a href="' . $e($urlTolak) . '" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:bold;">Tolak Undangan</a>
-                </div>
-            </div>';
-
-            $textBody = "Halo {$row['nama']} ({$row['nim']}),\r\n\r\n"
-                . "{$ketua['nama']} ({$ketua['nim']}) mengundang Anda bergabung dalam kelompok pendaftaran awal:\r\n"
-                . "Judul Usulan: {$judulUsulan}\r\n\r\n"
-                . "Catatan: Kelompok ini hanya untuk pendaftaran awal; proses bimbingan dan sidang selanjutnya tetap berjalan sendiri-sendiri.\r\n\r\n"
-                . "Terima undangan: {$urlTerima}\r\n"
-                . "Tolak undangan : {$urlTolak}\r\n";
-
-            $res = MailHelper::sendHtml($email, $subject, $htmlBody, $textBody);
-            if ($res['ok']) {
-                $sent++;
-            } else {
-                $errors[] = $email . ': ' . ($res['error'] ?? 'Gagal kirim');
-            }
-
-            @file_put_contents(
-                $logDir . '/email_undangan.log',
-                '[' . date('Y-m-d H:i:s') . "] TO: {$email} | STATUS: " . ($res['ok'] ? 'SENT' : 'FAILED (' . $res['error'] . ')') . " | TERIMA: {$urlTerima} | TOLAK: {$urlTolak}\n",
-                FILE_APPEND
-            );
-        }
-
-        return ['sent' => $sent, 'errors' => $errors];
-    }
-
-    private function signInvitation($anggotaKelompokId, $mahasiswaId, $aksi)
-    {
-        $secret = defined('APP_SECRET') ? APP_SECRET : 'pwl_sidang_invitation_secret_key';
-        return hash_hmac('sha256', $anggotaKelompokId . '|' . $mahasiswaId . '|' . $aksi, $secret);
     }
 
     private function buildAccSteps(array $existing)
@@ -540,17 +358,15 @@ class PengajuanMateri
         $statusPend = strtolower((string) ($existing['status_pendaftaran'] ?? 'diajukan'));
         $pembimbing = is_array($existing['pembimbing'] ?? null) ? $existing['pembimbing'] : [];
         $hasPembimbing = false;
-        $hasPembimbingApproval = false;
         $hasPembimbingRejection = false;
         foreach ($pembimbing as $assignment) {
-            $status = strtolower(trim((string) ($assignment['status'] ?? '')));
             if (!empty($assignment['ditolak_pada'])) {
                 $hasPembimbingRejection = true;
                 continue;
             }
-            $hasPembimbing = true;
-            if ($status === 'aktif') {
-                $hasPembimbingApproval = true;
+            $status = strtolower(trim((string) ($assignment['status'] ?? '')));
+            if (!in_array($status, ['', 'diajukan', 'selesai'], true)) {
+                $hasPembimbing = true;
                 break;
             }
         }
@@ -575,18 +391,6 @@ class PengajuanMateri
             $s2 = ['state' => 'pending', 'badge' => 'MENUNGGU'];
         }
 
-        // Step 3: Persetujuan Dosen Pembimbing
-        if ($statusPend === 'diterima' && $hasPembimbingApproval) {
-            $s3 = ['state' => 'done', 'badge' => 'DISETUJUI'];
-        } elseif ($statusPend === 'diterima' && $hasPembimbingRejection) {
-            $s3 = ['state' => 'rejected', 'badge' => 'DITOLAK DOSEN'];
-        } else {
-            $s3 = [
-                'state' => $statusPend === 'diterima' && $hasPembimbing ? 'active' : 'pending',
-                'badge' => 'MENUNGGU',
-            ];
-        }
-
         return [
             [
                 'num'      => 1,
@@ -601,13 +405,6 @@ class PengajuanMateri
                 'subtitle' => 'Komite',
                 'state'    => $s2['state'],
                 'badge'    => $s2['badge'],
-            ],
-            [
-                'num'      => 3,
-                'title'    => 'Persetujuan Dosen Pembimbing',
-                'subtitle' => 'Dosen Pembimbing',
-                'state'    => $s3['state'],
-                'badge'    => $s3['badge'],
             ],
         ];
     }

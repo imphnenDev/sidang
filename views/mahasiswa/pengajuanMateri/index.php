@@ -42,6 +42,22 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
     <div class="invalid-feedback d-none js-rubrik-select-error" id="<?= $e($id . '-error') ?>" role="alert">Pilih salah satu pilihan.</div>
     <?php
 };
+$renderInvitationDosen = static function (array $pilihanDosen) use ($e) {
+    if (count($pilihanDosen) !== 3) {
+        echo '<div class="alert alert-warning mb-0">Pilihan dosen pembimbing pengaju tidak lengkap. Hubungi pengaju atau komite.</div>';
+        return;
+    }
+    ?>
+    <div class="row g-2">
+        <?php foreach ($pilihanDosen as $index => $dosen): ?>
+            <div class="col-md-4">
+                <div class="pm-label">Pilihan Pembimbing <?= $index + 1 ?></div>
+                <div class="pm-readonly-box"><?= $e($dosen['nama']) ?></div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+};
 ?>
 
 <style>
@@ -103,7 +119,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
     /* Stepper Proses ACC */
     .pm-acc-stepper {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1rem;
         position: relative;
     }
@@ -197,7 +213,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                     <p class="text-muted small mb-0">
                         Diundang oleh <strong><?= $e($activeInv['ketua_nama']) ?></strong> (<?= $e($activeInv['ketua_nim']) ?>)
                         · Kelompok <strong><?= $e($activeInv['nama_kelompok']) ?></strong>.
-                        Data topik, abstrak, studi kasus, dan referensi sudah terisi otomatis. Anda cukup melengkapi <strong>pilihan dosen pembimbing</strong> dan <strong>judul</strong>.
+                        Pilihan pembimbing mengikuti pengaju secara otomatis. Untuk menerima, isi <strong>judul yang berbeda</strong>; sub judul opsional.
                     </p>
                 </div>
                 <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/respon-undangan') ?>" class="m-0">
@@ -242,30 +258,12 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                 <!-- Pilihan Dosen Pembimbing -->
                 <div class="bg-white border rounded-3 p-3 mb-3">
                     <div class="fw-bold text-uppercase small mb-2" style="color: #004684; letter-spacing: .04em;">
-                        <i class="bi bi-people me-1"></i> Pilihan Dosen Pembimbing (Wajib 3 Berbeda)
+                        <i class="bi bi-people me-1"></i> Pilihan Dosen Pembimbing Pengaju
                     </div>
-                    <div class="row g-3">
-                        <?php for ($idx = 1; $idx <= 3; $idx++): ?>
-                            <div class="col-md-4">
-                                <label class="pm-label" id="inv-dosen-<?= $idx ?>-label" for="inv-dosen-<?= $idx ?>">Pilihan Pembimbing <?= $idx ?> <span class="text-danger">*</span></label>
-                                <div class="position-relative js-rubrik-select">
-                                <select id="inv-dosen-<?= $idx ?>" name="dosen_<?= $idx ?>" class="form-control select-sidang js-rubrik-select-native js-inv-dosen" required>
-                                    <option value="">Pilih dosen pembimbing <?= $idx ?>...</option>
-                                    <?php foreach ($dosenList as $d): ?>
-                                        <option value="<?= (int) $d['id'] ?>"><?= $e($d['nama']) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <?php $renderSelectControls('inv-dosen-' . $idx, true); ?>
-                                </div>
-                            </div>
-                        <?php endfor; ?>
-                    </div>
-                    <div class="text-danger small mt-2 d-none js-inv-dosen-err">
-                        Ketiga pilihan dosen pembimbing harus berbeda.
-                    </div>
+                    <?php $renderInvitationDosen($activeInv['pilihan_dosen'] ?? []); ?>
                 </div>
 
-                <!-- Topik & Judul (Judul dapat disesuaikan, materi lain terisi otomatis) -->
+                <!-- Topik & Judul -->
                 <div class="bg-white border rounded-3 p-3 mb-3">
                     <div class="fw-bold text-uppercase small mb-2" style="color: #004684; letter-spacing: .04em;">
                         <i class="bi bi-journal-text me-1"></i> Topik &amp; Judul Penelitian
@@ -278,13 +276,14 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                         <div class="col-md-8">
                             <label class="pm-label" for="inv-judul">Judul Penelitian Anda <span class="text-danger">*</span></label>
                             <input type="text" id="inv-judul" name="judul" class="form-control form-control-sm"
-                                   maxlength="255" value="<?= $e($activeInv['judul_usulan'] ?? '') ?>"
+                                   maxlength="255"
                                    placeholder="Masukkan judul penelitian Anda..." required>
+                            <div class="form-text">Judul harus berbeda dari judul pengaju: <?= $e($activeInv['judul_usulan'] ?? '-') ?></div>
                         </div>
                         <div class="col-md-4">
-                            <label class="pm-label" for="inv-sub-judul">Sub Judul <span class="text-danger">*</span></label>
+                            <label class="pm-label" for="inv-sub-judul">Sub Judul (Opsional)</label>
                             <input type="text" id="inv-sub-judul" name="sub_judul" class="form-control form-control-sm"
-                                   maxlength="255" placeholder="Masukkan sub judul penelitian..." required>
+                                   maxlength="255" placeholder="Masukkan sub judul penelitian...">
                         </div>
                         <div class="col-12">
                             <label class="pm-label">Abstrak Ringkas (Terisi Otomatis)</label>
@@ -339,36 +338,6 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                 </div>
             </form>
 
-            <script>
-                document.querySelectorAll('.js-invite-accept-form').forEach(function (form) {
-                    var selects = Array.from(form.querySelectorAll('.js-inv-dosen'));
-                    function syncInviteDosen() {
-                        var chosen = selects.map(function (s) { return s.value; }).filter(Boolean);
-                        selects.forEach(function (select) {
-                            var current = select.value;
-                            Array.prototype.forEach.call(select.options, function (opt) {
-                                if (!opt.value) return;
-                                var used = opt.value !== current && chosen.indexOf(opt.value) !== -1;
-                                opt.hidden = used;
-                                opt.disabled = used;
-                            });
-                        });
-                    }
-                    selects.forEach(function (s) { s.addEventListener('change', syncInviteDosen); });
-                    syncInviteDosen();
-
-                    form.addEventListener('submit', function (e) {
-                        var vals = selects.map(function (s) { return s.value; }).filter(Boolean);
-                        var errEl = form.querySelector('.js-inv-dosen-err');
-                        if (vals.length === 3 && new Set(vals).size < 3) {
-                            e.preventDefault();
-                            if (errEl) errEl.classList.remove('d-none');
-                        } else if (errEl) {
-                            errEl.classList.add('d-none');
-                        }
-                    });
-                });
-            </script>
         </div>
     <?php else: ?>
     <?php if (!empty($pendingInvitations)): ?>
@@ -379,7 +348,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                 <h5 class="fw-bold mb-0" style="font-size: 1rem;">Undangan Bergabung Kelompok Pendaftaran</h5>
             </div>
             <p class="text-muted small mb-3">
-                Kelompok ini hanya digunakan untuk pendaftaran awal. Setelah bergabung, Anda wajib mengisi sub judul serta 3 pilihan dosen pembimbing Anda sendiri, dan proses bimbingan/sidang berjalan mandiri.
+                Kelompok ini hanya digunakan untuk pendaftaran awal. Pilihan pembimbing mengikuti pengaju; proses bimbingan/sidang tetap berjalan mandiri.
             </p>
             <div class="d-flex flex-column gap-2">
                 <?php foreach ($pendingInvitations as $inv): ?>
@@ -408,7 +377,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                         </div>
                     </div>
 
-                    <!-- Modal Terima Undangan: wajib isi Sub Judul & 3 Dosen Pembimbing -->
+                    <!-- Modal Terima Undangan -->
                     <div class="modal fade modal-form-komite" id="<?= $e($invModalId) ?>" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content border-0 shadow rounded-4">
@@ -419,7 +388,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                                     <div class="modal-header border-bottom px-4 py-3">
                                         <div>
                                             <h6 class="modal-title fw-bold mb-0" style="color: #004684;">Terima Undangan Kelompok</h6>
-                                            <small class="text-muted">Lengkapi sub judul &amp; 3 pilihan dosen pembimbing Anda</small>
+                                            <small class="text-muted">Isi judul yang berbeda dari pengaju; sub judul opsional</small>
                                         </div>
                                         <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
                                     </div>
@@ -431,29 +400,20 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="pm-label">Sub Judul Anda <span class="text-danger">*</span></label>
-                                            <input type="text" name="sub_judul" class="form-control form-control-sm"
-                                                   maxlength="255" placeholder="Masukkan sub judul penelitian Anda..." required>
+                                            <label class="pm-label" for="inv-modal-<?= (int) $inv['anggota_kelompok_id'] ?>-judul">Judul Penelitian Anda <span class="text-danger">*</span></label>
+                                            <input type="text" id="inv-modal-<?= (int) $inv['anggota_kelompok_id'] ?>-judul" name="judul" class="form-control form-control-sm"
+                                                   maxlength="255" required>
                                         </div>
 
-                                        <?php for ($idx = 1; $idx <= 3; $idx++): ?>
-                                            <?php $selectId = 'inv-modal-' . (int) $inv['anggota_kelompok_id'] . '-dosen-' . $idx; ?>
-                                            <div class="mb-2">
-                                                <label class="pm-label" id="<?= $e($selectId . '-label') ?>" for="<?= $e($selectId) ?>">Pilihan Dosen Pembimbing <?= $idx ?> <span class="text-danger">*</span></label>
-                                                <div class="position-relative js-rubrik-select">
-                                                <select id="<?= $e($selectId) ?>" name="dosen_<?= $idx ?>" class="form-control select-sidang js-rubrik-select-native js-inv-dosen" required>
-                                                    <option value="">Pilih dosen pembimbing <?= $idx ?>...</option>
-                                                    <?php foreach ($dosenList as $d): ?>
-                                                        <option value="<?= (int) $d['id'] ?>"><?= $e($d['nama']) ?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                                <?php $renderSelectControls($selectId, true); ?>
-                                                </div>
-                                            </div>
-                                        <?php endfor; ?>
+                                        <div class="mb-3">
+                                            <label class="pm-label">Sub Judul Anda (Opsional)</label>
+                                            <input type="text" name="sub_judul" class="form-control form-control-sm"
+                                                   maxlength="255" placeholder="Masukkan sub judul penelitian Anda...">
+                                        </div>
 
-                                        <div class="text-danger small mt-2 d-none js-inv-dosen-err">
-                                            Ketiga pilihan dosen pembimbing harus berbeda.
+                                        <div class="mb-2">
+                                            <div class="pm-label">Pilihan Dosen Pembimbing Pengaju</div>
+                                            <?php $renderInvitationDosen($inv['pilihan_dosen'] ?? []); ?>
                                         </div>
                                     </div>
 
@@ -467,36 +427,6 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                     </div>
                 <?php endforeach; ?>
             </div>
-            <script>
-                document.querySelectorAll('.js-invite-accept-form').forEach(function (form) {
-                    var selects = Array.from(form.querySelectorAll('.js-inv-dosen'));
-                    function syncInviteDosen() {
-                        var chosen = selects.map(function (s) { return s.value; }).filter(Boolean);
-                        selects.forEach(function (select) {
-                            var current = select.value;
-                            Array.prototype.forEach.call(select.options, function (opt) {
-                                if (!opt.value) return;
-                                var used = opt.value !== current && chosen.indexOf(opt.value) !== -1;
-                                opt.hidden = used;
-                                opt.disabled = used;
-                            });
-                        });
-                    }
-                    selects.forEach(function (s) { s.addEventListener('change', syncInviteDosen); });
-                    syncInviteDosen();
-
-                    form.addEventListener('submit', function (e) {
-                        var vals = selects.map(function (s) { return s.value; }).filter(Boolean);
-                        var errEl = form.querySelector('.js-inv-dosen-err');
-                        if (vals.length === 3 && new Set(vals).size < 3) {
-                            e.preventDefault();
-                            if (errEl) errEl.classList.remove('d-none');
-                        } else if (errEl) {
-                            errEl.classList.add('d-none');
-                        }
-                    });
-                });
-            </script>
         </div>
     <?php endif; ?>
     <?php endif; ?>
@@ -542,7 +472,7 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                 <div class="alert alert-warning border-0 rounded-3 mt-3 mb-0 d-flex align-items-center gap-2">
                     <i class="bi bi-hourglass-split"></i>
                     <span class="small">
-                        Pendaftaran sedang <strong>menunggu konfirmasi anggota</strong> melalui notifikasi email sebelum diteruskan ke Komite.
+                        Pendaftaran sedang <strong>menunggu konfirmasi anggota</strong> melalui web sebelum diteruskan ke Komite.
                     </span>
                 </div>
             <?php endif; ?>
@@ -571,18 +501,15 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                     <div class="alert alert-success border-0 rounded-3 mt-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <span class="small">
                             <i class="bi bi-check-circle-fill me-1"></i>
-                            Dosen pembimbing Anda (<strong><?= $e($latestPembimbing['nama']) ?></strong>) telah menyetujui bimbingan. Anda kini dapat memulai proses bimbingan.
+                            Komite telah menetapkan <strong><?= $e($latestPembimbing['nama']) ?></strong> sebagai dosen pembimbing Anda. Anda kini dapat memulai proses bimbingan.
                         </span>
                         <a href="<?= $e(BASE_URL . '/mahasiswa/bimbingan-proposal') ?>" class="btn btn-sm btn-success rounded-3 px-3 fw-semibold">
                             Buka Bimbingan Proposal <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                     </div>
                 <?php elseif ($latestPembimbing !== null && $latestPembimbingStatus === 'diajukan'): ?>
-                    <div class="alert alert-info border-0 rounded-3 mt-3 mb-0 d-flex align-items-center gap-2" style="background-color: #eaf3fd; color: #004684;">
-                        <i class="bi bi-hourglass-split"></i>
-                        <span class="small">
-                            Komite telah menetapkan <strong><?= $e($latestPembimbing['nama']) ?></strong> sebagai calon dosen pembimbing Anda (Tahap 2). Saat ini menunggu persetujuan (ACC) dari dosen pembimbing (Tahap 3).
-                        </span>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        Penugasan pembimbing belum aktif. Hubungi komite untuk menyimpan ulang penugasan.
                     </div>
                 <?php else: ?>
                     <div class="alert alert-info border-0 rounded-3 mt-3 mb-0 d-flex align-items-center gap-2" style="background-color: #eaf3fd; color: #004684;">
@@ -722,29 +649,35 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
                             <span>Rincian Topik &amp; Judul Penelitian</span>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="pm-label" id="topik_dosen_id-label" for="topik_dosen_id">Topik dari Dosen <span class="text-danger">*</span></label>
-                            <?php $selTopik = (int) ($draft['topik_dosen_id'] ?? $draft['topik_usulan_id'] ?? 0); ?>
-                            <div class="position-relative js-rubrik-select">
-                            <select class="form-control select-sidang js-rubrik-select-native" name="topik_dosen_id" id="topik_dosen_id">
-                                <option value="">Pilih topik dari dosen...</option>
-                                <?php foreach ($topikList as $t): ?>
-                                    <option value="<?= (int) $t['id'] ?>" <?= $selTopik === (int) $t['id'] ? 'selected' : '' ?>>
-                                        <?= $e($t['nama_topik']) ?> - <?= $e($t['dosen_nama']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <?php $renderSelectControls('topik_dosen_id'); ?>
+                        <div class="border rounded-3 p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                <span class="pm-label mb-0">Topik <span class="text-danger">*</span></span>
+                                <small class="text-muted">Wajib diisi salah satu:</small>
                             </div>
-                        </div>
 
-                        <div class="mb-3">
-                            <label class="pm-label" for="topik_usulan">Topik Usulan <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-sm rounded-3" name="topik_usulan" id="topik_usulan"
-                                   maxlength="120" placeholder="Tuliskan topik usulan Anda"
-                                   value="<?= $e($draft['topik_usulan'] ?? '') ?>">
-                            <div class="form-text">Wajib diisi salah satu: pilih topik dari dosen atau tuliskan topik usulan.</div>
-                            <div class="text-danger small mt-1 d-none js-topik-error"></div>
+                            <div class="mb-3">
+                                <label class="pm-label" id="topik_dosen_id-label" for="topik_dosen_id">Topik dari Dosen</label>
+                                <?php $selTopik = (int) ($draft['topik_dosen_id'] ?? $draft['topik_usulan_id'] ?? 0); ?>
+                                <div class="position-relative js-rubrik-select">
+                                <select class="form-control select-sidang js-rubrik-select-native" name="topik_dosen_id" id="topik_dosen_id">
+                                    <option value="">Pilih topik dari dosen...</option>
+                                    <?php foreach ($topikList as $t): ?>
+                                        <option value="<?= (int) $t['id'] ?>" <?= $selTopik === (int) $t['id'] ? 'selected' : '' ?>>
+                                            <?= $e($t['nama_topik']) ?> - <?= $e($t['dosen_nama']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php $renderSelectControls('topik_dosen_id'); ?>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="pm-label" for="topik_usulan">Topik Usulan</label>
+                                <input type="text" class="form-control form-control-sm rounded-3" name="topik_usulan" id="topik_usulan"
+                                       maxlength="120" placeholder="Tuliskan topik usulan Anda"
+                                       value="<?= $e($draft['topik_usulan'] ?? '') ?>">
+                                <div class="text-danger small mt-1 d-none js-topik-error"></div>
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -1119,7 +1052,6 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
         restoreReferenceRows('ref_nas', data.referensi_nasional || []);
         restoreReferenceRows('ref_int', data.referensi_internasional || []);
         syncDosenOptions();
-        syncTopikControls();
     }
 
     const dosenSelects = Array.from(form.querySelectorAll('.js-pengajuan-dosen'));
@@ -1141,26 +1073,15 @@ $renderSelectControls = static function ($id, $required = false) use ($e) {
     });
     syncDosenOptions();
 
-    const topikTrigger = document.getElementById('topik_dosen_id-trigger');
-    function syncTopikControls() {
-        const hasTopikDosen = topikDosen.value !== '';
-        const hasTopikUsulan = topikUsulan.value.trim() !== '';
-
-        topikUsulan.disabled = hasTopikDosen;
-        topikDosen.disabled = hasTopikUsulan;
-        if (topikTrigger) {
-            topikTrigger.disabled = hasTopikUsulan;
-            topikTrigger.setAttribute('aria-disabled', hasTopikUsulan ? 'true' : 'false');
-        }
-    }
     topikDosen.addEventListener('change', function () {
         if (this.value) topikUsulan.value = '';
-        syncTopikControls();
         if (topikError) topikError.classList.add('d-none');
     });
     topikUsulan.addEventListener('input', function () {
-        if (this.value.trim()) topikDosen.value = '';
-        syncTopikControls();
+        if (this.value.trim() && topikDosen.value !== '') {
+            topikDosen.value = '';
+            topikDosen.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (topikError) topikError.classList.add('d-none');
     });
 

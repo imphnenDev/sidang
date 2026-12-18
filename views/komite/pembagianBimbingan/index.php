@@ -32,7 +32,6 @@ $flash          = $flash ?? null;
 
 $statTotalDosen     = (int) ($summary['total_dosen'] ?? $total);
 $statTotalMahasiswa = (int) ($summary['total_mahasiswa'] ?? array_sum(array_column($rows, 'total_mahasiswa')));
-$statMenungguAcc    = (int) ($summary['menunggu_acc'] ?? array_sum(array_column($rows, 'menunggu_acc')));
 $statMenungguTetap  = count($pilihanMahasiswa);
 
 $from   = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
@@ -91,11 +90,7 @@ require __DIR__ . '/form.php';
                             </div>
                             <div class="stat-icon"><i class="bi bi-mortarboard-fill"></i></div>
                         </div>
-                        <div class="stat-desc mt-2">
-                            <?= $statMenungguAcc > 0
-                                ? ($statMenungguAcc . ' mahasiswa menunggu ACC dosen pembimbing')
-                                : 'Seluruh penugasan telah disetujui dosen' ?>
-                        </div>
+                        <div class="stat-desc mt-2">Penugasan langsung aktif setelah ditetapkan</div>
                     </div>
                 </div>
             </div>
@@ -243,14 +238,10 @@ require __DIR__ . '/form.php';
 
                                             <!-- Kolom: Status -->
                                             <td class="py-2 text-center">
-                                                <?php if (!empty($row['menunggu_acc'])): ?>
-                                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
-                                                        <?= (int) $row['menunggu_acc'] ?> Menunggu ACC
-                                                    </span>
+                                                <?php if (!empty($row['perlu_pembaruan'])): ?>
+                                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Perlu disimpan ulang</span>
                                                 <?php else: ?>
-                                                    <span class="badge rounded-pill badge-aktif">
-                                                        Semua Disetujui
-                                                    </span>
+                                                    <span class="badge rounded-pill badge-aktif">Aktif</span>
                                                 <?php endif; ?>
                                             </td>
 

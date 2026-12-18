@@ -8,7 +8,6 @@ $itemLabel = 'mahasiswa';
 $flash = $flash ?? null;
 $openDetail = !empty($openDetail);
 $mahasiswaList = $mahasiswaList ?? [];
-$pendingCount = (int) ($pendingCount ?? 0);
 $search = $search ?? '';
 $sort = $sort ?? '';
 $totalMahasiswa = (int) ($totalMahasiswa ?? count($mahasiswaList));
@@ -48,15 +47,6 @@ if (is_file($formFile)) {
         <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    <?php endif; ?>
-
-    <?php if ($pendingCount > 0): ?>
-        <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center gap-2 mb-0" style="border-radius: 10px;">
-            <i class="bi bi-hourglass-split fs-5"></i>
-            <span class="small">
-                Terdapat <strong><?= $pendingCount ?> mahasiswa</strong> yang ditetapkan Komite dan menunggu persetujuan (ACC) Anda. Klik <strong>Terima</strong> untuk mulai membimbing.
-            </span>
         </div>
     <?php endif; ?>
 
@@ -136,18 +126,8 @@ if (is_file($formFile)) {
                                                 </div>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <?php if ($statusBimbingan === 'diajukan'): ?>
-                                                    <div class="d-flex justify-content-center gap-1">
-                                                    <form method="post"
-                                                          action="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $mhs['mahasiswa_id'] . '/accept') ?>"
-                                                          class="m-0">
-                                                        <button type="submit" class="btn btn-success btn-sm">
-                                                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Terima
-                                                        </button>
-                                                    </form>
-                                                    </div>
-                                                <?php elseif ($statusBimbingan !== '' && $statusBimbingan !== 'selesai'): ?>
-                                                    <span class="badge rounded-pill badge-aktif fw-semibold">Diterima</span>
+                                                <?php if ($statusBimbingan !== '' && $statusBimbingan !== 'selesai'): ?>
+                                                    <span class="badge rounded-pill badge-aktif fw-semibold">Aktif</span>
                                                 <?php else: ?>
                                                     <span class="text-muted small">Belum ada status</span>
                                                 <?php endif; ?>

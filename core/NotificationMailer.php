@@ -222,8 +222,8 @@ class NotificationMailer
                 ? 'Pembaruan Daftar Mahasiswa Bimbingan'
                 : 'Penugasan Dosen Pembimbing Skripsi';
             $introDosen = $isUpdate
-                ? 'Komite telah memperbarui daftar mahasiswa bimbingan Anda. Silakan tinjau dan berikan persetujuan (Terima/Tolak) bagi mahasiswa baru.'
-                : 'Komite telah menetapkan Anda sebagai calon Dosen Pembimbing untuk mahasiswa berikut. Silakan konfirmasi (Terima/Tolak) pada menu Mahasiswa Bimbingan.';
+                ? 'Komite telah memperbarui daftar mahasiswa bimbingan Anda. Penugasan berikut langsung aktif.'
+                : 'Komite telah menetapkan Anda sebagai Dosen Pembimbing untuk mahasiswa berikut. Bimbingan langsung aktif.';
 
             $res = MailHelper::sendTemplate(
                 $dosenEmail,
@@ -234,10 +234,10 @@ class NotificationMailer
                 [
                     'Jumlah Mahasiswa' => count($daftarMahasiswa) . ' Mahasiswa',
                     'Daftar Bimbingan' => implode('; ', $daftarMahasiswa),
-                    'Status'           => 'Menunggu Persetujuan (ACC) Dosen',
+                    'Status'           => 'Aktif',
                 ],
-                'Silakan buka menu Mahasiswa Bimbingan pada Portal SIDANG untuk meninjau topik dan memberikan persetujuan (ACC).',
-                'Konfirmasi Mahasiswa Bimbingan',
+                'Silakan buka menu Mahasiswa Bimbingan pada Portal SIDANG untuk meninjau mahasiswa dan topiknya.',
+                'Lihat Mahasiswa Bimbingan',
                 '/dosen/mahasiswa-bimbingan'
             );
             if ($res['ok']) {
@@ -255,19 +255,19 @@ class NotificationMailer
             }
             $res = MailHelper::sendTemplate(
                 $mhsEmail,
-                'Penetapan Calon Dosen Pembimbing Skripsi',
-                'Calon Dosen Pembimbing Telah Ditetapkan',
+                'Penetapan Dosen Pembimbing Skripsi',
+                'Dosen Pembimbing Telah Ditetapkan',
                 $r['nama'],
-                'Komite telah menetapkan calon dosen pembimbing untuk proses bimbingan skripsi Anda (Tahap 2).',
+                'Komite telah menetapkan dosen pembimbing untuk proses bimbingan skripsi Anda (Tahap 2).',
                 [
                     'NIM'                    => $r['nim'],
-                    'Calon Dosen Pembimbing' => $dosen['nama'],
+                    'Dosen Pembimbing' => $dosen['nama'],
                     'NIP'                    => $dosen['nip'],
-                    'Status'                 => 'Menunggu Persetujuan (ACC) Dosen',
+                    'Status'                 => 'Aktif',
                 ],
-                'Bimbingan akan aktif setelah dosen pembimbing menyetujui penugasan. Anda dapat memantau status pada halaman Pengajuan Materi.',
-                'Pantau Status Pengajuan',
-                '/mahasiswa/pengajuan-materi'
+                'Anda dapat memulai Bimbingan Proposal melalui Portal SIDANG.',
+                'Buka Bimbingan Proposal',
+                '/mahasiswa/bimbingan-proposal'
             );
             if ($res['ok']) {
                 $sent++;
@@ -277,73 +277,6 @@ class NotificationMailer
         }
 
         return ['sent' => $sent, 'errors' => $errors];
-    }
-
-    /**
-     * Kirim notifikasi keputusan dosen pembimbing (ACC / tolak penugasan) ke mahasiswa.
-     */
-    public static function sendKeputusanPembimbing($dosenId, $mahasiswaId, $accepted)
-    {
-        global $conn;
-        $db = $conn;
-
-        $stmtMhs = $db->prepare(
-            "SELECT m.nama, m.nim, a.email
-               FROM mahasiswa m
-               JOIN akun a ON a.id = m.akun_id
-              WHERE m.id = ?
-              LIMIT 1"
-        );
-        $stmtMhs->execute([(int) $mahasiswaId]);
-        $mhs = $stmtMhs->fetch(PDO::FETCH_ASSOC);
-
-        $stmtDosen = $db->prepare("SELECT nama, nip FROM dosen WHERE id = ? LIMIT 1");
-        $stmtDosen->execute([(int) $dosenId]);
-        $dosen = $stmtDosen->fetch(PDO::FETCH_ASSOC);
-
-        if (!$mhs || !$dosen) {
-            return ['ok' => false, 'error' => 'Data mahasiswa atau dosen tidak ditemukan'];
-        }
-
-        $email = trim((string) ($mhs['email'] ?? ''));
-        if ($email === '') {
-            return ['ok' => false, 'error' => 'Email mahasiswa kosong'];
-        }
-
-        if ($accepted) {
-            return MailHelper::sendTemplate(
-                $email,
-                'Dosen Pembimbing Menyetujui Bimbingan Skripsi',
-                'Bimbingan Disetujui Dosen Pembimbing',
-                $mhs['nama'],
-                'Dosen pembimbing Anda telah menyetujui penugasan bimbingan skripsi (Tahap 3).',
-                [
-                    'NIM'              => $mhs['nim'],
-                    'Dosen Pembimbing' => $dosen['nama'],
-                    'NIP'              => $dosen['nip'],
-                    'Status'           => 'Aktif / Disetujui',
-                ],
-                'Anda kini dapat memesan jadwal dan memulai Bimbingan Proposal melalui Portal SIDANG.',
-                'Buka Bimbingan Proposal',
-                '/mahasiswa/bimbingan-proposal'
-            );
-        }
-
-        return MailHelper::sendTemplate(
-            $email,
-            'Penugasan Dosen Pembimbing Ditolak — Menunggu Penugasan Ulang',
-            'Penugasan Dosen Pembimbing Ditolak',
-            $mhs['nama'],
-            'Penugasan dosen pembimbing Anda ditolak oleh dosen terkait. Komite akan menetapkan kembali dosen pembimbing untuk Anda.',
-            [
-                'NIM'           => $mhs['nim'],
-                'Dosen Terkait' => $dosen['nama'],
-                'Status'        => 'Menunggu Penugasan Ulang Komite',
-            ],
-            'Anda dapat memantau progres penetapan dosen pembimbing terbaru di halaman Pengajuan Materi.',
-            'Pantau Status Pengajuan',
-            '/mahasiswa/pengajuan-materi'
-        );
     }
 
     /**

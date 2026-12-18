@@ -391,6 +391,10 @@ body {
     margin-bottom: 0;
 }
 
+.thesis-data-table {
+    min-width: 1040px;
+}
+
 .tbl-sidang thead th {
     background: var(--color-secondary) !important;
     color: var(--primary) !important;
