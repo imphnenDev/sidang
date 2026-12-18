@@ -69,14 +69,6 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                         <?= $session['rencana'] !== '' ? nl2br($e($session['rencana'])) : '<span class="text-muted">Belum ada rencana pencapaian yang dicatat.</span>' ?>
                                     </div>
 
-                                    <?php if (!empty($session['link_laporan'])): ?>
-                                        <div class="mt-3">
-                                            <div class="small text-secondary mb-1">Link File Laporan</div>
-                                            <a href="<?= $e($session['link_laporan']) ?>" target="_blank" rel="noopener noreferrer"
-                                               class="text-break"><?= $e($session['link_laporan']) ?></a>
-                                        </div>
-                                    <?php endif; ?>
-
                                     <?php if (!empty($session['has_bukti_foto'])): ?>
                                         <div class="mt-3">
                                             <div class="small text-secondary mb-1">Foto Bukti Bimbingan</div>
@@ -177,18 +169,6 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                   required></textarea>
                         <div class="form-text small text-secondary">
                             Tentukan target keluaran (milestone) yang akan diserahkan pada pertemuan mendatang.
-                        </div>
-                    </div>
-
-                    <div class="mt-3">
-                        <label class="form-label fw-semibold small text-primary" for="field-link-laporan">
-                            Link File Laporan <span class="text-danger">*</span>
-                        </label>
-                        <input type="url" id="field-link-laporan" name="link_laporan"
-                               class="form-control form-control-custom"
-                               placeholder="https://..." required>
-                        <div class="form-text small text-secondary">
-                            Link dokumen laporan yang akan diperiksa dosen pembimbing.
                         </div>
                     </div>
 

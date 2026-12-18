@@ -72,6 +72,19 @@ $formatDate = static fn($value) => $value
                             <span class="text-muted"><?= htmlspecialchars($formatDate($item['tanggal_layak_skripsi'] ?? null)) ?></span>
                         </div>
 
+                        <div class="mt-3">
+                            <div class="form-label fw-semibold small">Link File Laporan Sidang Skripsi</div>
+                            <?php if (!empty($item['link_file'])): ?>
+                                <div class="rounded-2 border bg-light px-3 py-2 text-break">
+                                    <a href="<?= htmlspecialchars($item['link_file']) ?>" target="_blank" rel="noopener noreferrer">
+                                        <?= htmlspecialchars($item['link_file']) ?>
+                                    </a>
+                                </div>
+                            <?php else: ?>
+                                <div class="rounded-2 border bg-light px-3 py-2 text-muted">-</div>
+                            <?php endif; ?>
+                        </div>
+
                         <?php if (!empty($item['catatan'])): ?>
                             <div class="mt-3">
                                 <div class="form-label fw-semibold small">Catatan Penolakan Dosen Pembimbing</div>

@@ -119,7 +119,6 @@ class BimbinganProposal
         $tanggal = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
         $materi  = trim((string) ($_POST['materi_pembahasan'] ?? ''));
         $capaian = trim((string) ($_POST['capaian'] ?? ''));
-        $linkLaporan = trim((string) ($_POST['link_laporan'] ?? ''));
         $rawBimbinganId = $_POST['bimbingan_id'] ?? '';
         if (!is_scalar($rawBimbinganId)) {
             $this->redirectWithFlash($page, 'danger', 'Sesi bimbingan yang dipilih tidak valid.');
@@ -132,12 +131,6 @@ class BimbinganProposal
 
         if ($tanggal === '' || $materi === '' || $capaian === '') {
             $this->redirectWithFlash($page, 'danger', 'Semua bidang bertanda bintang wajib diisi.');
-        }
-
-        try {
-            UrlAccessValidator::assertAccessible($linkLaporan);
-        } catch (Throwable $e) {
-            $this->redirectWithFlash($page, 'danger', $e->getMessage());
         }
 
         try {
@@ -165,8 +158,7 @@ class BimbinganProposal
                 $bimbinganId,
                 $buktiFoto,
                 $mime,
-                $validated['name'],
-                $linkLaporan
+                $validated['name']
             );
         } catch (PDOException $e) {
             $message = ($e->getCode() === '45000' && !empty($e->errorInfo[2]))

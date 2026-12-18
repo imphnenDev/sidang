@@ -207,12 +207,6 @@ if (is_file($formFile)) {
                 <label>Ringkasan Logbook:</label>
                 <p><?= $e($entry['ringkasan']) ?></p>
             </div>
-            <?php if (!empty($entry['link_laporan'])): ?>
-                <div class="bp-summary">
-                    <label>Link File Laporan:</label>
-                    <p><a href="<?= $e($entry['link_laporan']) ?>" target="_blank" rel="noopener noreferrer"><?= $e($entry['link_laporan']) ?></a></p>
-                </div>
-            <?php endif; ?>
             <?php if (($entry['status_raw'] ?? '') === 'revisi' && trim((string) ($entry['catatan_dosen'] ?? '')) !== ''): ?>
                 <div class="bp-summary">
                     <label>Catatan Revisi:</label>

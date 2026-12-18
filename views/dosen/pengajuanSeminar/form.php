@@ -66,6 +66,19 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
                         </div>
                         <div class="mt-2 small">Tahap seminar: <?= (int) ($item['tahap'] ?? 1) ?></div>
 
+                        <div class="mt-3">
+                            <div class="form-label fw-semibold small">Link File Laporan Seminar Proposal</div>
+                            <?php if (!empty($item['link_file'])): ?>
+                                <div class="rounded-2 border bg-light px-3 py-2 text-break">
+                                    <a href="<?= htmlspecialchars($item['link_file']) ?>" target="_blank" rel="noopener noreferrer">
+                                        <?= htmlspecialchars($item['link_file']) ?>
+                                    </a>
+                                </div>
+                            <?php else: ?>
+                                <div class="rounded-2 border bg-light px-3 py-2 text-muted">-</div>
+                            <?php endif; ?>
+                        </div>
+
                         <?php if (!empty($item['catatan'])): ?>
                             <div class="mt-3">
                                 <div class="form-label fw-semibold small">Catatan Penolakan</div>

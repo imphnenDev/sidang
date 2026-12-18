@@ -408,7 +408,6 @@ class BimbinganMahasiswaModel
 
         $linkFile = trim((string) $linkFile);
         UrlAccessValidator::assertAccessible($linkFile);
-        $this->assertApprovedLogbooksHaveReportLinks($mahasiswaId, $tahap);
 
         $stmtInfo = $this->db->prepare(
             "SELECT bm.dosen_id
@@ -752,7 +751,10 @@ class BimbinganMahasiswaModel
     {
         $this->assertStage($tahap);
         $this->assertStageEligible($mahasiswaId, $tahap);
-        UrlAccessValidator::assertAccessible($linkLaporan);
+        $linkLaporan = trim((string) $linkLaporan);
+        if ($linkLaporan !== '') {
+            UrlAccessValidator::assertAccessible($linkLaporan);
+        }
 
         $advisor = $this->getAdvisorForMahasiswa($mahasiswaId);
         if ($advisor === null) {
@@ -808,7 +810,7 @@ class BimbinganMahasiswaModel
                 ':bukti_foto' => $buktiFoto,
                 ':bukti_foto_mime' => $buktiFotoMime,
                 ':bukti_foto_nama' => $buktiFotoNama,
-                ':link_laporan' => trim((string) $linkLaporan),
+                ':link_laporan' => $linkLaporan !== '' ? $linkLaporan : null,
             ]);
             $logbookId = (int) $this->db->lastInsertId();
 

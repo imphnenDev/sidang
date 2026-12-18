@@ -247,6 +247,7 @@ class PengajuanSkripsiDosenModel
                        COALESCE(pb.sub_judul, '') AS sub_judul,
                        COALESCE(pb.abstrak, '') AS abstrak,
                        COALESCE(pb.studi_kasus, '') AS studi_kasus,
+                       COALESCE(pds.link_file, '') AS link_file,
                        fn_tanggal_layak_skripsi(m.id) AS tanggal_layak_skripsi,
                        CURDATE() AS tanggal_hari_ini";
     }

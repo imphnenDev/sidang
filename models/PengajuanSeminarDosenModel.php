@@ -172,7 +172,8 @@ class PengajuanSeminarDosenModel
                        COALESCE(NULLIF(pb.judul, ''), t.nama, '') AS judul,
                        COALESCE(pb.sub_judul, '') AS sub_judul,
                        COALESCE(pb.abstrak, '') AS abstrak,
-                       COALESCE(pb.studi_kasus, '') AS studi_kasus";
+                       COALESCE(pb.studi_kasus, '') AS studi_kasus,
+                       COALESCE(pds.link_file, '') AS link_file";
     }
 
     public function countAll($dosenId = null, $search = '')

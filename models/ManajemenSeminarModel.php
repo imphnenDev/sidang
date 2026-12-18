@@ -894,7 +894,8 @@ class ManajemenSeminarModel
                        COALESCE(pb.sub_judul, '') AS sub_judul,
                        COALESCE(pb.abstrak, '') AS abstrak,
                        COALESCE(pb.studi_kasus, '') AS studi_kasus,
-                       COALESCE(t.nama, '') AS bidang
+                       COALESCE(t.nama, '') AS bidang,
+                       COALESCE(pds.link_file, '') AS link_file
                        $additionalColumns";
     }
 

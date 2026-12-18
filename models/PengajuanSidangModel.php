@@ -96,7 +96,8 @@ class PengajuanSidangModel
                     pb.sub_judul,
                     pb.abstrak,
                     pb.studi_kasus,
-                    t.nama AS bidang"
+                    t.nama AS bidang,
+                    COALESCE(ps.link_file, '') AS link_file"
             . $from . " ORDER BY $order LIMIT :limit OFFSET :offset"
         );
         foreach ($params as $key => $value) {

@@ -166,8 +166,7 @@ class BimbinganModel
                     AND b.mahasiswa_id = :mahasiswa_id
                     AND b.tahap = :tahap
                     AND j.dosen_id = :dosen_id
-                    AND l.status = 'menunggu'
-                    AND (:status <> 'disetujui' OR TRIM(COALESCE(l.link_laporan, '')) <> '')"
+                    AND l.status = 'menunggu'"
             );
             $stmt->execute([
                 ':status' => $status,
