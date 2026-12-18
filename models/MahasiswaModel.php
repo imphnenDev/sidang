@@ -528,11 +528,13 @@ class MahasiswaModel
 
             foreach ($row as $k => $v) {
                 $lk = strtolower(trim((string)$k));
+                if ($lk === 'no' || $lk === 'no.') continue;
+                $isWali = strpos($lk, 'wali') !== false || strpos($lk, 'orang tua') !== false || strpos($lk, 'ortu') !== false;
                 if (strpos($lk, 'nim') !== false) $nim = trim((string)$v);
-                elseif (strpos($lk, 'nama wali') !== false || strpos($lk, 'ortu_nama') !== false || strpos($lk, 'nama orang tua') !== false) $ortuNama = trim((string)$v);
+                elseif ($isWali && (strpos($lk, 'hp') !== false || strpos($lk, 'telepon') !== false || strpos($lk, 'no') !== false)) $ortuNoHp = trim((string)$v);
+                elseif ($isWali && strpos($lk, 'nama') !== false) $ortuNama = trim((string)$v);
                 elseif (strpos($lk, 'nama') !== false) $nama = trim((string)$v);
                 elseif (strpos($lk, 'email') !== false) $email = trim((string)$v);
-                elseif (strpos($lk, 'hp wali') !== false || strpos($lk, 'ortu_no_hp') !== false || strpos($lk, 'no wali') !== false) $ortuNoHp = trim((string)$v);
                 elseif (strpos($lk, 'tanggal lahir') !== false || strpos($lk, 'tanggal_lahir') !== false) {
                     $tanggalLahir = trim((string) $v);
                     $tanggalLahirAda = true;
@@ -540,7 +542,7 @@ class MahasiswaModel
                     $alamat = trim((string) $v);
                     $alamatAda = true;
                 }
-                elseif (strpos($lk, 'no') !== false || strpos($lk, 'telepon') !== false || strpos($lk, 'hp') !== false) $noHp = trim((string)$v);
+                elseif (strpos($lk, 'no hp') !== false || strpos($lk, 'no. hp') !== false || strpos($lk, 'no_hp') !== false || strpos($lk, 'telepon') !== false || strpos($lk, 'hp') !== false) $noHp = trim((string)$v);
                 elseif (strpos($lk, 'prodi') !== false || strpos($lk, 'program studi') !== false) $prodi = strtoupper(trim((string)$v));
                 elseif (strpos($lk, 'kelas') !== false) $kelas = strtoupper(trim((string)$v));
                 elseif (strpos($lk, 'semester') !== false) $semester = trim((string)$v);
@@ -610,7 +612,6 @@ class MahasiswaModel
                 }
 
                 if ($existingId) {
-                    $this->update($existingId, $payload);
                     $skipped++;
                 } else {
                     $payload['password_awal'] = CredentialHelper::generateTemporaryPassword();

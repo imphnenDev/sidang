@@ -18,6 +18,7 @@ $advisor          = $advisor ?? null;
 $availableSlots   = $availableSlots ?? [];
 $sessions         = $sessions ?? [];
 $persetujuan      = $persetujuan ?? null;
+$reportLink       = trim((string) ($reportLink ?? ''));
 $completedCount   = (int) ($completedCount ?? 0);
 $minimalBimbingan = (int) ($minimalBimbingan ?? 10);
 $stageBlockReason = $stageBlockReason ?? null;
@@ -137,6 +138,18 @@ if (is_file($formFile)) {
                                     Catatan penolakan: <?= $e($persetujuan['catatan']) ?>
                                 </div>
                             <?php endif; ?>
+                            <?php if ($reportLink !== ''): ?>
+                                <div class="small text-secondary mt-2">
+                                    Link File Laporan:
+                                    <a href="<?= $e($reportLink) ?>" target="_blank" rel="noopener noreferrer" class="fw-semibold text-break">
+                                        <?= $e($reportLink) ?>
+                                    </a>
+                                </div>
+                            <?php elseif ($advisor && !$pesanUlangSkripsi && $persetujuanStatus !== 'menunggu' && !($persetujuanStatus === 'disetujui' && !$dapatMengajukanUlang)): ?>
+                                <div class="small text-muted mt-1">
+                                    Tambahkan link file laporan skripsi terlebih dahulu sebelum mengajukan sidang.
+                                </div>
+                            <?php endif; ?>
                         <?php else: ?>
                             <div class="d-flex align-items-center gap-2 text-danger fw-semibold small">
                                 <span class="mhs-dot mhs-dot-deadline"></span>
@@ -149,7 +162,25 @@ if (is_file($formFile)) {
                         <?php endif; ?>
                     </div>
 
-                    <div>
+                    <?php
+                        $canEditLink = $memenuhiSyarat && $advisor && !$pesanUlangSkripsi
+                            && $persetujuanStatus !== 'menunggu'
+                            && !($persetujuanStatus === 'disetujui' && !$dapatMengajukanUlang);
+                    ?>
+                    <div class="d-flex flex-wrap gap-2">
+                        <?php if ($canEditLink): ?>
+                            <button type="button"
+                                    class="btn btn-outline-primary px-3 py-2 fw-semibold"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalLinkLaporan">
+                                <i class="bi bi-link-45deg me-1"></i><?= $reportLink !== '' ? 'Ubah Link Laporan' : 'Tambah Link Laporan' ?>
+                            </button>
+                        <?php else: ?>
+                            <button type="button" class="btn btn-outline-secondary px-3 py-2 fw-semibold" disabled>
+                                <i class="bi bi-link-45deg me-1"></i><?= $reportLink !== '' ? 'Link Laporan Tersimpan' : 'Tambah Link Laporan' ?>
+                            </button>
+                        <?php endif; ?>
+
                         <?php if (!$memenuhiSyarat || !$advisor || $pesanUlangSkripsi): ?>
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 <?= $e($ajukanLabel) ?>
@@ -161,6 +192,11 @@ if (is_file($formFile)) {
                         <?php elseif ($persetujuanStatus === 'disetujui' && !$dapatMengajukanUlang): ?>
                             <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled>
                                 Sudah Disetujui
+                            </button>
+                        <?php elseif ($reportLink === ''): ?>
+                            <button type="button" class="btn btn-secondary px-4 py-2 fw-semibold" disabled
+                                    title="Tambahkan link file laporan terlebih dahulu">
+                                <?= $e($ajukanLabel) ?>
                             </button>
                         <?php else: ?>
                             <button type="button"
@@ -196,7 +232,7 @@ if (is_file($formFile)) {
                                         <div class="fw-bold text-dark mb-1"><?= $e($slot['tanggal_lengkap'] ?? $slot['tanggal']) ?></div>
                                         <div class="small text-secondary"><?= $e($slot['waktu_range'] ?? ($slot['jam_mulai'] . ' s.d ' . $slot['jam_selesai'] . ' WIB')) ?></div>
                                         <div class="small text-secondary">
-                                            <?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?>
+                                            <?= $e(ucfirst($slot['mode'] ?? 'offline')) ?> · <?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?>
                                             &bull; Sisa kuota <?= $sisaKuota ?> dari <?= (int) $slot['kuota'] ?>
                                         </div>
                                     </div>
@@ -253,6 +289,8 @@ if (is_file($formFile)) {
 
                                     <?php if ($statusRaw === 'menunggu'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Menunggu Review</span>
+                                    <?php elseif ($statusRaw === 'disetujui'): ?>
+                                        <span class="badge badge-selesai fw-semibold px-3 py-2 rounded-2">Disetujui</span>
                                     <?php elseif ($statusRaw === 'dijadwalkan' || $statusRaw === 'terjadwal'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Terjadwal</span>
                                     <?php elseif ($statusRaw === 'logbook_belum_diisi'): ?>

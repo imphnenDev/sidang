@@ -208,6 +208,9 @@ class PengajuanMateri
         if ((function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
             $errors[] = 'Sub judul penelitian maksimal 255 karakter.';
         }
+        if (!empty($anggotaIds) && $subJudul === '') {
+            $errors[] = 'Sub judul wajib diisi untuk materi berkelompok.';
+        }
         if ($abstrak === '') {
             $errors[] = 'Abstrak ringkas wajib diisi.';
         }

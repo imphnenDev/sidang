@@ -18,15 +18,8 @@ require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 $mahasiswa = $header;
 $showBeritaAcara = false;
 $showMahasiswaData = true;
+$showNilai = true;
 $pageTitle = 'Rekap Hasil Seminar Proposal';
-$pesertaId = (int) ($pesertaId ?? ($header['peserta_sidang_id'] ?? 0));
-$dokumenStatus = $dokumenStatus ?? DokumenSidangHelper::evaluateProposalDokumen($rekap);
-$dokumenDownloadHtml = $pesertaId > 0
-    ? DokumenSidangHelper::renderDownloadButtons(
-        DokumenSidangHelper::getProposalDokumenList(),
-        $dokumenStatus,
-        BASE_URL . '/' . $slug . '/' . $pesertaId
-    )
-    : '';
+$dokumenDownloadHtml = '';
 
 require __DIR__ . '/../../mahasiswa/rekapHasilProposal/index.php';

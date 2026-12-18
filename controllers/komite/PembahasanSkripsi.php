@@ -113,11 +113,42 @@ class PembahasanSkripsi
             return;
         }
 
+        require_once __DIR__ . '/../../core/DokumenSidangHelper.php';
+        $dokumenStatus = $jenis === 'proposal'
+            ? DokumenSidangHelper::evaluateProposalDokumen($rekap)
+            : DokumenSidangHelper::evaluateSkripsiDokumen($rekap);
+        $docList = $jenis === 'proposal'
+            ? DokumenSidangHelper::getProposalDokumenList()
+            : DokumenSidangHelper::getSkripsiDokumenList();
+        $recapUrl = BASE_URL . '/' . $this->slug . '/' . $mahasiswaId . '/recap-' . $jenis;
+
+        $cetak = (string) ($_GET['cetak'] ?? '');
+        if ($cetak !== '') {
+            foreach ($docList as $doc) {
+                if ($doc['param'] === $cetak) {
+                    if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
+                        $this->load->view($doc['view'], [
+                            'slug'      => $this->slug,
+                            'menuKey'   => 'komite',
+                            'mahasiswa' => $rekap['header'] ?? [],
+                            'rekap'     => $rekap,
+                            'backUrl'   => $recapUrl,
+                        ]);
+                        return;
+                    }
+                    header('Location: ' . $recapUrl);
+                    exit();
+                }
+            }
+        }
+
         $this->load->view('views/komite/pembahasanSkripsi/recap.php', [
-            'slug'       => $this->slug,
-            'menuKey'    => 'komite',
-            'jenisRekap' => $jenis,
-            'rekap'      => $rekap,
+            'slug'          => $this->slug,
+            'menuKey'       => 'komite',
+            'jenisRekap'    => $jenis,
+            'rekap'         => $rekap,
+            'dokumenStatus' => $dokumenStatus,
+            'recapBaseUrl'  => $recapUrl,
         ]);
     }
 

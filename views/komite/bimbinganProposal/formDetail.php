@@ -72,6 +72,16 @@ $achievement = trim((string) ($session['capaian'] ?? ''));
                             <?= nl2br($escape($achievement !== '' ? $achievement : 'Belum ada rencana pencapaian.')) ?>
                         </div>
                     </div>
+
+                    <?php if (!empty($session['has_bukti_foto']) && !empty($session['logbook_id'])): ?>
+                        <div class="mt-3">
+                            <label class="form-label fw-semibold small mb-1">Foto Bukti Bimbingan</label>
+                            <div>
+                                <img src="<?= $escape(BASE_URL . '/komite/bimbingan-proposal/' . (int) $session['logbook_id'] . '/foto') ?>"
+                                     alt="Foto bukti bimbingan" class="img-fluid rounded-3 border" style="max-height: 280px;">
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </section>
             </div>
         </div>

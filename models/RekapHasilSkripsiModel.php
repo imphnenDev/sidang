@@ -160,6 +160,7 @@ class RekapHasilSkripsiModel
                     s.jam_selesai,
                     s.lokasi,
                     s.status AS status_sidang,
+                    COALESCE(s.batas_hari_revisi, 10) AS batas_hari_revisi,
                     s.waktu_finalisasi,
                     pa.tahun_ajaran,
                     pa.semester,
@@ -189,7 +190,7 @@ class RekapHasilSkripsiModel
                ))
                LEFT JOIN topik t ON t.id = pb.topik_id
               WHERE " . implode(' AND ', $where) . "
-              ORDER BY s.tanggal DESC, s.id DESC
+              ORDER BY s.id DESC
               LIMIT 1"
         );
         $stmt->execute($params);

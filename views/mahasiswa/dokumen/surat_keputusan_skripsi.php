@@ -10,8 +10,9 @@ $dewan   = $rekap['dewan'] ?? [];
 
 $ketuaSidang      = $dewan[0] ?? ['nama' => '', 'nip' => ''];
 $tglSidang        = $header['tanggal'] ?? null;
+$batasHariRevisi  = max(1, (int) ($header['batas_hari_revisi'] ?? 10));
 $tglPart          = DokumenSidangHelper::parseBagianTanggal($tglSidang);
-$batasPart        = DokumenSidangHelper::addWorkingDaysParts($tglSidang, 10);
+$batasPart        = DokumenSidangHelper::addWorkingDaysParts($tglSidang, $batasHariRevisi);
 $kodeProdi        = DokumenSidangHelper::resolveKodeProdi($header, $mahasiswa);
 $tahunSurat       = !empty($tglPart['tahun']) && ctype_digit((string) $tglPart['tahun']) ? $tglPart['tahun'] : date('Y');
 
@@ -267,7 +268,7 @@ $docTitle = 'Surat Keputusan Sidang Skripsi - ' . $namaMhs;
             tanggal <span class="f9-fill"><?= $e($batasPart['tanggal']) ?></span>,
             bulan <span class="f9-fill" style="min-width: 110px;"><?= $e($batasPart['bulan']) ?></span>,
             tahun <span class="f9-fill" style="min-width: 68px;"><?= $e($batasPart['tahun']) ?></span>,
-            yaitu <strong>10 hari kerja</strong> setelah tanggal pelaksanaan sidang.
+            yaitu <strong><?= (int) $batasHariRevisi ?> hari kerja</strong> setelah tanggal pelaksanaan sidang.
         </li>
         <li>
             Jika revisi tidak dipenuhi sampai batas waktu pada poin (1), putusan ini dinyatakan <strong>batal</strong> dan teruji harus mengikuti sidang ulang pada periode sidang yang ditentukan.

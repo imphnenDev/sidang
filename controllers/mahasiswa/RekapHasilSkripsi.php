@@ -27,11 +27,12 @@ class RekapHasilSkripsi
         $rekap             = $this->model->getRekapSkripsiByMahasiswaId((int) $mhs['id']);
         $statusInfo        = $this->resolveStatusInfo($rekap);
         $tanggalSidang     = $rekap['header']['tanggal'] ?? null;
+        $batasHariRevisi   = max(1, (int) ($rekap['header']['batas_hari_revisi'] ?? 10));
         $tanggalFormatted  = $this->formatTanggalIndonesia($tanggalSidang);
-        $batasRevisi       = $this->addWorkingDaysFormatted($tanggalSidang, 10);
+        $batasRevisi       = $this->addWorkingDaysFormatted($tanggalSidang, $batasHariRevisi);
         $beritaAcaraStatus = DokumenSidangHelper::cekKelengkapanBeritaAcaraSkripsi($rekap, $mhs);
 
-        if (($_GET['cetak'] ?? '') === 'berita-acara') {
+        if (isset($_GET['cetak']) && $_GET['cetak'] !== '') {
             header('Location: ' . BASE_URL . '/mahasiswa/rekap-hasil-skripsi');
             exit();
         }
@@ -44,6 +45,7 @@ class RekapHasilSkripsi
             'statusInfo'        => $statusInfo,
             'tanggalFormatted'  => $tanggalFormatted,
             'batasRevisi'       => $batasRevisi,
+            'batasHariRevisi'   => $batasHariRevisi,
             'beritaAcaraStatus' => $beritaAcaraStatus,
         ]);
     }

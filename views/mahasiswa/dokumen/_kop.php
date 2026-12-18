@@ -88,12 +88,12 @@ $docTitle = $docTitle ?? 'Dokumen Sidang';
         padding: 0;
     }
     .kop-logo-cell {
-        width: 84px;
+        width: 112px;
         text-align: left;
     }
     .kop-logo-cell img {
-        width: 78px;
-        height: 78px;
+        width: 104px;
+        height: 104px;
         object-fit: contain;
         display: block;
     }
@@ -103,7 +103,7 @@ $docTitle = $docTitle ?? 'Dokumen Sidang';
         line-height: 1.22;
     }
     .kop-spacer-cell {
-        width: 84px;
+        width: 112px;
     }
     .kop-line-1 {
         font-size: 11pt;

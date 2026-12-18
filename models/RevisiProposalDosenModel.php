@@ -155,6 +155,7 @@ class RevisiProposalDosenModel
                        s.jam_selesai,
                        s.lokasi,
                        s.status AS status_sidang,
+                       s.waktu_finalisasi,
                        m.nama,
                        m.nim,
                        pr.kode AS kode_prodi,
@@ -347,12 +348,7 @@ class RevisiProposalDosenModel
                        COALESCE(NULLIF(pb.sub_judul, ''), '') AS sub_judul,
                        COALESCE(NULLIF(pb.abstrak, ''), '') AS abstrak,
                        COALESCE(NULLIF(pb.studi_kasus, ''), '') AS studi_kasus,
-                       EXISTS (
-                           SELECT 1 FROM penguji_sidang pj_accept
-                            WHERE pj_accept.sidang_id = ps.sidang_id
-                              AND pj_accept.dosen_id = {$dosenId}
-                              AND pj_accept.peran_penguji = 'ketua_penguji'
-                       ) AS can_accept,
+                       0 AS can_accept,
                        " . $this->statusRevisiCase('menunggu');
     }
 

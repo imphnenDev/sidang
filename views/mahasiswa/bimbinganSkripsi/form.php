@@ -2,9 +2,10 @@
 // ====================================================================
 // MODAL DETAIL, TAMBAH LOGBOOK & KONFIRMASI AJUKAN SIDANG SKRIPSI
 // ====================================================================
-$page     = $page ?? ['label' => 'Skripsi', 'syarat_label' => 'Sidang Skripsi', 'route' => 'bimbingan-skripsi'];
-$sessions = $sessions ?? [];
-$e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$page       = $page ?? ['label' => 'Skripsi', 'syarat_label' => 'Sidang Skripsi', 'route' => 'bimbingan-skripsi'];
+$sessions   = $sessions ?? [];
+$reportLink = trim((string) ($reportLink ?? ''));
+$e          = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 ?>
 
 <!-- ===================== MODAL DETAIL BIMBINGAN SKRIPSI ===================== -->
@@ -72,7 +73,7 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                     <?php if (!empty($session['has_bukti_foto'])): ?>
                                         <div class="mt-3">
                                             <div class="small text-secondary mb-1">Foto Bukti Bimbingan</div>
-                                            <img src="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/foto/' . (int) $session['logbook_id']) ?>"
+                                            <img src="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/' . (int) $session['logbook_id'] . '/foto') ?>"
                                                  alt="Foto bukti bimbingan" class="img-fluid rounded-3 border" style="max-height: 280px;">
                                         </div>
                                     <?php endif; ?>
@@ -243,11 +244,92 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
     </div>
 </div>
 
+<!-- ===================== MODAL LINK LAPORAN SKRIPSI ===================== -->
+<div class="modal fade" id="modalLinkLaporan" tabindex="-1" aria-labelledby="modalLinkLaporanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+            <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST">
+                <input type="hidden" name="action_type" value="link_laporan">
+
+                <div class="modal-header px-4 py-3 border-0 bg-primary">
+                    <h5 class="modal-title fw-semibold text-white mb-0" id="modalLinkLaporanLabel">Link File Laporan Skripsi</h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body bg-white p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-primary" for="field-link-laporan-stage">
+                            Link File Laporan Skripsi <span class="text-danger">*</span>
+                        </label>
+                        <input type="url" id="field-link-laporan-stage" name="link_laporan"
+                               class="form-control form-control-custom"
+                               value="<?= $e($reportLink) ?>"
+                               placeholder="https://drive.google.com/file/d/..." required>
+                        <div class="form-text small text-secondary">
+                            Masukkan tautan langsung ke file dokumen laporan yang dapat diakses oleh dosen pembimbing dan penguji.
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sidang px-4">Simpan Link</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== MODAL KONFIRMASI AJUKAN SIDANG SKRIPSI ===================== -->
+<div class="modal fade" id="modalKonfirmasiAjukan" tabindex="-1" aria-labelledby="modalKonfirmasiAjukanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+            <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST">
+                <input type="hidden" name="action_type" value="ajukan">
+                <input type="hidden" name="link_file" value="<?= $e($reportLink) ?>">
+
+                <div class="modal-header px-4 py-3 border-0 bg-primary">
+                    <h5 class="modal-title fw-semibold text-white mb-0" id="modalKonfirmasiAjukanLabel">Konfirmasi</h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body bg-white p-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="mhs-stat-icon mhs-icon-blue rounded-circle flex-shrink-0">
+                            <i class="bi bi-exclamation-triangle fs-5"></i>
+                        </div>
+
+                        <div class="flex-grow-1">
+                            <p class="fw-medium text-dark mb-1">
+                                Apakah Anda yakin ingin mengajukan <strong>Sidang Skripsi</strong> kepada dosen pembimbing?
+                            </p>
+                            <p class="text-muted small mb-0">
+                                Pengajuan beserta link file laporan akan dikirim untuk ditinjau dan disetujui oleh dosen pembimbing Anda.
+                            </p>
+                        </div>
+                    </div>
+
+                    <?php if ($reportLink !== ''): ?>
+                        <div class="mt-3 p-3 bg-light border rounded-3">
+                            <div class="small text-secondary mb-1">Link File Laporan yang Diajukan:</div>
+                            <a href="<?= $e($reportLink) ?>" target="_blank" rel="noopener noreferrer" class="small fw-semibold text-break"><?= $e($reportLink) ?></a>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="submit" class="btn btn-sidang px-4">YA</button>
+                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">TIDAK</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
 (() => {
     const cacheKey = 'bimbingan-logbook-cache:' + <?= json_encode((string) ($page['route'] ?? 'bimbingan-skripsi')) ?>;
-    const cacheable = ['field-materi-pembahasan', 'field-capaian', 'field-link-laporan',
-        'materiPerbaikan', 'capaianPerbaikan', 'field-link-file'];
+    const cacheable = ['field-materi-pembahasan', 'field-capaian', 'materiPerbaikan', 'capaianPerbaikan', 'field-link-laporan-stage'];
     const save = () => {
         const values = {};
         cacheable.forEach((id) => {
@@ -265,7 +347,9 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
         }
         cacheable.forEach((id) => {
             const field = document.getElementById(id);
-            if (field && values[id] !== undefined) field.value = values[id];
+            if (field && values[id] !== undefined && (field.value === '' || id !== 'field-link-laporan-stage')) {
+                field.value = values[id];
+            }
         });
     };
     document.addEventListener('input', save);
@@ -307,50 +391,3 @@ document.getElementById('modalPerbaikiLogbook')?.addEventListener('show.bs.modal
     document.getElementById('catatanDosenPerbaikan').textContent = trigger.dataset.catatan || 'Tidak ada catatan yang tersedia.';
 });
 </script>
-
-<!-- ===================== MODAL KONFIRMASI AJUKAN SIDANG SKRIPSI ===================== -->
-<div class="modal fade" id="modalKonfirmasiAjukan" tabindex="-1" aria-labelledby="modalKonfirmasiAjukanLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
-            <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST">
-                <input type="hidden" name="action_type" value="ajukan">
-
-                <div class="modal-header px-4 py-3 border-0 bg-primary">
-                    <h5 class="modal-title fw-semibold text-white mb-0" id="modalKonfirmasiAjukanLabel">Konfirmasi</h5>
-                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-
-                <div class="modal-body bg-white p-4">
-                    <div class="d-flex align-items-start gap-3">
-                        <div class="mhs-stat-icon mhs-icon-blue rounded-circle flex-shrink-0">
-                            <i class="bi bi-exclamation-triangle fs-5"></i>
-                        </div>
-
-                        <div class="flex-grow-1">
-                            <p class="fw-medium text-dark mb-1">
-                                Apakah Anda yakin ingin mengajukan <strong>Sidang Skripsi</strong> kepada dosen pembimbing?
-                            </p>
-                            <p class="text-muted small mb-0">
-                                Pengajuan akan dikirim untuk ditinjau dan disetujui oleh dosen pembimbing Anda.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="mt-4">
-                        <label class="form-label fw-semibold small text-primary" for="field-link-file">
-                            Link File Sidang Skripsi <span class="text-danger">*</span>
-                        </label>
-                        <input type="url" id="field-link-file" name="link_file"
-                               class="form-control form-control-custom"
-                               placeholder="https://..." required>
-                    </div>
-
-                    <div class="d-flex justify-content-end gap-2 mt-4">
-                        <button type="submit" class="btn btn-sidang px-4">YA</button>
-                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">TIDAK</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>

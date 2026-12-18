@@ -1020,7 +1020,7 @@ class DasborModel
                     GROUP_CONCAT(m.nama ORDER BY m.nama SEPARATOR ', ') AS peserta,
                     GROUP_CONCAT(m.nim ORDER BY m.nama SEPARATOR ', ') AS nim
                FROM sidang s
-               JOIN kelompok k ON k.id = s.kelompok_id
+               LEFT JOIN kelompok k ON k.id = s.kelompok_id
                LEFT JOIN peserta_sidang ps ON ps.sidang_id = s.id
                LEFT JOIN mahasiswa m ON m.id = ps.mahasiswa_id
               GROUP BY s.id, s.jenis_sidang, s.tanggal, s.jam_mulai, s.jam_selesai, s.lokasi, s.status, k.nama_kelompok

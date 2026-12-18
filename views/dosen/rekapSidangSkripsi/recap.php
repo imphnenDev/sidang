@@ -31,11 +31,12 @@ $tanggalTimestamp = !empty($tanggalSidang) ? strtotime($tanggalSidang) : false;
 $tanggalFormatted = $tanggalTimestamp
     ? date('j', $tanggalTimestamp) . ' ' . $bulan[(int) date('n', $tanggalTimestamp)] . ' ' . date('Y', $tanggalTimestamp)
     : '-';
+$batasHariRevisi = max(1, (int) ($header['batas_hari_revisi'] ?? 10));
 $batasRevisi = '-';
 if (!empty($tanggalSidang)) {
     $tanggal = new DateTimeImmutable((string) $tanggalSidang);
     $hariKerja = 0;
-    while ($hariKerja < 10) {
+    while ($hariKerja < $batasHariRevisi) {
         $tanggal = $tanggal->modify('+1 day');
         if ((int) $tanggal->format('N') <= 5) {
             $hariKerja++;
@@ -47,15 +48,8 @@ require_once __DIR__ . '/../../../core/DokumenSidangHelper.php';
 $mahasiswa = $header;
 $showBeritaAcara = false;
 $showMahasiswaData = true;
+$showNilai = true;
 $pageTitle = 'Rekap Hasil Sidang Skripsi';
-$pesertaId = (int) ($pesertaId ?? ($header['peserta_sidang_id'] ?? 0));
-$dokumenStatus = $dokumenStatus ?? DokumenSidangHelper::evaluateSkripsiDokumen($rekap);
-$dokumenDownloadHtml = $pesertaId > 0
-    ? DokumenSidangHelper::renderDownloadButtons(
-        DokumenSidangHelper::getSkripsiDokumenList(),
-        $dokumenStatus,
-        BASE_URL . '/' . $slug . '/' . $pesertaId
-    )
-    : '';
+$dokumenDownloadHtml = '';
 
 require __DIR__ . '/../../mahasiswa/rekapHasilSkripsi/index.php';

@@ -39,7 +39,7 @@ function checkProposal($condition, string $message): void
     }
 }
 
-function renderProposalPage($dapatMengajukanUlang, $status)
+function renderProposalPage($dapatMengajukanUlang, $status, $reportLink = 'https://example.com/?file=laporan-proposal')
 {
     $advisor = ['nama' => 'Pembimbing'];
     $completedCount = 3;

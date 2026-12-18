@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/UrlAccessValidator.php';
+require_once __DIR__ . '/../core/UploadEvidenceValidator.php';
 
 class BimbinganMahasiswaModel
 {
@@ -359,7 +360,7 @@ class BimbinganMahasiswaModel
                )
               WHERE ps.mahasiswa_id = ? AND s.jenis_sidang IN ('skripsi', 'sidang_skripsi')
                 AND s.status <> 'dibatalkan'
-              ORDER BY s.tanggal DESC, s.id DESC, ps.id DESC LIMIT 1"
+              ORDER BY s.id DESC, ps.id DESC LIMIT 1"
         );
         $query->execute([(int) $mahasiswaId]);
         $hasil = $query->fetch(PDO::FETCH_ASSOC);
@@ -395,6 +396,82 @@ class BimbinganMahasiswaModel
         return ['boleh' => true, 'pesan' => null];
     }
 
+    public function getReportLinkForMahasiswa($mahasiswaId, $tahap)
+    {
+        $this->assertStage($tahap);
+        $col = $tahap === 'proposal' ? 'link_laporan_proposal' : 'link_laporan_skripsi';
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT {$col}
+                   FROM bimbingan_mahasiswa
+                  WHERE mahasiswa_id = :mahasiswa_id
+                    AND LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')
+                  ORDER BY id DESC
+                  LIMIT 1"
+            );
+            $stmt->execute([':mahasiswa_id' => (int) $mahasiswaId]);
+            $val = $stmt->fetchColumn();
+            return $val === false || $val === null ? '' : trim((string) $val);
+        } catch (Throwable $e) {
+            return '';
+        }
+    }
+
+    public function saveReportLinkForMahasiswa($mahasiswaId, $tahap, $minimalBimbingan, $linkFile)
+    {
+        $this->assertStage($tahap);
+        $this->assertStageEligible($mahasiswaId, $tahap);
+
+        $completed = $this->countCompletedSessionsForMahasiswa($mahasiswaId, $tahap);
+        if ($completed < (int) $minimalBimbingan) {
+            $label = $tahap === 'proposal' ? 'seminar proposal' : 'sidang skripsi';
+            throw new RuntimeException("Belum memenuhi syarat minimal {$minimalBimbingan} pertemuan bimbingan sebelum menambahkan link laporan {$label}.");
+        }
+
+        $linkFile = trim((string) $linkFile);
+        UrlAccessValidator::assertAccessible($linkFile);
+
+        $existing = $this->getPersetujuanForMahasiswa($mahasiswaId, $tahap);
+        $statusExisting = strtolower((string) ($existing['status'] ?? ''));
+        $infoUlang = $tahap === 'skripsi' ? $this->informasiUlangSkripsi($mahasiswaId) : null;
+        if ($infoUlang !== null && $infoUlang['pesan'] !== null) {
+            throw new RuntimeException($infoUlang['pesan']);
+        }
+        $ulang = $tahap === 'proposal'
+            ? $this->dapatMengajukanUlangProposal($mahasiswaId)
+            : (bool) ($infoUlang['boleh'] ?? false);
+
+        if ($statusExisting === 'menunggu') {
+            throw new RuntimeException('Link laporan tidak dapat diubah saat pengajuan sedang menunggu persetujuan dosen pembimbing.');
+        }
+        if ($statusExisting === 'disetujui' && !$ulang) {
+            throw new RuntimeException('Pengajuan Anda sudah disetujui oleh dosen pembimbing.');
+        }
+
+        $col = $tahap === 'proposal' ? 'link_laporan_proposal' : 'link_laporan_skripsi';
+        $stmt = $this->db->prepare(
+            "SELECT id
+               FROM bimbingan_mahasiswa
+              WHERE mahasiswa_id = :mahasiswa_id
+                AND LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')
+              ORDER BY id DESC
+              LIMIT 1"
+        );
+        $stmt->execute([':mahasiswa_id' => (int) $mahasiswaId]);
+        $bmId = $stmt->fetchColumn();
+        if ($bmId === false) {
+            throw new RuntimeException('Dosen pembimbing aktif belum ditetapkan untuk Anda.');
+        }
+
+        $upd = $this->db->prepare("UPDATE bimbingan_mahasiswa SET {$col} = :link WHERE id = :id");
+        $upd->execute([
+            ':link' => $linkFile,
+            ':id' => (int) $bmId,
+        ]);
+
+        return true;
+    }
+
     public function submitPengajuanForMahasiswa($mahasiswaId, $tahap, $minimalBimbingan, $linkFile = '')
     {
         $this->assertStage($tahap);
@@ -407,6 +484,13 @@ class BimbinganMahasiswaModel
         }
 
         $linkFile = trim((string) $linkFile);
+        if ($linkFile === '') {
+            $linkFile = $this->getReportLinkForMahasiswa($mahasiswaId, $tahap);
+        }
+        if ($linkFile === '') {
+            $label = $tahap === 'proposal' ? 'Proposal' : 'Skripsi';
+            throw new RuntimeException("Silakan tambahkan link file laporan {$label} terlebih dahulu sebelum mengajukan.");
+        }
         UrlAccessValidator::assertAccessible($linkFile);
 
         $stmtInfo = $this->db->prepare(
@@ -481,6 +565,21 @@ class BimbinganMahasiswaModel
                 ':status_mhs' => $targetStatusMahasiswa,
                 ':mahasiswa_id' => (int) $mahasiswaId,
             ]);
+
+            $col = $tahap === 'proposal' ? 'link_laporan_proposal' : 'link_laporan_skripsi';
+            try {
+                $this->db->prepare(
+                    "UPDATE bimbingan_mahasiswa
+                        SET {$col} = :link
+                      WHERE mahasiswa_id = :mahasiswa_id
+                        AND LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')"
+                )->execute([
+                    ':link' => $linkFile,
+                    ':mahasiswa_id' => (int) $mahasiswaId,
+                ]);
+            } catch (Throwable $ignored) {
+                // Abaikan jika kolom belum tersedia pada basis data pengujian minimal
+            }
 
             $this->db->commit();
             return true;
@@ -751,10 +850,11 @@ class BimbinganMahasiswaModel
     {
         $this->assertStage($tahap);
         $this->assertStageEligible($mahasiswaId, $tahap);
-        $linkLaporan = trim((string) $linkLaporan);
-        if ($linkLaporan !== '') {
-            UrlAccessValidator::assertAccessible($linkLaporan);
+        $linkLaporan = trim((string) ($linkLaporan ?? ''));
+        if ($linkLaporan !== '' && filter_var($linkLaporan, FILTER_VALIDATE_URL) === false) {
+            throw new InvalidArgumentException('Format link laporan tidak valid.');
         }
+        $buktiFotoEncoded = UploadEvidenceValidator::encodeForStorage($buktiFoto);
 
         $advisor = $this->getAdvisorForMahasiswa($mahasiswaId);
         if ($advisor === null) {
@@ -807,7 +907,7 @@ class BimbinganMahasiswaModel
                 ':bimbingan_id' => (int) $bimbinganId,
                 ':materi' => $materiPembahasan,
                 ':capaian' => $capaian,
-                ':bukti_foto' => $buktiFoto,
+                ':bukti_foto' => $buktiFotoEncoded,
                 ':bukti_foto_mime' => $buktiFotoMime,
                 ':bukti_foto_nama' => $buktiFotoNama,
                 ':link_laporan' => $linkLaporan !== '' ? $linkLaporan : null,

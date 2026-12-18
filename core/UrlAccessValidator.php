@@ -34,6 +34,7 @@ class UrlAccessValidator
         curl_close($curl);
 
         if ($status >= 200 && $status < 400) {
+            self::assertFileResourceUrl($url);
             return;
         }
 
@@ -54,11 +55,26 @@ class UrlAccessValidator
             curl_close($curl);
 
             if ($status >= 200 && $status < 400) {
+                self::assertFileResourceUrl($url);
                 return;
             }
         }
 
+        if (in_array($status, [401, 403], true)) {
+            throw new RuntimeException('Link file tidak dapat diakses publik (HTTP ' . $status . '). Pastikan izin berbagi file diatur agar dapat dilihat oleh dosen.');
+        }
+
         $detail = $error !== '' ? ': ' . $error : '';
         throw new RuntimeException('Link file tidak dapat diakses (HTTP ' . $status . ')' . $detail);
+    }
+
+    private static function assertFileResourceUrl(string $url): void
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+        $query = trim((string) parse_url($url, PHP_URL_QUERY));
+        if ($host === '' || ($path === '' && $query === '')) {
+            throw new InvalidArgumentException('Link wajib mengarah langsung ke file atau dokumen laporan, bukan hanya halaman utama situs.');
+        }
     }
 }

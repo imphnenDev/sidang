@@ -31,16 +31,14 @@ $dokumenStatus = $dokumenStatus ?? [];
                     <span class="badge rounded-pill badge-nonaktif fw-semibold align-self-start">Ditolak</span>
                 <?php endif; ?>
             </div>
-            <?php if ($pesertaId > 0): ?>
-                <div class="d-flex flex-wrap gap-2">
-                    <?= DokumenSidangHelper::renderDownloadButtons(
-                        DokumenSidangHelper::getProposalDokumenList(),
-                        $dokumenStatus,
-                        BASE_URL . '/' . $slug . '/' . $pesertaId
-                    ) ?>
-                </div>
-            <?php endif; ?>
         </div>
+
+        <?php if (!empty($flash['message'])): ?>
+            <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
+                <?= $e($flash['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
 
         <div id="content" class="main-content">
 

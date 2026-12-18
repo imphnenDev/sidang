@@ -68,7 +68,17 @@ class PenilaianProposalModel
                     COALESCE(dp.nama, '') AS dosen_pembimbing,
                     COALESCE(topik.nama, '') AS topik,
                     COALESCE(pembahasan.judul, '') AS judul,
-                    COALESCE(pembahasan.sub_judul, '') AS sub_judul
+                    COALESCE(pembahasan.sub_judul, '') AS sub_judul,
+                    COALESCE(
+                        (SELECT pds_m.link_file
+                           FROM pendaftaran_sidang pds_m
+                          WHERE pds_m.mahasiswa_id = ps.mahasiswa_id
+                            AND pds_m.jenis_sidang = 'proposal'
+                            AND TRIM(COALESCE(pds_m.link_file, '')) <> ''
+                          ORDER BY pds_m.id DESC
+                          LIMIT 1),
+                        ''
+                    ) AS link_file
                FROM peserta_sidang ps
                JOIN sidang s ON s.id = ps.sidang_id
                JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
@@ -901,7 +911,17 @@ class PenilaianProposalModel
                     m.nama,
                     m.nim,
                     CONCAT(prodi.nama, ' (', prodi.kode, ')') AS program_studi,
-                    COALESCE(kelas.nama, '') AS kelas
+                    COALESCE(kelas.nama, '') AS kelas,
+                    COALESCE(
+                        (SELECT pds_m.link_file
+                           FROM pendaftaran_sidang pds_m
+                          WHERE pds_m.mahasiswa_id = ps.mahasiswa_id
+                            AND pds_m.jenis_sidang = 'proposal'
+                            AND TRIM(COALESCE(pds_m.link_file, '')) <> ''
+                          ORDER BY pds_m.id DESC
+                          LIMIT 1),
+                        ''
+                    ) AS link_file
                FROM peserta_sidang ps
                JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                JOIN program_studi prodi ON prodi.id = m.program_studi_id

@@ -71,7 +71,7 @@ class PembagianBimbingan
         try {
             $ok = $this->model->createPembagianBimbingan($dosenId, $mahasiswaIds);
             if ($ok) {
-                $msg = 'Pembagian bimbingan berhasil ditetapkan dan menunggu persetujuan (ACC) dosen pembimbing.';
+                $msg = 'Pembagian bimbingan berhasil ditetapkan dan langsung aktif.';
                 try {
                     require_once __DIR__ . '/../../core/NotificationMailer.php';
                     $mailRes = NotificationMailer::sendPembagianBimbingan($dosenId, $mahasiswaIds, false);
@@ -85,6 +85,8 @@ class PembagianBimbingan
             } else {
                 $this->flash('warning', 'Pastikan pengajuan sudah diterima, mahasiswa belum memiliki pembimbing, dan dosen yang dipilih memiliki role Pembimbing aktif.');
             }
+        } catch (\RuntimeException $e) {
+            $this->flash('danger', $e->getMessage());
         } catch (\Throwable $e) {
             error_log($e);
             $this->flash('danger', 'Terjadi kesalahan. Silakan coba lagi.');
@@ -105,9 +107,7 @@ class PembagianBimbingan
             $ok = $this->model->updatePembagianBimbingan((int) $id, $mahasiswaIds);
             if ($ok) {
                 $addedIds = $this->model->getLastAddedMahasiswaIds();
-                $msg = !empty($addedIds)
-                    ? 'Pembagian bimbingan berhasil diperbarui. Penugasan mahasiswa baru menunggu persetujuan (ACC) dosen pembimbing.'
-                    : 'Pembagian bimbingan berhasil diperbarui.';
+                $msg = 'Pembagian bimbingan berhasil diperbarui.';
                 if (!empty($addedIds)) {
                     try {
                         require_once __DIR__ . '/../../core/NotificationMailer.php';
@@ -123,6 +123,8 @@ class PembagianBimbingan
             } else {
                 $this->flash('warning', 'Pastikan pengajuan sudah diterima, mahasiswa baru belum memiliki pembimbing, dan dosen yang dipilih memiliki role Pembimbing aktif.');
             }
+        } catch (\RuntimeException $e) {
+            $this->flash('danger', $e->getMessage());
         } catch (\Throwable $e) {
             error_log($e);
             $this->flash('danger', 'Terjadi kesalahan. Silakan coba lagi.');

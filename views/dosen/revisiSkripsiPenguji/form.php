@@ -167,19 +167,6 @@ $e    = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                         </div>
                     </div>
 
-                    <!-- ---------- Dokumen Sidang Skripsi ---------- -->
-                    <div class="card border bg-white shadow-sm rounded-3 p-4 mt-3">
-                        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Dokumen Sidang Skripsi</h6>
-                        <div class="d-flex flex-wrap gap-2">
-                            <?= DokumenSidangHelper::renderDownloadButtons(
-                                DokumenSidangHelper::getSkripsiDokumenList(),
-                                $item['dokumen_status'] ?? [],
-                                BASE_URL . '/' . $slug . '/' . (int) $item['id'],
-                                true
-                            ) ?>
-                        </div>
-                    </div>
-
                 </div>
 
                 <!-- FOOTER MODAL -->

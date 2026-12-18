@@ -87,8 +87,11 @@ foreach ($pilihanMahasiswa as $pmItem) {
 /* ── render: satu tombol pilihan di dropdown dosen ── */
 $renderPilihanDosen = function ($dosen) use ($e, $waitingCountByDosen) {
     $dosenId   = (int) $dosen['dosen_id'];
+    $keahlian  = trim((string) ($dosen['keahlian'] ?? ''));
+    $terpakai  = (int) ($dosen['terpakai'] ?? 0);
+    $kuota     = (int) ($dosen['kuota_bimbingan'] ?? 10);
     $label     = $dosen['dosen'] . ' (NIP: ' . $dosen['nip'] . ')';
-    $pencarian = $dosen['dosen'] . ' ' . $dosen['nip'];
+    $pencarian = $dosen['dosen'] . ' ' . $dosen['nip'] . ' ' . $keahlian;
     $waitingCount = (int) ($waitingCountByDosen[$dosenId] ?? 0);
     ?>
     <button type="button"
@@ -101,13 +104,20 @@ $renderPilihanDosen = function ($dosen) use ($e, $waitingCountByDosen) {
             data-search="<?= $e($pencarian) ?>">
         <div class="d-flex justify-content-between align-items-center gap-2">
             <span class="fw-medium"><?= $e($dosen['dosen']) ?></span>
-            <?php if ($waitingCount > 0): ?>
-                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">
-                    Dipilih <?= $waitingCount ?> mhs
+            <div class="d-flex gap-1 align-items-center">
+                <span class="badge rounded-pill <?= $terpakai >= $kuota ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary' ?> fw-semibold">
+                    Kuota <?= $terpakai ?>/<?= $kuota ?>
                 </span>
-            <?php endif; ?>
+                <?php if ($waitingCount > 0): ?>
+                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold">
+                        Dipilih <?= $waitingCount ?> mhs
+                    </span>
+                <?php endif; ?>
+            </div>
         </div>
-        <small class="d-block text-secondary">NIP: <?= $e($dosen['nip']) ?></small>
+        <small class="d-block text-secondary">
+            NIP: <?= $e($dosen['nip']) ?><?= $keahlian !== '' ? ' &bull; Keahlian: ' . $e($keahlian) : '' ?>
+        </small>
     </button>
     <?php
 };

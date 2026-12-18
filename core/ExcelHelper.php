@@ -448,13 +448,14 @@ class ExcelHelper
      */
     private static function parseXmlSpreadsheet(string $xmlContent): array
     {
-        $xml = @simplexml_load_string($xmlContent);
+        $xml = @simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NONET);
         if ($xml === false) {
             throw new Exception("Format file XML Spreadsheet tidak valid.");
         }
 
+        $ssNs = 'urn:schemas-microsoft-com:office:spreadsheet';
         // Daftarkan namespace ss
-        $xml->registerXPathNamespace('ss', 'urn:schemas-microsoft-com:office:spreadsheet');
+        $xml->registerXPathNamespace('ss', $ssNs);
         $tables = $xml->xpath('//ss:Worksheet[1]//ss:Table');
 
         if (empty($tables)) {
@@ -462,7 +463,7 @@ class ExcelHelper
         }
 
         $table = $tables[0];
-        $table->registerXPathNamespace('ss', 'urn:schemas-microsoft-com:office:spreadsheet');
+        $table->registerXPathNamespace('ss', $ssNs);
         $xmlRows = $table->xpath('ss:Row');
 
         if (empty($xmlRows)) {
@@ -471,14 +472,31 @@ class ExcelHelper
 
         $rawRows = [];
         foreach ($xmlRows as $r) {
-            $r->registerXPathNamespace('ss', 'urn:schemas-microsoft-com:office:spreadsheet');
+            $r->registerXPathNamespace('ss', $ssNs);
             $cells = $r->xpath('ss:Cell');
             $rowVals = [];
+            $colIdx = 0;
             foreach ($cells as $c) {
-                $c->registerXPathNamespace('ss', 'urn:schemas-microsoft-com:office:spreadsheet');
+                $cellAttrs = $c->attributes($ssNs);
+                if (isset($cellAttrs['Index'])) {
+                    $targetIdx = max(0, ((int) $cellAttrs['Index']) - 1);
+                    while ($colIdx < $targetIdx) {
+                        $rowVals[$colIdx] = '';
+                        $colIdx++;
+                    }
+                }
+                $c->registerXPathNamespace('ss', $ssNs);
                 $data = $c->xpath('ss:Data');
-                $val = !empty($data) ? (string) $data[0] : '';
-                $rowVals[] = trim($val);
+                $val = !empty($data) ? trim((string) $data[0]) : '';
+                if (!empty($data)) {
+                    $dataAttrs = $data[0]->attributes($ssNs);
+                    $dataType = (string) ($dataAttrs['Type'] ?? '');
+                    if ($dataType === 'DateTime' && preg_match('/^(\d{4}-\d{2}-\d{2})T/', $val, $dm)) {
+                        $val = $dm[1];
+                    }
+                }
+                $rowVals[$colIdx] = $val;
+                $colIdx++;
             }
             if (!empty(array_filter($rowVals, fn($v) => $v !== ''))) {
                 $rawRows[] = $rowVals;

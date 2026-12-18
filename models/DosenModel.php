@@ -409,6 +409,14 @@ class DosenModel
                 $skipped++;
                 continue;
             }
+            if (!preg_match('/^[0-9]{8,30}$/', $nip)) {
+                $errors[] = "Baris {$barisKe} (NIP {$nip}): Format NIP harus terdiri dari 8-30 digit angka.";
+                continue;
+            }
+            if ((function_exists('mb_strlen') ? mb_strlen($keahlian, 'UTF-8') : strlen($keahlian)) > 500) {
+                $errors[] = "Baris {$barisKe} (NIP {$nip}): Keahlian maksimal 500 karakter.";
+                continue;
+            }
 
             if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $email = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nip)) . '@sidang.ac.id';
@@ -433,15 +441,6 @@ class DosenModel
                 $existingId = $cek->fetchColumn();
 
                 if ($existingId) {
-                    $this->update($existingId, [
-                        'nip'             => $nip,
-                        'nama'            => $nama,
-                        'keahlian'        => $keahlian,
-                        'email'           => $email,
-                        'kuota_bimbingan' => $kuotaInt,
-                        'status'          => $status,
-                        'roles'           => $roles,
-                    ]);
                     $skipped++;
                 } else {
                     $payload = [

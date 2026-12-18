@@ -126,6 +126,18 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                             <span class="student-info-label">Judul</span>
                             <span class="student-info-value"><?= $e($pesertaTerpilih['judul'] ?: '-') ?></span>
                         </div>
+                        <div class="student-info-item student-info-project">
+                            <span class="student-info-label">Link File Skripsi</span>
+                            <span class="student-info-value text-break">
+                                <?php if (!empty($pesertaTerpilih['link_file'])): ?>
+                                    <a href="<?= $e($pesertaTerpilih['link_file']) ?>" target="_blank" rel="noopener noreferrer">
+                                        <?= $e($pesertaTerpilih['link_file']) ?>
+                                    </a>
+                                <?php else: ?>
+                                    -
+                                <?php endif; ?>
+                            </span>
+                        </div>
                     </div>
                 </div>
 

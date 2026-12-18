@@ -251,6 +251,15 @@ if (is_file($formFile)) {
                             <div class="bp-modal-grid">
                                 <div class="bp-modal-field full"><small>Uraian Bimbingan &amp; Catatan Diskusi</small><?= $e($entry['diskusi']) ?></div>
                                 <div class="bp-modal-field full"><small>Rencana pencapaian</small><?= $e($entry['rencana'] ?: '-') ?></div>
+                                <?php if (!empty($entry['has_bukti_foto'])): ?>
+                                    <div class="bp-modal-field full">
+                                        <small>Foto Bukti Bimbingan</small>
+                                        <div class="mt-2">
+                                            <img src="<?= $e(BASE_URL . '/dosen/' . $routeSlug . '/' . (int) $entry['id'] . '/foto') ?>"
+                                                 alt="Foto bukti bimbingan" class="img-fluid rounded-3 border" style="max-height: 280px;">
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                                 <?php if ($entry['catatan_dosen'] !== ''): ?>
                                     <div class="bp-modal-field full"><small>Catatan dosen</small><?= nl2br($e($entry['catatan_dosen'])) ?></div>
                                 <?php endif; ?>

@@ -171,23 +171,32 @@ $docTitle = 'Berita Acara Proposal Skripsi - ' . $namaMhs;
     <div class="f3-pelaksana-title">Bertindak sebagai pelaksana :</div>
 
     <table class="f3-pelaksana">
+        <?php
+            $renderApprovalCell = static function ($anggota) use ($e) {
+                if (!empty($anggota['approved'])) {
+                    $waktu = !empty($anggota['waktu_approval']) ? ' (' . $e($anggota['waktu_approval']) . ')' : '';
+                    return '<span style="font-size: 9pt; font-weight: 700;">Disetujui Digital' . $waktu . '</span>';
+                }
+                return 'Tanda tangan <span class="ttd-line"></span>';
+            };
+        ?>
         <tr>
             <td class="role">1. Ketua / Penguji &ndash; 1</td>
             <td class="sep">:</td>
             <td class="nama"><div class="nama-line"><?= $e($penguji1['nama'] ?? '') ?></div></td>
-            <td class="ttd">Tanda tangan <span class="ttd-line"></span></td>
+            <td class="ttd"><?= $renderApprovalCell($penguji1) ?></td>
         </tr>
         <tr>
             <td class="role">2. Penguji &ndash; 2</td>
             <td class="sep">:</td>
             <td class="nama"><div class="nama-line"><?= $e($penguji2['nama'] ?? '') ?></div></td>
-            <td class="ttd">Tanda tangan <span class="ttd-line"></span></td>
+            <td class="ttd"><?= $renderApprovalCell($penguji2) ?></td>
         </tr>
         <tr>
             <td class="role">3. Penguji &ndash; 3</td>
             <td class="sep">:</td>
             <td class="nama"><div class="nama-line"><?= $e($penguji3['nama'] ?? '') ?></div></td>
-            <td class="ttd">Tanda tangan <span class="ttd-line"></span></td>
+            <td class="ttd"><?= $renderApprovalCell($penguji3) ?></td>
         </tr>
         <tr>
             <td class="role">4. Pembimbing &ndash;1</td>
@@ -196,6 +205,26 @@ $docTitle = 'Berita Acara Proposal Skripsi - ' . $namaMhs;
             <td class="ttd">Tanda tangan <span class="ttd-line"></span></td>
         </tr>
     </table>
+
+    <?php
+        $catatanApprovalList = [];
+        foreach ([['Ketua / Penguji 1', $penguji1], ['Penguji 2', $penguji2], ['Penguji 3', $penguji3]] as [$labelP, $dataP]) {
+            $catP = trim((string) ($dataP['catatan_approval'] ?? ''));
+            if ($catP !== '') {
+                $catatanApprovalList[] = ['label' => $labelP, 'nama' => $dataP['nama'] ?? '', 'catatan' => $catP];
+            }
+        }
+    ?>
+    <?php if (!empty($catatanApprovalList)): ?>
+        <div style="margin-top: 12px; font-size: 10pt;">
+            <div style="font-weight: 700; margin-bottom: 4px;">Catatan Approval Dewan Penguji :</div>
+            <ul style="margin: 0; padding-left: 18px;">
+                <?php foreach ($catatanApprovalList as $catItem): ?>
+                    <li><strong><?= $e($catItem['label']) ?> (<?= $e($catItem['nama']) ?>):</strong> <?= nl2br($e($catItem['catatan'])) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
 
     <div class="f3-depok">
         Depok, <?= $e($tglPart['lengkap']) ?>

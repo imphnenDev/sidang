@@ -175,20 +175,12 @@ if (is_file($formFile)) {
                                             <td class="py-2 text-center">
                                                 <?php if (($row['hasil'] ?? '') === 'tidak_lulus'): ?>
                                                     <span class="badge rounded-pill badge-nonaktif fw-semibold">Ditolak</span>
-                                                <?php elseif (!$isSelesai && !empty($row['can_accept'])): ?>
-                                                    <button type="button" class="btn btn-sm px-3 js-accept-btn"
-                                                            style="color: #fff; background-color: var(--success); border-color: var(--success);"
-                                                            data-id="<?= htmlspecialchars($row['id']) ?>"
-                                                            data-nama="<?= htmlspecialchars($row['nama'] ?? '') ?>"
-                                                            data-nim="<?= htmlspecialchars($row['nim'] ?? '') ?>"
-                                                            data-bs-toggle="modal"
-                                                            data-bs-target="#modalTerimaRevisiProposal">
-                                                        Terima
-                                                    </button>
                                                 <?php elseif ($isSelesai): ?>
                                                     <span class="badge rounded-pill badge-aktif fw-semibold">
                                                         <i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Diterima
                                                     </span>
+                                                <?php else: ?>
+                                                    <span class="text-muted small">Persetujuan oleh Pembimbing</span>
                                                 <?php endif; ?>
                                             </td>
                                         </tr>

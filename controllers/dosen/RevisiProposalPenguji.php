@@ -78,43 +78,6 @@ class RevisiProposalPenguji
 
     public function detail($id)
     {
-        $dosenId = $this->resolveDosenId();
-        if ($dosenId === false) {
-            return;
-        }
-
-        $pesertaId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($pesertaId === false || $pesertaId === null || $pesertaId < 1) {
-            http_response_code(404);
-            echo '404 - Data proposal tidak ditemukan';
-            return;
-        }
-
-        $rekap = $this->rekapModel->getRekapProposalByPesertaSidangIdForDosen($pesertaId, $dosenId, 'penguji', false);
-        if ($rekap === null) {
-            http_response_code(404);
-            echo '404 - Data proposal tidak ditemukan';
-            return;
-        }
-
-        $dokumenStatus = DokumenSidangHelper::evaluateProposalDokumen($rekap);
-        $cetak = (string) ($_GET['cetak'] ?? '');
-        foreach (DokumenSidangHelper::getProposalDokumenList() as $doc) {
-            if ($doc['param'] === $cetak) {
-                if (!empty($dokumenStatus[$doc['key']]['lengkap'])) {
-                    $this->load->view($doc['view'], [
-                        'slug'      => $this->slug,
-                        'menuKey'   => 'dosen',
-                        'mahasiswa' => $rekap['header'] ?? [],
-                        'rekap'     => $rekap,
-                        'backUrl'   => BASE_URL . '/' . $this->slug,
-                    ]);
-                    return;
-                }
-                break;
-            }
-        }
-
         header('Location: ' . BASE_URL . '/' . $this->slug);
         exit();
     }
