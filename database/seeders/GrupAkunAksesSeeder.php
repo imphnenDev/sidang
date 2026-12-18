@@ -5,19 +5,20 @@ class RoleSeederComponent extends Seeder
     public function run()
     {
         $find = $this->db->prepare('SELECT id FROM role WHERE nama = ? LIMIT 1');
-        $insert = $this->db->prepare('INSERT INTO role (id, nama, deskripsi) VALUES (?, ?, ?)');
+        $insert = $this->db->prepare('INSERT INTO role (id, nama, deskripsi, status, authority_level) VALUES (?, ?, ?, ?, ?)');
         $nextId = (int) $this->db->query('SELECT COALESCE(MAX(id), 0) FROM role')->fetchColumn();
 
         $roles = [
-            ['mahasiswa', 'Pengguna dengan akses mahasiswa'],
-            ['dosen', 'Dosen (pembimbing/penguji ditentukan oleh penugasan)'],
-            ['komite', 'Pengelola administrasi sistem'],
+            ['mahasiswa', 'Pengguna dengan akses mahasiswa', 'aktif', 40],
+            ['dosen', 'Dosen (pembimbing/penguji ditentukan oleh penugasan)', 'aktif', 40],
+            ['komite', 'Pengelola administrasi sistem', 'aktif', 80],
+            ['superadmin', 'Otoritas tertinggi untuk pengelolaan sistem', 'aktif', 100],
         ];
 
-        foreach ($roles as [$name, $description]) {
+        foreach ($roles as [$name, $description, $status, $authorityLevel]) {
             $find->execute([$name]);
             if ($find->fetchColumn() === false) {
-                $insert->execute([++$nextId, $name, $description]);
+                $insert->execute([++$nextId, $name, $description, $status, $authorityLevel]);
             }
         }
     }
@@ -39,11 +40,12 @@ class AkunSeederComponent extends Seeder
         foreach (['001', '002', '003', '004', '005', '006'] as $kode) {
             $username = 'demo.dosen' . $kode;
             $rows[] = [
-                'username'    => $username,
-                'email'       => $username . '@example.invalid',
-                'password'    => $password,
-                'tipe_profil' => 'dosen',
-                'status'      => 'aktif',
+                'username'             => $username,
+                'email'                => $username . '@example.invalid',
+                'password'             => $password,
+                'password_must_change' => 0,
+                'tipe_profil'          => 'dosen',
+                'status'               => 'aktif',
             ];
         }
 
@@ -52,11 +54,12 @@ class AkunSeederComponent extends Seeder
                   '2507411013', '2507411014'] as $nim) {
             $username = 'demo.mhs' . $nim;
             $rows[] = [
-                'username'    => $username,
-                'email'       => $username . '@example.invalid',
-                'password'    => $password,
-                'tipe_profil' => 'mahasiswa',
-                'status'      => 'aktif',
+                'username'             => $username,
+                'email'                => $username . '@example.invalid',
+                'password'             => $password,
+                'password_must_change' => 0,
+                'tipe_profil'          => 'mahasiswa',
+                'status'               => 'aktif',
             ];
         }
 

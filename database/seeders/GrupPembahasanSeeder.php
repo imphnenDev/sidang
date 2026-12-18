@@ -221,8 +221,8 @@ class ReferensiPembahasanSeederComponent extends Seeder
                     'jenis'     => 'nasional',
                 ],
                 [
-                    'referensi' => 'Santoso, B., & Setiawan, A. (2023). Sistem Monitoring Kualitas Udara Berbasis pisau ESP32 dan Dashboard Web. Jurnal Rekayasa Elektrika, 19(2), 89-97.',
-                    'link'      => 'https://doi.org/10.17529/jre.v19i2.28913',
+                    'referensi' => 'Kurniawan, D., & Putra, R. A. (2023). Kalibrasi Sensor Gas MQ-135 untuk Pemantauan Kualitas Udara dalam Ruangan Berbasis IoT. Jurnal Pengembangan Teknologi Informasi dan Ilmu Komputer (JPTIIK), 7(4), 1620-1628.',
+                    'link'      => 'https://j-ptiik.ub.ac.id/index.php/j-ptiik/article/view/12456',
                     'jenis'     => 'nasional',
                 ],
                 [

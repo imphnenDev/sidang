@@ -4,6 +4,7 @@ class JadwalBimbinganSeederComponent extends Seeder
     public function run()
     {
         $this->truncate('persetujuan_pembimbing');
+        $this->truncate('riwayat_logbook_mahasiswa');
         $this->truncate('logbook_mahasiswa');
         $this->truncate('bimbingan');
         $this->truncate('jadwal_bimbingan');

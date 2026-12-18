@@ -140,6 +140,35 @@ class JadwalKegiatanSeederComponent extends Seeder
     }
 }
 
+class GedungSeederComponent extends Seeder
+{
+    public function run()
+    {
+        $this->truncate('ruangan');
+        $this->truncate('gedung');
+
+        $this->insert('gedung', [
+            ['kode' => 'TIK', 'nama' => 'Gedung Jurusan Teknik Informatika dan Komputer', 'status' => 'aktif'],
+        ], false);
+    }
+}
+
+class RuanganSeederComponent extends Seeder
+{
+    public function run()
+    {
+        $this->truncate('ruangan');
+
+        $gedungTikId = $this->idOf('gedung', 'kode', 'TIK');
+
+        $this->insert('ruangan', [
+            ['gedung_id' => $gedungTikId, 'nama' => 'Ruang Seminar TIK 1', 'kapasitas' => 30, 'status' => 'aktif'],
+            ['gedung_id' => $gedungTikId, 'nama' => 'Ruang Seminar TIK 2', 'kapasitas' => 30, 'status' => 'aktif'],
+            ['gedung_id' => $gedungTikId, 'nama' => 'Ruang Sidang Skripsi TIK', 'kapasitas' => 20, 'status' => 'aktif'],
+        ], false);
+    }
+}
+
 class GrupMasterAkademikSeeder extends Seeder
 {
     public function run()
@@ -148,6 +177,8 @@ class GrupMasterAkademikSeeder extends Seeder
         (new JurusanSeederComponent())->run();
         (new ProgramStudiSeederComponent())->run();
         (new KelasSeederComponent())->run();
+        (new GedungSeederComponent())->run();
+        (new RuanganSeederComponent())->run();
         (new JadwalKegiatanSeederComponent())->run();
         (new AturanTahapSeederComponent())->run();
         (new AturanKompenSeederComponent())->run();

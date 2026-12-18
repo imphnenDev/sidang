@@ -44,6 +44,7 @@ class SidangSeederComponent extends Seeder
         // Dikosongkan lebih dulu, anak lebih dulu, karena memiliki FK ke sidang.
         $this->truncate('revisi');
         $this->truncate('riwayat_penilaian');
+        $this->truncate('penilaian_skripsi_terkunci');
         $this->truncate('penilaian_sidang');
         $this->truncate('peserta_sidang');
         $this->truncate('penguji_sidang');
@@ -183,7 +184,7 @@ class PesertaSidangSeederComponent extends Seeder
         ['nim' => '2507411002'],
         ['nim' => '2507411008'],
         ['nim' => '2507411010'],
-        ['nim' => '2507411005'], // Eka
+        ['nim' => '2507411005', 'belum_sidang' => true], // Eka
     ];
 
     public function run()
@@ -327,34 +328,30 @@ class PenilaianSidangSeederComponent extends Seeder
 class RevisiSeederComponent extends Seeder
 {
     // Revisi hanya diisi oleh ketua penguji (satu revisi per peserta). status = 'diterima'.
-    // tipe: 'mayor' (perbaikan substansi) atau 'minor' (perbaikan penulisan).
+    // tipe: 'Revisi Alat/Program Aplikasi Skripsi' atau 'Revisi Laporan Skripsi'.
     private $mahasiswa = [
         [
             'nim'           => '2507411001',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
-', 'catatan' => 'Perjelas rumusan masalah dan tujuan penelitian pada Bab I agar sejalan dengan metode yang dipilih.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi', 'catatan' => 'Perjelas rumusan masalah dan tujuan penelitian pada Bab I agar sejalan dengan metode yang dipilih.'],
             ],
         ],
         [
             'nim'           => '2507411002',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
-', 'catatan' => 'Tambahkan skenario pengujian dan parameter evaluasi pada metode penelitian.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi', 'catatan' => 'Tambahkan skenario pengujian dan parameter evaluasi pada metode penelitian.'],
             ],
         ],
         [
             'nim'           => '2507411008',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
-', 'catatan' => 'Rinci diagram arsitektur dan alur kerja sistem pada Bab III.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi', 'catatan' => 'Rinci diagram arsitektur dan alur kerja sistem pada Bab III.'],
             ],
         ],
         [
             'nim'           => '2507411010',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
-', 'catatan' => 'Perkuat tinjauan pustaka dan jelaskan perbedaan penelitian ini dengan penelitian terdahulu.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi', 'catatan' => 'Perkuat tinjauan pustaka dan jelaskan perbedaan penelitian ini dengan penelitian terdahulu.'],
             ],
         ],
     ];
@@ -483,7 +480,7 @@ class SidangSkripsiSeederComponent extends Seeder
             'nim'           => '2507411008',
             'tanggal'       => '2027-06-17',
             'jam_mulai'     => '09:00:00',
-            'jam_selesai'   => '23:00:00',
+            'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Sidang Skripsi TIK',
             // Pembimbing Hendra = Andi (...011), jadi tidak boleh menjadi penguji
             'penguji'       => [

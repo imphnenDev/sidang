@@ -4,27 +4,55 @@ class AdminSeederComponent extends Seeder
 {
     public function run()
     {
-        $username = 'admin';
-        $password = 'admin123';   // GANTI sebelum dipakai di server sungguhan
+        $accounts = [
+            [
+                'username'    => 'admin',
+                'email'       => 'admin@sidang.com',
+                'password'    => 'admin123',   // GANTI sebelum dipakai di server sungguhan
+                'tipe_profil' => 'komite',
+                'role'        => 'komite',
+                'komite_nama' => 'Admin TIK',
+            ],
+            [
+                'username'    => 'superadmin',
+                'email'       => 'superadmin@sidang.pnj.ac.id',
+                'password'    => 'SuperAdmin#2026',   // GANTI sebelum dipakai di server sungguhan
+                'tipe_profil' => 'superadmin',
+                'role'        => 'superadmin',
+                'komite_nama' => null,
+            ],
+        ];
 
-        $cek = $this->db->prepare('SELECT id FROM akun WHERE username = ?');
-        $cek->execute([$username]);
+        $cek = $this->db->prepare('SELECT id FROM akun WHERE username = ? LIMIT 1');
+        $insAkun = $this->db->prepare(
+            'INSERT INTO akun (username, email, password, password_must_change, tipe_profil, status) VALUES (?, ?, ?, 0, ?, ?)'
+        );
+        $insKomite = $this->db->prepare('INSERT INTO komite (akun_id, nama) VALUES (?, ?)');
+        $insRole = $this->db->prepare('INSERT INTO akun_role (akun_id, role_id) VALUES (?, ?)');
 
-        if ($cek->fetchColumn() !== false) {
-            echo "    (akun '{$username}' sudah ada, dilewati)\n";
-            return;
+        foreach ($accounts as $acc) {
+            $cek->execute([$acc['username']]);
+            if ($cek->fetchColumn() !== false) {
+                echo "    (akun '{$acc['username']}' sudah ada, dilewati)\n";
+                continue;
+            }
+
+            $insAkun->execute([
+                $acc['username'],
+                $acc['email'],
+                password_hash($acc['password'], PASSWORD_DEFAULT),
+                $acc['tipe_profil'],
+                'aktif',
+            ]);
+            $akunId = $this->db->lastInsertId();
+
+            if ($acc['komite_nama'] !== null) {
+                $insKomite->execute([$akunId, $acc['komite_nama']]);
+            }
+
+            $roleId = $this->idOf('role', 'nama', $acc['role']);
+            $insRole->execute([$akunId, $roleId]);
         }
-
-        $stmt = $this->db->prepare('INSERT INTO akun (username, email, password, tipe_profil) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$username, 'admin@sidang.com', password_hash($password, PASSWORD_DEFAULT), 'komite']);
-        $akunId = $this->db->lastInsertId();
-
-        $stmt2 = $this->db->prepare('INSERT INTO komite (akun_id, nama) VALUES (?, ?)');
-        $stmt2->execute([$akunId, 'Admin TIK']);
-
-        $roleId = $this->idOf('role', 'nama', 'komite');
-        $stmt3 = $this->db->prepare('INSERT INTO akun_role (akun_id, role_id) VALUES (?, ?)');
-        $stmt3->execute([$akunId, $roleId]);
     }
 }
 

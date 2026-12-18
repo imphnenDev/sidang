@@ -71,27 +71,32 @@ class PilihanDosenSeederComponent extends Seeder
         $dosen2 = $this->idOf('dosen', 'nip', $nipBudi);
         $dosen3 = $this->idOf('dosen', 'nip', $nipRudi);
 
-        $daftarPendaftaran = [
-            'Kelompok Demo Pendaftaran 2026',
-            'Kelompok Demo Pendaftaran 2026 B',
-            'Kelompok Demo Pendaftaran 2026 C',
-            'Kelompok Demo Pendaftaran 2026 D',
-            'Pendaftaran Individu Alya',
-            'Pendaftaran Individu Fajar',
-            'Pendaftaran Individu Gita',
-            'Pendaftaran Individu Hendra',
+        $pendaftar = [
+            'Kelompok Demo Pendaftaran 2026'   => ['2507411002', '2507411004'],
+            'Kelompok Demo Pendaftaran 2026 B' => ['2507411003', '2507411005'],
+            'Kelompok Demo Pendaftaran 2026 C' => ['2507411009', '2507411010'],
+            'Kelompok Demo Pendaftaran 2026 D' => ['2507411011', '2507411012'],
+            'Pendaftaran Individu Alya'        => ['2507411001'],
+            'Pendaftaran Individu Fajar'       => ['2507411006'],
+            'Pendaftaran Individu Gita'        => ['2507411007'],
+            'Pendaftaran Individu Hendra'      => ['2507411008'],
         ];
 
-        // Setiap pendaftaran memilih tepat 3 dosen (3 baris di tabel pilihan_dosen)
+        // Setiap mahasiswa memilih tepat 3 dosen (3 baris per mahasiswa di tabel pilihan_dosen)
         $pilihanDosenRows = [];
-        foreach ($daftarPendaftaran as $namaPendaftaran) {
+        foreach ($pendaftar as $namaPendaftaran => $nims) {
             $pendaftaranId = PendaftaranSeederComponent::idForApplication($namaPendaftaran);
 
-            foreach ([$dosen1, $dosen2, $dosen3] as $dId) {
-                $pilihanDosenRows[] = [
-                    'pendaftaran_id' => $pendaftaranId,
-                    'dosen_id'       => $dId,
-                ];
+            foreach ($nims as $nim) {
+                $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
+
+                foreach ([$dosen1, $dosen2, $dosen3] as $dId) {
+                    $pilihanDosenRows[] = [
+                        'pendaftaran_id' => $pendaftaranId,
+                        'mahasiswa_id'   => $mahasiswaId,
+                        'dosen_id'       => $dId,
+                    ];
+                }
             }
         }
         $this->insert('pilihan_dosen', $pilihanDosenRows, false);
@@ -131,7 +136,7 @@ class PendaftaranPembahasanSeederComponent extends Seeder
 
         $this->insert('pendaftaran_pembahasan', $rows, false);
 
-        // Kelompok D dan Individu Gita tetap berstatus 'draft', sisanya 'diterima'
+        // Kelompok D dan Individu Gita tetap berstatus 'diajukan', sisanya 'diterima'
         $pendaftaranDiterima = [
             'Kelompok Demo Pendaftaran 2026',
             'Kelompok Demo Pendaftaran 2026 B',
@@ -206,6 +211,7 @@ class PendaftaranSidangSeederComponent extends Seeder
         // dikosongkan lebih dulu, anak lebih dulu, karena memiliki FK ke pendaftaran_sidang.
         $this->truncate('revisi');
         $this->truncate('riwayat_penilaian');
+        $this->truncate('penilaian_skripsi_terkunci');
         $this->truncate('penilaian_sidang');
         $this->truncate('peserta_sidang');
         $this->truncate('penguji_sidang');
