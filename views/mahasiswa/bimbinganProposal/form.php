@@ -140,10 +140,7 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                        data-max-manual-date="<?= $e(date('Y-m-d')) ?>"
                                        required>
                             </div>
-                        </div>
-                        <div class="form-text small text-secondary">
-                            Format tanggal pelaksanaan bimbingan bersama dosen pembimbing.
-                        </div>
+                        </div>                        
                     </div>
 
                     <div class="mb-3">
