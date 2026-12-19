@@ -549,15 +549,18 @@ class NotificationMailer
                  m.nama  AS nama_mhs,
                  a_mhs.email AS email_mhs,
                  d.nama  AS nama_dosen,
-                 j.tanggal,
-                 TIME_FORMAT(j.jam_mulai,'%H:%i')  AS jam_mulai,
-                 TIME_FORMAT(j.jam_selesai,'%H:%i') AS jam_selesai
+                 COALESCE(b.tanggal_bimbingan, j.tanggal) AS tanggal,
+                 CASE
+                     WHEN b.jadwal_bimbingan_id IS NULL THEN 'Di luar jadwal'
+                     ELSE CONCAT(TIME_FORMAT(j.jam_mulai,'%H:%i'), ' - ',
+                                 TIME_FORMAT(j.jam_selesai,'%H:%i'), ' WIB')
+                 END AS waktu
                FROM logbook_mahasiswa l
                JOIN bimbingan b ON b.id = l.bimbingan_id
                JOIN mahasiswa m ON m.id = b.mahasiswa_id
                JOIN akun a_mhs  ON a_mhs.id = m.akun_id
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-               JOIN dosen d     ON d.id = j.dosen_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               JOIN dosen d     ON d.id = COALESCE(b.dosen_id, j.dosen_id)
               WHERE l.id = :id LIMIT 1"
         );
         $stmt->execute([':id' => $logbookId]);
@@ -580,7 +583,7 @@ class NotificationMailer
             [
                 'Status'            => $statusLabel,
                 'Tanggal Bimbingan' => $tgl,
-                'Waktu'             => $row['jam_mulai'] . ' – ' . $row['jam_selesai'] . ' WIB',
+                'Waktu'             => $row['waktu'],
                 'Materi'            => mb_substr($row['materi_pembahasan'], 0, 120),
                 'Catatan Dosen'     => $detailCatatan,
             ],

@@ -203,11 +203,11 @@ class MahasiswaBimbinganModel
                     COALESCE(SUM(EXISTS (
                         SELECT 1
                           FROM bimbingan b
-                          JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                          LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                          WHERE b.mahasiswa_id = supervised.mahasiswa_id
                            AND b.tahap = 'skripsi'
                            AND b.status = 'selesai'
-                           AND j.dosen_id = :progress_dosen_id
+                           AND COALESCE(b.dosen_id, j.dosen_id) = :progress_dosen_id
                     )), 0) AS bimbingan_skripsi_selesai,
                     COALESCE(SUM(EXISTS (
                         SELECT 1
@@ -219,11 +219,11 @@ class MahasiswaBimbinganModel
                     (
                         SELECT COUNT(DISTINCT b.mahasiswa_id)
                           FROM bimbingan b
-                          JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                          LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                           JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
                           JOIN ({$waitingStudents}) waiting_student
                             ON waiting_student.mahasiswa_id = b.mahasiswa_id
-                         WHERE j.dosen_id = :logbook_dosen_id
+                         WHERE COALESCE(b.dosen_id, j.dosen_id) = :logbook_dosen_id
                            AND l.status = 'menunggu'
                     ) AS menunggu_log,
                     (
@@ -316,9 +316,9 @@ class MahasiswaBimbinganModel
                                    SUM(b.tahap = 'skripsi' AND l.status = 'disetujui') AS skripsi_selesai,
                                    SUM(l.status = 'disetujui') AS total_selesai
                               FROM bimbingan b
-                              JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                              LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                               LEFT JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
-                             WHERE j.dosen_id = :logbook_dosen_id
+                             WHERE COALESCE(b.dosen_id, j.dosen_id) = :logbook_dosen_id
                              GROUP BY b.mahasiswa_id
                        ) bg ON bg.mahasiswa_id = m.id
                        LEFT JOIN pembahasan pb ON pb.id = (

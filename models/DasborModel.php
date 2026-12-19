@@ -328,19 +328,20 @@ class DasborModel
             "SELECT b.id,
                     b.tahap,
                     b.status,
-                    j.tanggal,
+                    COALESCE(b.tanggal_bimbingan, j.tanggal) AS tanggal,
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                     j.tempat,
                     j.mode_bimbingan AS mode,
                     d.nama AS nama_dosen
                FROM bimbingan b
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-               JOIN dosen d ON d.id = j.dosen_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               JOIN dosen d ON d.id = COALESCE(b.dosen_id, j.dosen_id)
               WHERE b.mahasiswa_id = :mahasiswa_id
                 AND b.status NOT IN ('ditolak', 'dibatalkan', 'selesai')
+                AND b.jadwal_bimbingan_id IS NOT NULL
                 AND (j.tanggal > CURDATE() OR (j.tanggal = CURDATE() AND j.jam_selesai >= CURTIME()))
-              ORDER BY j.tanggal ASC, j.jam_mulai ASC
+              ORDER BY COALESCE(b.tanggal_bimbingan, j.tanggal) ASC, j.jam_mulai ASC
               LIMIT 1"
         );
         $stmt->execute([':mahasiswa_id' => (int) $mahasiswaId]);
@@ -397,12 +398,12 @@ class DasborModel
 
         // 2. Jadwal bimbingan mahasiswa (non-ditolak/dibatalkan)
         $stmtBim = $this->db->prepare(
-            "SELECT DISTINCT j.tanggal, b.tahap
+            "SELECT DISTINCT COALESCE(b.tanggal_bimbingan, j.tanggal) AS tanggal, b.tahap
                FROM bimbingan b
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
               WHERE b.mahasiswa_id = :mahasiswa_id
                 AND b.status NOT IN ('ditolak', 'dibatalkan')
-              ORDER BY j.tanggal ASC"
+              ORDER BY COALESCE(b.tanggal_bimbingan, j.tanggal) ASC"
         );
         $stmtBim->execute([':mahasiswa_id' => (int) $mahasiswaId]);
         foreach ($stmtBim->fetchAll(PDO::FETCH_ASSOC) as $bim) {
@@ -500,15 +501,12 @@ class DasborModel
                     COUNT(DISTINCT b.mahasiswa_id) AS total_mhs
                FROM logbook_mahasiswa l
                JOIN bimbingan b ON b.id = l.bimbingan_id
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-               JOIN anggota_kelompok ak
-                 ON ak.mahasiswa_id = b.mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
-               JOIN dosen_pembimbing_kelompok dpk
-                 ON dpk.kelompok_id = ak.kelompok_id
-                AND dpk.dosen_id = j.dosen_id
-                AND dpk.status = 'aktif'
-              WHERE j.dosen_id = :dosen_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               JOIN bimbingan_mahasiswa bm
+                 ON bm.mahasiswa_id = b.mahasiswa_id
+                AND bm.dosen_id = COALESCE(b.dosen_id, j.dosen_id)
+                AND LOWER(TRIM(bm.status)) = 'aktif'
+              WHERE COALESCE(b.dosen_id, j.dosen_id) = :dosen_id
                 AND l.status = 'menunggu'"
         );
         $stmtLog->execute([':dosen_id' => $dosenId]);

@@ -278,10 +278,10 @@ class BimbinganProposal
             "SELECT COUNT(DISTINCT l.id)
                FROM logbook_mahasiswa l
                JOIN bimbingan b ON b.id = l.bimbingan_id
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
               WHERE b.mahasiswa_id = :mhs
                 AND b.tahap = :tahap
-                AND j.dosen_id = :dosen
+                AND COALESCE(b.dosen_id, j.dosen_id) = :dosen
                 AND l.status = 'disetujui'"
         );
         $stmt->execute([

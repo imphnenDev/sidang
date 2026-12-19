@@ -116,12 +116,15 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
 
             <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST"
                   enctype="multipart/form-data" class="d-flex flex-column overflow-hidden">
-                <input type="hidden" name="action_type" value="logbook">
+                <input type="hidden" name="action_type" id="field-logbook-action-type" value="logbook">
                 <input type="hidden" name="bimbingan_id" id="field-bimbingan-id" value="">
 
                 <div class="modal-body bg-white scroll-thin">
                     <div id="logbook-session-context" class="alert alert-info d-none">
                         Logbook untuk Bimbingan Ke-<strong id="logbook-session-number"></strong> pada <strong id="logbook-session-date"></strong>.
+                    </div>
+                    <div id="logbook-manual-context" class="alert alert-info d-none">
+                        Logbook ini akan dikirim ke dosen pembimbing aktif untuk ditinjau. Tahap mengikuti halaman yang sedang dibuka.
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-primary" for="field-tanggal-bimbingan">
@@ -134,6 +137,7 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                                        name="tanggal_bimbingan"
                                        class="form-control form-control-custom"
                                        value="<?= $e(date('Y-m-d')) ?>"
+                                       data-max-manual-date="<?= $e(date('Y-m-d')) ?>"
                                        required>
                             </div>
                         </div>
@@ -329,11 +333,21 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
 document.getElementById('modalTambahLogbook')?.addEventListener('show.bs.modal', function (event) {
     const trigger = event.relatedTarget;
     const bimbinganId = trigger?.dataset.bimbinganId || '';
+    const isManual = trigger?.dataset.manualLogbook === 'true';
     const dateField = document.getElementById('field-tanggal-bimbingan');
     const sessionField = document.getElementById('field-bimbingan-id');
     const sessionContext = document.getElementById('logbook-session-context');
+    const manualContext = document.getElementById('logbook-manual-context');
+    const actionField = document.getElementById('field-logbook-action-type');
+    const title = document.getElementById('modalTambahLogbookLabel');
 
-    sessionField.value = bimbinganId;
+    sessionField.value = isManual ? '' : bimbinganId;
+    actionField.value = isManual ? 'manual_logbook' : 'logbook';
+    if (isManual) {
+        dateField.max = dateField.dataset.maxManualDate;
+    } else {
+        dateField.removeAttribute('max');
+    }
     if (bimbinganId) {
         dateField.value = trigger.dataset.tanggal || dateField.defaultValue;
         dateField.readOnly = true;
@@ -345,6 +359,10 @@ document.getElementById('modalTambahLogbook')?.addEventListener('show.bs.modal',
         dateField.readOnly = false;
         sessionContext.classList.add('d-none');
     }
+    manualContext.classList.toggle('d-none', !isManual);
+    title.textContent = isManual
+        ? 'Formulir Tambah Logbook di Luar Jadwal'
+        : 'Formulir Tambah Logbook Bimbingan';
 });
 
 document.getElementById('modalPerbaikiLogbook')?.addEventListener('show.bs.modal', function (event) {

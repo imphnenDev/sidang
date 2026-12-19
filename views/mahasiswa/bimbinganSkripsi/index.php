@@ -217,9 +217,20 @@ if (is_file($formFile)) {
             <!-- ===================== DAFTAR SESI BIMBINGAN SKRIPSI ===================== -->
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="fw-bold text-primary mb-0"><?= $e($listTitle) ?></h5>
-                <small class="text-secondary">
-                    Total : <strong class="text-dark"><?= count($sessions) ?> Sesi Tercatat</strong>
-                </small>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <?php if ($canManageSkripsi && $advisor): ?>
+                        <button type="button"
+                                class="btn btn-outline-primary px-3"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalTambahLogbook"
+                                data-manual-logbook="true">
+                            <i class="bi bi-journal-plus me-1"></i>Tambah Logbook Mandiri
+                        </button>
+                    <?php endif; ?>
+                    <small class="text-secondary">
+                        Total : <strong class="text-dark"><?= count($sessions) ?> Sesi Tercatat</strong>
+                    </small>
+                </div>
             </div>
 
             <?php if (empty($sessions)): ?>

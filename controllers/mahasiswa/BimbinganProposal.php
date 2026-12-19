@@ -81,6 +81,10 @@ class BimbinganProposal
             $this->storeLogbook($page, $mahasiswaId);
             return;
         }
+        if ($actionType === 'manual_logbook') {
+            $this->storeManualLogbook($page, $mahasiswaId);
+            return;
+        }
         if ($actionType === 'ajukan') {
             $this->storePengajuan($page, $mahasiswaId);
             return;
@@ -170,6 +174,46 @@ class BimbinganProposal
         }
 
         $this->redirectWithFlash($page, 'success', 'Logbook bimbingan berhasil ditambahkan dan menunggu review dosen pembimbing.');
+    }
+
+    private function storeManualLogbook(array $page, $mahasiswaId)
+    {
+        $tanggal = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
+        $materi = trim((string) ($_POST['materi_pembahasan'] ?? ''));
+        $capaian = trim((string) ($_POST['capaian'] ?? ''));
+
+        if ($tanggal === '' || $materi === '' || $capaian === '') {
+            $this->redirectWithFlash($page, 'danger', 'Semua bidang bertanda bintang wajib diisi.');
+        }
+
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+        if (!$parsedDate || $parsedDate->format('Y-m-d') !== $tanggal) {
+            $this->redirectWithFlash($page, 'danger', 'Format tanggal bimbingan tidak valid.');
+        }
+
+        try {
+            $validated = UploadEvidenceValidator::validate(
+                is_array($_FILES['bukti_foto'] ?? null) ? $_FILES['bukti_foto'] : []
+            );
+            $this->model->createManualLogbookForMahasiswa(
+                $mahasiswaId,
+                $page['tahap'],
+                $tanggal,
+                $materi,
+                $capaian,
+                $validated['base64'],
+                $validated['mime'],
+                $validated['name']
+            );
+        } catch (Throwable $e) {
+            $this->redirectWithFlash($page, 'danger', 'Gagal menyimpan logbook mandiri. ' . $e->getMessage());
+        }
+
+        $this->redirectWithFlash(
+            $page,
+            'success',
+            'Logbook bimbingan di luar jadwal berhasil dikirim dan menunggu review dosen pembimbing.'
+        );
     }
 
     private function resubmitLogbook(array $page, $mahasiswaId)

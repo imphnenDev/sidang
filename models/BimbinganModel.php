@@ -48,10 +48,10 @@ class BimbinganModel
                                     COUNT(l.id) AS total_logbook,
                                     SUM(l.status = 'disetujui') AS terverifikasi
                                FROM bimbingan b
-                               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                                LEFT JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
                               WHERE b.tahap = :logbook_tahap
-                                AND j.dosen_id = :logbook_dosen_id
+                                AND COALESCE(b.dosen_id, j.dosen_id) = :logbook_dosen_id
                               GROUP BY b.mahasiswa_id
                          ) logbook ON logbook.mahasiswa_id = m.id";
         [$fromWhere, $params] = $this->studentDirectoryFromWhere($dosenId, $search, $logbookJoin);
@@ -154,10 +154,10 @@ class BimbinganModel
             $stmt = $this->db->prepare(
                 "UPDATE logbook_mahasiswa l
                    JOIN bimbingan b ON b.id = l.bimbingan_id
-                   JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                   LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                    JOIN bimbingan_mahasiswa bm
                      ON bm.mahasiswa_id = b.mahasiswa_id
-                    AND bm.dosen_id = j.dosen_id
+                    AND bm.dosen_id = COALESCE(b.dosen_id, j.dosen_id)
                     AND LOWER(TRIM(bm.status)) = 'aktif'
                     SET l.status = :status,
                         l.catatan_dosen = :catatan,
@@ -165,7 +165,7 @@ class BimbinganModel
                   WHERE l.id = :logbook_id
                     AND b.mahasiswa_id = :mahasiswa_id
                     AND b.tahap = :tahap
-                    AND j.dosen_id = :dosen_id
+                    AND COALESCE(b.dosen_id, j.dosen_id) = :dosen_id
                     AND l.status = 'menunggu'"
             );
             $stmt->execute([
@@ -186,13 +186,13 @@ class BimbinganModel
                 $complete = $this->db->prepare(
                     "UPDATE bimbingan b
                        JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
-                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                       LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                        SET b.status = 'selesai'
                      WHERE l.id = :logbook_id
                        AND l.status = 'disetujui'
                        AND b.mahasiswa_id = :mahasiswa_id
                        AND b.tahap = :tahap
-                       AND j.dosen_id = :dosen_id"
+                       AND COALESCE(b.dosen_id, j.dosen_id) = :dosen_id"
                 );
                 $complete->execute([
                     ':logbook_id' => (int) $logbookId,
@@ -411,17 +411,19 @@ class BimbinganModel
                     l.bukti_foto_mime,
                     l.bukti_foto_nama,
                     l.bukti_foto IS NOT NULL AS has_bukti_foto,
-                    j.tanggal AS tanggal_jadwal,
+                    b.jadwal_bimbingan_id,
+                    COALESCE(b.tanggal_bimbingan, j.tanggal) AS tanggal_jadwal,
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                     j.tempat
                FROM logbook_mahasiswa l
                JOIN bimbingan b ON b.id = l.bimbingan_id
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
               WHERE b.mahasiswa_id = :mahasiswa_id
                 AND b.tahap = :tahap
-                AND j.dosen_id = :dosen_id
-              ORDER BY j.tanggal, j.jam_mulai, l.waktu_pembuatan, l.id"
+                AND COALESCE(b.dosen_id, j.dosen_id) = :dosen_id
+              ORDER BY COALESCE(b.tanggal_bimbingan, j.tanggal),
+                       j.jam_mulai, l.waktu_pembuatan, l.id"
         );
         $stmt->execute([
             ':mahasiswa_id' => (int) $mahasiswaId,
@@ -453,9 +455,12 @@ class BimbinganModel
         $logbooks = [];
         foreach ($rows as $index => $row) {
             $scheduledAt = new DateTimeImmutable($row['tanggal_jadwal']);
+            $isManual = $row['jadwal_bimbingan_id'] === null;
             $status = strtolower((string) $row['status']);
-            $timeRange = $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB';
-            $location = $row['tempat'] ?: 'Lokasi belum ditentukan';
+            $timeRange = $isManual
+                ? 'Di luar jadwal'
+                : $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB';
+            $location = $isManual ? 'Di luar jadwal' : ($row['tempat'] ?: 'Lokasi belum ditentukan');
             $dayName = $weekdayNames[(int) $scheduledAt->format('N')];
             $monthNumber = (int) $scheduledAt->format('n');
             $year = $scheduledAt->format('Y');
@@ -490,6 +495,7 @@ class BimbinganModel
                 'tempat' => $location,
                 'waktu' => $timeRange,
                 'ruang' => $location,
+                'is_manual' => $isManual,
                 'ringkasan' => $row['materi_pembahasan'],
                 'diskusi' => $row['materi_pembahasan'],
                 'rencana' => $row['capaian'] ?? '',
@@ -515,9 +521,9 @@ class BimbinganModel
             "SELECT l.bukti_foto, l.bukti_foto_mime, l.bukti_foto_nama
                FROM logbook_mahasiswa l
                JOIN bimbingan b ON b.id = l.bimbingan_id
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
               WHERE l.id = :logbook_id
-                AND j.dosen_id = :dosen_id
+                AND COALESCE(b.dosen_id, j.dosen_id) = :dosen_id
                 AND l.bukti_foto IS NOT NULL
               LIMIT 1"
         );

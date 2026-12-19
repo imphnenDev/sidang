@@ -619,6 +619,7 @@ class BimbinganMahasiswaModel
 
         $stmt = $this->db->prepare(
             "SELECT b.id AS bimbingan_id,
+                    b.jadwal_bimbingan_id,
                     b.status AS bimbingan_status,
                     l.id AS logbook_id,
                     l.materi_pembahasan,
@@ -630,20 +631,21 @@ class BimbinganMahasiswaModel
                     l.bukti_foto_mime,
                     l.bukti_foto_nama,
                     l.bukti_foto IS NOT NULL AS has_bukti_foto,
-                    j.tanggal AS tanggal_jadwal,
+                    COALESCE(b.tanggal_bimbingan, j.tanggal) AS tanggal_jadwal,
                     TIME_FORMAT(j.jam_mulai, '%H:%i') AS jam_mulai,
                     TIME_FORMAT(j.jam_selesai, '%H:%i') AS jam_selesai,
                     j.tempat,
                     j.mode_bimbingan AS mode,
                     d.nama AS nama_dosen
                FROM bimbingan b
-               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-               JOIN dosen d ON d.id = j.dosen_id
+               LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               JOIN dosen d ON d.id = COALESCE(b.dosen_id, j.dosen_id)
                LEFT JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
               WHERE b.mahasiswa_id = :mahasiswa_id
                 AND b.tahap = :tahap
                 AND b.status NOT IN ('ditolak', 'dibatalkan')
-              ORDER BY j.tanggal ASC, j.jam_mulai ASC, l.waktu_pembuatan ASC, b.id ASC, l.id ASC"
+              ORDER BY COALESCE(b.tanggal_bimbingan, j.tanggal) ASC,
+                       j.jam_mulai ASC, l.waktu_pembuatan ASC, b.id ASC, l.id ASC"
         );
         $stmt->execute([
             ':mahasiswa_id' => (int) $mahasiswaId,
@@ -664,6 +666,7 @@ class BimbinganMahasiswaModel
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $index => $row) {
             $dates = $this->formatIndonesianDateParts($row['tanggal_jadwal']);
             $hasLogbook = $row['logbook_id'] !== null;
+            $isManual = $row['jadwal_bimbingan_id'] === null;
             $bookingStatus = strtolower((string) $row['bimbingan_status']);
             $statusRaw = $hasLogbook
                 ? strtolower((string) $row['logbook_status'])
@@ -697,9 +700,12 @@ class BimbinganMahasiswaModel
                 'tanggal_pendek' => $dates['short'],
                 'tanggal_lengkap' => $dates['full'],
                 'tanggal_jadwal' => $row['tanggal_jadwal'],
-                'waktu' => $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB',
-                'tempat' => $row['tempat'] ?: 'Lokasi belum ditentukan',
-                'mode' => $row['mode'] ?? 'offline',
+                'waktu' => $isManual
+                    ? 'Di luar jadwal'
+                    : $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB',
+                'tempat' => $isManual ? 'Di luar jadwal' : ($row['tempat'] ?: 'Lokasi belum ditentukan'),
+                'mode' => $isManual ? 'Mandiri' : ($row['mode'] ?? 'offline'),
+                'is_manual' => $isManual,
                 'nama_dosen' => $row['nama_dosen'],
                 'ringkasan' => $ringkasan,
                 'diskusi' => $materi,
@@ -715,6 +721,99 @@ class BimbinganMahasiswaModel
         }
 
         return $sessions;
+    }
+
+    public function createManualLogbookForMahasiswa(
+        $mahasiswaId,
+        $tahap,
+        $tanggal,
+        $materiPembahasan,
+        $capaian,
+        $buktiFoto,
+        $buktiFotoMime,
+        $buktiFotoNama
+    ) {
+        $this->assertStage($tahap);
+        $tanggal = trim((string) $tanggal);
+        $materiPembahasan = trim((string) $materiPembahasan);
+        $capaian = trim((string) $capaian);
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+        if (
+            !$parsedDate
+            || $parsedDate->format('Y-m-d') !== $tanggal
+            || $tanggal > date('Y-m-d')
+        ) {
+            throw new InvalidArgumentException('Tanggal bimbingan tidak valid atau berada di masa depan.');
+        }
+        if ($materiPembahasan === '' || $capaian === '') {
+            throw new InvalidArgumentException('Uraian bimbingan dan rencana pencapaian wajib diisi.');
+        }
+        $this->assertStageEligible($mahasiswaId, $tahap);
+
+        $this->db->beginTransaction();
+        try {
+            $lockStudent = $this->db->prepare(
+                'SELECT id FROM mahasiswa WHERE id = :mahasiswa_id FOR UPDATE'
+            );
+            $lockStudent->execute([':mahasiswa_id' => (int) $mahasiswaId]);
+            if ($lockStudent->fetchColumn() === false) {
+                throw new RuntimeException('Mahasiswa tidak ditemukan.');
+            }
+
+            $advisorStmt = $this->db->prepare(
+                "SELECT dosen_id
+                   FROM bimbingan_mahasiswa
+                  WHERE mahasiswa_id = :mahasiswa_id
+                    AND LOWER(TRIM(status)) = 'aktif'
+                  ORDER BY id DESC
+                  LIMIT 1
+                  FOR UPDATE"
+            );
+            $advisorStmt->execute([':mahasiswa_id' => (int) $mahasiswaId]);
+            $advisorId = $advisorStmt->fetchColumn();
+            if ($advisorId === false) {
+                throw new RuntimeException('Dosen pembimbing aktif belum ditetapkan.');
+            }
+
+            $bookingStmt = $this->db->prepare(
+                'INSERT INTO bimbingan
+                    (jadwal_bimbingan_id, dosen_id, tanggal_bimbingan, mahasiswa_id, tahap)
+                 VALUES (NULL, :dosen_id, :tanggal, :mahasiswa_id, :tahap)'
+            );
+            $bookingStmt->execute([
+                ':dosen_id' => (int) $advisorId,
+                ':tanggal' => $tanggal,
+                ':mahasiswa_id' => (int) $mahasiswaId,
+                ':tahap' => $tahap,
+            ]);
+            $bimbinganId = (int) $this->db->lastInsertId();
+
+            $logbookStmt = $this->db->prepare(
+                "INSERT INTO logbook_mahasiswa
+                    (bimbingan_id, materi_pembahasan, capaian, bukti_foto, bukti_foto_mime,
+                     bukti_foto_nama, status)
+                 VALUES
+                    (:bimbingan_id, :materi, :capaian, :bukti_foto, :bukti_foto_mime,
+                     :bukti_foto_nama, 'menunggu')"
+            );
+            $logbookStmt->execute([
+                ':bimbingan_id' => $bimbinganId,
+                ':materi' => $materiPembahasan,
+                ':capaian' => $capaian,
+                ':bukti_foto' => $buktiFoto,
+                ':bukti_foto_mime' => $buktiFotoMime,
+                ':bukti_foto_nama' => $buktiFotoNama,
+            ]);
+
+            $logbookId = (int) $this->db->lastInsertId();
+            $this->db->commit();
+            return $logbookId;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function getEvidenceForLogbook($mahasiswaId, $logbookId)
@@ -845,10 +944,10 @@ class BimbinganMahasiswaModel
                         l.waktu_verifikasi
                    FROM logbook_mahasiswa l
                    JOIN bimbingan b ON b.id = l.bimbingan_id
-                   JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                   LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                    JOIN bimbingan_mahasiswa bm
                      ON bm.mahasiswa_id = b.mahasiswa_id
-                    AND bm.dosen_id = j.dosen_id
+                    AND bm.dosen_id = COALESCE(b.dosen_id, j.dosen_id)
                     AND LOWER(TRIM(bm.status)) = 'aktif'
                   WHERE l.id = :logbook_id
                     AND b.mahasiswa_id = :mahasiswa_id

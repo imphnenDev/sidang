@@ -318,13 +318,14 @@ class NotifikasiModel
                         l.catatan_dosen,
                         COALESCE(l.waktu_verifikasi, l.waktu_pembuatan) AS event_time,
                         b.tahap,
-                        j.tanggal,
+                        COALESCE(b.tanggal_bimbingan, j.tanggal) AS tanggal,
                         d.nama AS nama_dosen
                    FROM logbook_mahasiswa l
                    JOIN bimbingan b ON b.id = l.bimbingan_id
-                   JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-                   JOIN dosen d ON d.id = j.dosen_id
+                   LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                   JOIN dosen d ON d.id = COALESCE(b.dosen_id, j.dosen_id)
                   WHERE b.mahasiswa_id = :mahasiswa_id
+                    AND COALESCE(b.dosen_id, j.dosen_id) IS NOT NULL
                     AND l.status IN ('disetujui', 'revisi')
                   ORDER BY event_time DESC, l.id DESC
                   LIMIT 8"
@@ -651,13 +652,13 @@ class NotifikasiModel
                             ) AS waktu_resubmit
                        FROM logbook_mahasiswa l
                        JOIN bimbingan b ON b.id = l.bimbingan_id
-                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                       LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                        JOIN mahasiswa m ON m.id = b.mahasiswa_id
                        JOIN bimbingan_mahasiswa bm
                          ON bm.mahasiswa_id = m.id
-                        AND bm.dosen_id = j.dosen_id
-                        AND bm.status = 'aktif'
-                      WHERE j.dosen_id = :dosen_id
+                        AND bm.dosen_id = COALESCE(b.dosen_id, j.dosen_id)
+                        AND LOWER(TRIM(bm.status)) = 'aktif'
+                      WHERE COALESCE(b.dosen_id, j.dosen_id) = :dosen_id
                         AND l.status = 'menunggu'
                       ORDER BY COALESCE(waktu_resubmit, l.waktu_pembuatan) DESC, l.id DESC
                       LIMIT 8"
@@ -680,13 +681,13 @@ class NotifikasiModel
                             NULL AS waktu_resubmit
                        FROM logbook_mahasiswa l
                        JOIN bimbingan b ON b.id = l.bimbingan_id
-                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                       LEFT JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                        JOIN mahasiswa m ON m.id = b.mahasiswa_id
                        JOIN bimbingan_mahasiswa bm
                          ON bm.mahasiswa_id = m.id
-                        AND bm.dosen_id = j.dosen_id
-                        AND bm.status = 'aktif'
-                      WHERE j.dosen_id = :dosen_id
+                        AND bm.dosen_id = COALESCE(b.dosen_id, j.dosen_id)
+                        AND LOWER(TRIM(bm.status)) = 'aktif'
+                      WHERE COALESCE(b.dosen_id, j.dosen_id) = :dosen_id
                         AND l.status = 'menunggu'
                       ORDER BY l.waktu_pembuatan DESC, l.id DESC
                       LIMIT 8"
