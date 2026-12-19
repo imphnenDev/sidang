@@ -52,7 +52,7 @@ class JadwalBimbinganSeederComponent extends Seeder
                 'jam_mulai'       => '13:00:00',
                 'jam_selesai'     => '17:30:00',
                 'tempat'          => 'Ruang Bimbingan Skripsi TIK',
-                'kuota_bimbingan' => 3,
+                'kuota_bimbingan' => 4,
                 'status'          => 'tersedia',
             ]], false);
         }
@@ -65,7 +65,7 @@ class BimbinganSeederComponent extends Seeder
     {
         $dosenAndi = $this->idOf('dosen', 'nip', '20390144503122011');
         $dosenBudi  = $this->idOf('dosen', 'nip', '20390144503122022');  
-        $nimAndi = ['2507411001','2507411002','2507411003','2507411004','2507411005','2507411008'];      
+        $nimAndi = ['2507411001','2507411002','2507411003','2507411004','2507411005','2507411008','2507411015'];
 
         foreach ($nimAndi as $nim) {
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
@@ -141,7 +141,7 @@ class BimbinganSeederComponent extends Seeder
         }
 
         //skripsi
-        $nimSkripsi = ['2507411001','2507411002','2507411008'];
+        $nimSkripsi = ['2507411001','2507411002','2507411008','2507411015'];
         $tanggalSkripsi = [
             '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05',
             '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10',
@@ -227,11 +227,13 @@ class PersetujuanPembimbingSeederComponent extends Seeder
             ['nim' => '2507411005', 'tahap' => 'proposal'],
             ['nim' => '2507411008', 'tahap' => 'proposal'],
             ['nim' => '2507411001', 'tahap' => 'proposal'],
+            ['nim' => '2507411015', 'tahap' => 'proposal'],
             
             // Individu terdaftar pendaftaran_sidang & terhubung dosen Andi -> tahap skripsi
             ['nim' => '2507411001', 'tahap' => 'skripsi'],
             
             ['nim' => '2507411008', 'tahap' => 'skripsi'],
+            ['nim' => '2507411015', 'tahap' => 'skripsi'],
         ];
 
         $dosenAndi = $this->idOf('dosen', 'nip', '20390144503122011');

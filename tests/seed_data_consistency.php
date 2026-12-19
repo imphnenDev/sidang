@@ -105,4 +105,55 @@ foreach ($checks as $description => $sql) {
     }
 }
 
+require_once __DIR__ . '/../models/RekapHasilSkripsiModel.php';
+
+$student = $conn->query(
+    "SELECT m.id, a.password FROM mahasiswa m JOIN akun a ON a.id = m.akun_id WHERE m.nim = '2507411015'"
+)->fetch(PDO::FETCH_ASSOC);
+if (!$student || !password_verify('Demo123!', $student['password'])) {
+    throw new RuntimeException('Akun demo Putri tidak tersedia atau kata sandinya tidak sesuai.');
+}
+
+$rekapModel = new RekapHasilSkripsiModel();
+$rekap = $rekapModel->getFinalizedRekapSkripsiByMahasiswaId((int) $student['id']);
+if (!$rekap || $rekap['header']['hasil'] !== 'lulus_revisi'
+    || $rekap['header']['status_sidang'] !== 'selesai' || $rekap['header']['status_kehadiran'] !== 'hadir'
+    || $rekap['nilai_akhir'] === null || $rekap['nilai_pembimbing'] === null
+    || in_array(null, $rekap['nilai_penguji'], true)) {
+    throw new RuntimeException('Rekap skripsi Putri belum lengkap atau tidak berstatus lulus dengan revisi.');
+}
+
+$pesertaId = (int) $rekap['header']['peserta_sidang_id'];
+$catatan = (new RevisiSkripsiDosenModel())->getCatatanRevisi($pesertaId, true);
+if (empty($catatan['alat']) || empty($catatan['laporan'])) {
+    throw new RuntimeException('Catatan revisi alat dan laporan Putri belum tampil untuk mahasiswa.');
+}
+$stmt = $conn->prepare(
+    "SELECT COUNT(*) FROM revisi
+      WHERE peserta_sidang_id = ? AND status = 'menunggu' AND TRIM(catatan) <> ''"
+);
+$stmt->execute([$pesertaId]);
+if ((int) $stmt->fetchColumn() < 2) {
+    throw new RuntimeException('Catatan revisi Putri harus menunggu penyelesaian.');
+}
+$stmt = $conn->prepare(
+    'SELECT COUNT(DISTINCT penguji_sidang_id) FROM penilaian_skripsi_terkunci WHERE peserta_sidang_id = ?'
+);
+$stmt->execute([$pesertaId]);
+if ((int) $stmt->fetchColumn() !== 4) {
+    throw new RuntimeException('Penilaian Putri harus dikirim oleh tiga penguji dan pembimbing.');
+}
+
+$expected = round(($rekap['nilai_pembimbing'] + 2 * $rekap['nilai_penguji']['nrp']) / 3, 1);
+if (abs($rekap['nilai_akhir'] - $expected) > 0.1) {
+    throw new RuntimeException('Nilai akhir rekap Putri tidak sesuai nilai pembimbing dan penguji.');
+}
+
+$hendraId = (int) $conn->query("SELECT id FROM mahasiswa WHERE nim = '2507411008'")->fetchColumn();
+$hendra = $rekapModel->getRekapSkripsiByMahasiswaId($hendraId);
+if (!$hendra || $hendra['header']['hasil'] !== null || $hendra['header']['status_kehadiran'] !== 'belum_dikonfirmasi'
+    || $rekapModel->getFinalizedRekapSkripsiByMahasiswaId($hendraId) !== null) {
+    throw new RuntimeException('Sidang skripsi Hendra harus tetap belum dinilai.');
+}
+
 echo "Konsistensi data demo: OK\n";

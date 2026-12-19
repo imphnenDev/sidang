@@ -120,6 +120,7 @@ class BimbinganMahasiswaSeederComponent extends Seeder
             '2507411008' => $andi,
             '2507411009' => $budi,
             '2507411010' => $budi,
+            '2507411015' => $andi,
         ];
 
         $rows = [];

@@ -22,6 +22,7 @@ class PendaftaranSeederComponent extends Seeder
             'Pendaftaran Individu Fajar'       => '2026-11-07 09:00:00',
             'Pendaftaran Individu Gita'        => '2026-11-08 09:00:00',
             'Pendaftaran Individu Hendra'      => '2026-11-09 09:00:00',
+            'Pendaftaran Individu Putri'       => '2026-11-09 10:00:00',
         ];
 
         $kelompokPendaftaran = [
@@ -80,6 +81,7 @@ class PilihanDosenSeederComponent extends Seeder
             'Pendaftaran Individu Fajar'       => ['2507411006'],
             'Pendaftaran Individu Gita'        => ['2507411007'],
             'Pendaftaran Individu Hendra'      => ['2507411008'],
+            'Pendaftaran Individu Putri'       => ['2507411015'],
         ];
 
         // Setiap mahasiswa memilih tepat 3 dosen (3 baris per mahasiswa di tabel pilihan_dosen)
@@ -119,6 +121,7 @@ class PendaftaranPembahasanSeederComponent extends Seeder
             'Pendaftaran Individu Fajar'       => ['2507411006'],
             'Pendaftaran Individu Gita'        => ['2507411007'],
             'Pendaftaran Individu Hendra'      => ['2507411008'],
+            'Pendaftaran Individu Putri'       => ['2507411015'],
         ];
 
         foreach ($pendaftar as $namaPendaftaran => $nims) {
@@ -144,6 +147,7 @@ class PendaftaranPembahasanSeederComponent extends Seeder
             'Pendaftaran Individu Alya',
             'Pendaftaran Individu Fajar',
             'Pendaftaran Individu Hendra',
+            'Pendaftaran Individu Putri',
         ];
         $upd = $this->db->prepare(
             "UPDATE pendaftaran SET status = 'diterima', catatan_admin = ? WHERE id = ?"
@@ -199,6 +203,12 @@ class PendaftaranSidangSeederComponent extends Seeder
         [
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010',
+            'jenis_sidang'  => 'proposal',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
+        ],
+        [
+            'pendaftaran_key' => 'Pendaftaran Individu Putri',
+            'nim'           => '2507411015',
             'jenis_sidang'  => 'proposal',
             'tanggal_pengajuan' => '2026-11-18 09:00:00',
         ],

@@ -126,6 +126,16 @@ class PembahasanSeederComponent extends Seeder
                 'status'       => 'diajukan',
             ],
 
+            // Putri (individu): topik Sistem Informasi Akademik
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411015'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
+                'judul'        => 'Pengembangan Sistem Pemantauan Progres Akademik Mahasiswa Berbasis Web',
+                'abstrak'      => 'Penelitian ini mengembangkan sistem berbasis web untuk memantau progres akademik mahasiswa dan membantu dosen melihat perkembangan studi.',
+                'studi_kasus'  => 'Jurusan Teknik Informatika dan Komputer PNJ',
+                'status'       => 'diajukan',
+            ],
+
             // Kelompok C (Indah & Joko): TOPIK DOSEN (Jaringan Komputer dan Keamanan Siber)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411009'),
@@ -404,6 +414,8 @@ class ReferensiPembahasanSeederComponent extends Seeder
                 ],
             ],
         ];
+
+        $referensi['2507411015'] = $referensi['2507411001'];
 
         // Anggota kelompok memakai daftar referensi yang sama dengan ketuanya
         foreach (['2507411004'] as $nimAnggota) {

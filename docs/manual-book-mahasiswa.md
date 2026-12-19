@@ -6,7 +6,7 @@ Panduan ini menjelaskan penggunaan SIDANG oleh mahasiswa, mulai dari pengajuan m
 
 Contoh acuan adalah **Hendra Wijaya**, mahasiswa individu pada data demo seeder. Data demo menggambarkan pengajuan materi yang telah diterima, pembimbing yang ditetapkan, riwayat bimbingan, hasil proposal, serta jadwal sidang skripsi. Isi halaman sebenarnya dapat berbeda jika data telah berubah atau seeder belum dijalankan.
 
-Panduan ini disusun dari kode dan data seeder; aplikasi lokal dan basis data tidak tersedia saat penyusunan, sehingga tampilan akun Hendra belum diverifikasi melalui login. Kata sandi demo tidak dicantumkan dalam panduan; gunakan kredensial yang diberikan pengelola lingkungan demo.
+Panduan ini disusun dari kode dan data seeder; tampilan akun Hendra belum diverifikasi melalui login. Kredensial akun demo Putri untuk mengambil foto hasil sidang tercantum di Bagian 9.
 
 ### Petunjuk penempatan foto
 
@@ -238,7 +238,7 @@ Hendra merupakan contoh pengajuan individu; undangan kelompok memerlukan data de
 3. Bila ditampilkan, periksa nilai penguji dan pembimbing, nilai akhir, angka/huruf mutu, serta validasi dewan.
 4. Baca **Persyaratan Kelulusan** dan batas waktu revisi yang tercantum, atau informasi pengajuan sidang ulang jika tidak lulus.
 
-**Foto 23 — `23-rekap-skripsi.png`:** rekap sidang skripsi Hendra yang memperlihatkan status dan bagian validasi yang tersedia. Untuk rincian nilai yang belum ada, gunakan data demo yang telah difinalisasi.
+**Foto 23 — `23-rekap-skripsi.png`:** gunakan akun demo Putri Rahmawati (NIM `2507411015`, kata sandi `Demo123!`) untuk memotret rekap yang telah dinilai dengan status **Lulus dengan Revisi**. Hendra tetap menjadi contoh sidang yang belum dinilai.
 
 ![Rekap hasil sidang skripsi](./images/mahasiswa/23-rekap-skripsi.png)
 
@@ -249,7 +249,7 @@ Hendra merupakan contoh pengajuan individu; undangan kelompok memerlukan data de
 3. Kerjakan perbaikan sesuai arahan dan tenggat. Ikuti mekanisme penyerahan yang ditetapkan pembimbing atau program studi; halaman ini tidak menyediakan unggah berkas atau tombol persetujuan mahasiswa.
 4. Pantau status pada rekap dan koordinasikan penerimaan revisi dengan pembimbing serta penguji.
 
-**Foto 24 — `24-revisi-skripsi.png`:** catatan revisi skripsi pada data yang sudah difinalisasi; jika belum tersedia, foto keadaan kosong atau tunggu data demo yang sesuai.
+**Foto 24 — `24-revisi-skripsi.png`:** gunakan akun demo Putri untuk memotret catatan revisi alat dan laporan yang masih menunggu.
 
 ![Catatan revisi skripsi](./images/mahasiswa/24-revisi-skripsi.png)
 

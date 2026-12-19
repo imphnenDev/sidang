@@ -272,6 +272,17 @@ class MahasiswaSeederComponent extends Seeder
                 'semester'         => 8,
                 'status_mahasiswa' => 'aktif',
             ],
+            [
+                'akun_id'          => $this->idOf('akun', 'username', 'demo.mhs2507411015'),
+                'tipe_profil'      => 'mahasiswa',
+                'nim'              => '2507411015',
+                'nama'             => 'Putri Rahmawati',
+                'program_studi_id' => $ti,
+                'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler A']),
+                'angkatan'         => 2023,
+                'semester'         => 8,
+                'status_mahasiswa' => 'aktif',
+            ],
         ], false);
 
         // data_pribadi_mahasiswa: PK-nya mahasiswa_id (tanpa kolom id), updated_at terisi otomatis.

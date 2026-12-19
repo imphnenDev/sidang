@@ -35,6 +35,14 @@ class SidangSeederComponent extends Seeder
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Seminar TIK 1',
         ],
+        [
+            'pendaftaran_key' => 'Pendaftaran Individu Putri',
+            'nim'           => '2507411015',
+            'tanggal'       => '2026-11-30',
+            'jam_mulai'     => '09:00:00',
+            'jam_selesai'   => '10:30:00',
+            'lokasi'        => 'Ruang Seminar TIK 1',
+        ],
     ];
 
     public function run()
@@ -141,6 +149,14 @@ class PengujiSidangSeederComponent extends Seeder
             ],
         ],
         [
+            'nim'           => '2507411015',
+            'penguji'       => [
+                'ketua_penguji' => '20390144503122022',
+                'anggota_1'     => '20390144503122033',
+                'anggota_2'     => '20390144503122044',
+            ],
+        ],
+        [
             // Eka: terjadwal proposal, belum dinilai. Pembimbing Andi (...011), jadi bukan penguji.
             'nim'           => '2507411005',
             'penguji'       => [
@@ -187,6 +203,7 @@ class PesertaSidangSeederComponent extends Seeder
         ['nim' => '2507411001'],
         ['nim' => '2507411002'],
         ['nim' => '2507411008'],
+        ['nim' => '2507411015'],
         ['nim' => '2507411010'],
         ['nim' => '2507411005', 'belum_sidang' => true], // Eka
     ];
@@ -245,6 +262,16 @@ class PenilaianSidangSeederComponent extends Seeder
                 'Pola / Penyelesaian Masalah'        => 5,
                 'Manfaat Hasil'                      => 4,
                 'Fisibilitas Sumber Daya'            => 3,
+                'Kebahasaan'                         => 4,
+            ],
+        ],
+        [
+            'nim'           => '2507411015',
+            'nilai'         => [
+                'Orientasi Permasalahan dan Pustaka' => 4,
+                'Pola / Penyelesaian Masalah'        => 4,
+                'Manfaat Hasil'                      => 4,
+                'Fisibilitas Sumber Daya'            => 4,
                 'Kebahasaan'                         => 4,
             ],
         ],
@@ -342,6 +369,12 @@ class RevisiSeederComponent extends Seeder
                 'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi', 'catatan' => 'Rinci diagram arsitektur dan alur kerja sistem pada Bab III.'],
             ],
         ],
+        [
+            'nim'           => '2507411015',
+            'revisi'        => [
+                'ketua_penguji' => ['tipe' => 'Revisi Laporan Skripsi', 'catatan' => 'Perjelas ruang lingkup dan metode pengujian pada proposal.'],
+            ],
+        ],
     ];
 
     public function run()
@@ -394,6 +427,9 @@ class FinalisasiSidangSeederComponent extends Seeder
         ],
         [
             'nim'           => '2507411002',
+        ],
+        [
+            'nim'           => '2507411015',
         ],
     ];
 
@@ -452,6 +488,12 @@ class PendaftaranSkripsiSeederComponent extends Seeder
             'status'        => 'menunggu',
             'tanggal_pengajuan' => '2026-12-11 09:00:00',
         ],
+        [
+            'pendaftaran_key' => 'Pendaftaran Individu Putri',
+            'nim'           => '2507411015',
+            'status'        => 'diajukan',
+            'tanggal_pengajuan' => '2026-12-11 09:00:00',
+        ],
     ];
 
     public function run()
@@ -474,7 +516,7 @@ class PendaftaranSkripsiSeederComponent extends Seeder
 
 class SidangSkripsiSeederComponent extends Seeder
 {
-    // Jadwal sidang skripsi Hendra. Ditambahkan di akhir (setelah pendaftaran skripsi dibuat) dan
+    // Ditambahkan di akhir (setelah pendaftaran skripsi dibuat) dan
     // tidak men-truncate apa pun, sehingga sidang proposal di atas tidak terpengaruh.
     // Jadwal berada di dalam periode sidang skripsi yang ditetapkan.
     private $mahasiswa = [
@@ -491,6 +533,21 @@ class SidangSkripsiSeederComponent extends Seeder
                 'anggota_1'     => '20390144503122033', // demo.dosen003
                 'anggota_2'     => '20390144503122044', // demo.dosen004
                 'pembimbing' => '20390144503122011', // demo.dosen001
+            ],
+        ],
+        [
+            'pendaftaran_key' => 'Pendaftaran Individu Putri',
+            'nim'           => '2507411015',
+            'tanggal'       => '2026-12-16',
+            'jam_mulai'     => '09:00:00',
+            'jam_selesai'   => '10:30:00',
+            'lokasi'        => 'Ruang Sidang Skripsi TIK',
+            'hadir'         => true,
+            'penguji'       => [
+                'ketua_penguji' => '20390144503122022',
+                'anggota_1'     => '20390144503122033',
+                'anggota_2'     => '20390144503122044',
+                'pembimbing'    => '20390144503122011',
             ],
         ],
     ];
@@ -554,12 +611,63 @@ class SidangSkripsiSeederComponent extends Seeder
                 ]], false);
             }
 
-            // Kehadiran belum dikonfirmasi (default): dikonfirmasi pada hari sidang
             $this->insert('peserta_sidang', [[
                 'sidang_id'    => $sidangId,
                 'mahasiswa_id' => $mahasiswaId,
-                'status_kehadiran' => 'belum_dikonfirmasi',
+                'status_kehadiran' => empty($data['hadir']) ? 'belum_dikonfirmasi' : 'hadir',
             ]], false);
+        }
+    }
+}
+
+class PenilaianSkripsiSeederComponent extends Seeder
+{
+    public function run()
+    {
+        require_once __DIR__ . '/../../models/PenilaianSkripsiModel.php';
+
+        $mahasiswaId = $this->idOf('mahasiswa', 'nim', '2507411015');
+        $sidangId = $this->idWhere('sidang', ['mahasiswa_id' => $mahasiswaId, 'jenis_sidang' => 'skripsi']);
+        $pesertaId = $this->idWhere('peserta_sidang', ['sidang_id' => $sidangId, 'mahasiswa_id' => $mahasiswaId]);
+        $stmt = $this->db->prepare(
+            'SELECT pj.peran_penguji, pj.dosen_id, d.akun_id, s.versi_kriteria_id
+               FROM penguji_sidang pj
+               JOIN dosen d ON d.id = pj.dosen_id
+               JOIN sidang s ON s.id = pj.sidang_id
+              WHERE pj.sidang_id = ?'
+        );
+        $stmt->execute([$sidangId]);
+        $penguji = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $kriteria = $this->db->prepare(
+            "SELECT id, batas_bawah, batas_atas
+               FROM kriteria_nilai
+              WHERE versi_kriteria_id = ?
+                AND ((? = 'pembimbing' AND LOWER(TRIM(COALESCE(nama, ''))) <> 'penyajian alat/program aplikasi')
+                  OR (? <> 'pembimbing' AND LOWER(TRIM(COALESCE(deskripsi, ''))) <> 'etika kerja'))"
+        );
+        $model = new PenilaianSkripsiModel();
+        $ketua = null;
+        foreach ($penguji as $dosen) {
+            $peran = $dosen['peran_penguji'];
+            $kriteria->execute([$dosen['versi_kriteria_id'], $peran, $peran]);
+            $nilai = [];
+            foreach ($kriteria->fetchAll(PDO::FETCH_ASSOC) as $item) {
+                $nilai[(int) $item['id']] = round((float) $item['batas_bawah']
+                    + 0.7 * ((float) $item['batas_atas'] - (float) $item['batas_bawah']), 2);
+            }
+            $catatan = $peran === 'ketua_penguji'
+                ? ['alat' => 'Tambahkan pesan kesalahan yang jelas pada halaman pemantauan.', 'laporan' => 'Perjelas pembahasan hasil pengujian pada laporan.']
+                : ['alat' => '', 'laporan' => ''];
+            if (!$model->saveAssessment($sidangId, $pesertaId, $dosen['dosen_id'], $dosen['akun_id'], $nilai, $catatan, $peran === 'pembimbing' ? 'pembimbing' : 'penguji')) {
+                throw new RuntimeException("Penilaian skripsi Putri oleh {$peran} gagal disimpan.");
+            }
+            if ($peran === 'ketua_penguji') {
+                $ketua = $dosen;
+            }
+        }
+
+        if ($ketua === null || !$model->finalizeSkripsiParticipant($sidangId, $pesertaId, $ketua['dosen_id'], $ketua['akun_id'], 'lulus_revisi')) {
+            throw new RuntimeException('Hasil sidang skripsi Putri gagal difinalisasi.');
         }
     }
 }
@@ -576,5 +684,6 @@ class GrupSidangSeeder extends Seeder
         (new FinalisasiSidangSeederComponent())->run();
         (new PendaftaranSkripsiSeederComponent())->run();
         (new SidangSkripsiSeederComponent())->run();
+        (new PenilaianSkripsiSeederComponent())->run();
     }
 }
