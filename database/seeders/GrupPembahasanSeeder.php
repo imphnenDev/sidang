@@ -54,124 +54,112 @@ class PembahasanSeederComponent extends Seeder
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411001'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
-                'judul' => '',
-                'sub_judul'    => 'Pengembangan Modul Kartu Rencana Studi Terintegrasi Berbasis Web Services',
+                'judul'        => 'Pengembangan Modul Kartu Rencana Studi Terintegrasi Berbasis Web Services',
                 'abstrak'      => 'Penelitian ini berfokus pada pengembangan arsitektur web services untuk modul Kartu Rencana Studi (KRS) guna mengatasi tingginya lonjakan trafik pendaftaran akademik secara bersamaan.',
                 'studi_kasus'  => 'Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
 
             // Kelompok Demo (Bima & Danu): TOPIK USULAN MANDIRI (tidak ada di topik_dosen)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411002'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
-                'judul' => '',
-                'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
+                'judul'        => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
                 'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
                 'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411004'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
-                'judul'        => '',
-                'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
+                'judul'        => 'Pengembangan Dasbor Pemantauan Kualitas Udara Berbasis Data Sensor Kampus',
                 'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
                 'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
 
             // Kelompok B (Citra & Eka): TOPIK DOSEN (Sistem Informasi Akademik)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411003'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
-                'judul'        => '',
-                'sub_judul'    => 'Rancang Bangun Sistem Informasi Peminjaman Laboratorium Berbasis Web dengan Validasi Jadwal Otomatis',
+                'judul'        => 'Rancang Bangun Sistem Informasi Peminjaman Laboratorium Berbasis Web dengan Validasi Jadwal Otomatis',
                 'abstrak'      => 'Penelitian ini merancang sistem informasi peminjaman laboratorium berbasis web yang dilengkapi validasi bentrok jadwal otomatis, persetujuan berjenjang oleh laboran, dan notifikasi status pengajuan kepada mahasiswa maupun dosen.',
                 'studi_kasus'  => 'Laboratorium Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411005'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
-                'judul'        => '',
-                'sub_judul'    => 'Rancang Bangun Sistem Informasi Peminjaman Laboratorium Berbasis Web dengan Validasi Jadwal Otomatis',
+                'judul'        => 'Pengembangan Modul Persetujuan dan Notifikasi Peminjaman Laboratorium Berbasis Web',
                 'abstrak'      => 'Penelitian ini merancang sistem informasi peminjaman laboratorium berbasis web yang dilengkapi validasi bentrok jadwal otomatis, persetujuan berjenjang oleh laboran, dan notifikasi status pengajuan kepada mahasiswa maupun dosen.',
                 'studi_kasus'  => 'Laboratorium Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
 
             // Fajar (individu): TOPIK DOSEN (Jaringan Komputer dan Keamanan Siber)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411006'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Jaringan Komputer dan Keamanan Siber'),
-                'judul' => '',
-                'sub_judul'    => 'Perbandingan Kinerja Snort dan Suricata sebagai Intrusion Detection System pada Jaringan Kampus',
+                'judul'        => 'Perbandingan Kinerja Snort dan Suricata sebagai Intrusion Detection System pada Jaringan Kampus',
                 'abstrak'      => 'Penelitian ini membandingkan kemampuan Snort dan Suricata sebagai Intrusion Detection System dalam mendeteksi serangan port scanning dan DDoS pada jaringan LAN, serta merancang dashboard notifikasi peringatan secara real-time.',
                 'studi_kasus'  => 'Jaringan LAN Gedung Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
 
             // Gita (individu): TOPIK DOSEN (Multimedia dan Pengolahan Citra Digital)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411007'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Multimedia dan Pengolahan Citra Digital'),
-                'judul' => '',
-                'sub_judul'    => 'Klasifikasi Citra Daun Tanaman Obat Menggunakan Convolutional Neural Network dan MobileNetV2',
+                'judul'        => 'Klasifikasi Citra Daun Tanaman Obat Menggunakan Convolutional Neural Network dan MobileNetV2',
                 'abstrak'      => 'Penelitian ini membangun model klasifikasi citra daun tanaman obat menggunakan Convolutional Neural Network dengan transfer learning MobileNetV2, kemudian mengintegrasikannya ke aplikasi web agar pengguna dapat mengenali jenis tanaman melalui foto.',
                 'studi_kasus'  => 'Dataset Citra Tanaman Obat Keluarga (TOGA)',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
 
             // Hendra (individu): TOPIK DOSEN (Sistem Informasi Akademik)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411008'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
-                'judul' => '',
-                'sub_judul'    => 'Perancangan Sistem Penjadwalan Perkuliahan Otomatis Berbasis Algoritma Genetika',
+                'judul'        => 'Perancangan Sistem Penjadwalan Perkuliahan Otomatis Berbasis Algoritma Genetika',
                 'abstrak'      => 'Penelitian ini merancang sistem penjadwalan perkuliahan otomatis berbasis algoritma genetika yang mempertimbangkan ketersediaan dosen, kapasitas ruang, dan bentrok kelas untuk menghasilkan jadwal semester yang optimal.',
                 'studi_kasus'  => 'Penjadwalan Perkuliahan Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
 
             // Kelompok C (Indah & Joko): TOPIK DOSEN (Jaringan Komputer dan Keamanan Siber)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411009'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Jaringan Komputer dan Keamanan Siber'),
-                'judul'        => '',
-                'sub_judul'    => 'Implementasi Captive Portal dengan Autentikasi RADIUS untuk Pengamanan Jaringan Hotspot Kampus',
+                'judul'        => 'Implementasi Captive Portal dengan Autentikasi RADIUS untuk Pengamanan Jaringan Hotspot Kampus',
                 'abstrak'      => 'Penelitian ini mengimplementasikan captive portal dengan autentikasi terpusat FreeRADIUS pada jaringan hotspot kampus, dilengkapi pembatasan bandwidth per pengguna serta pencatatan sesi untuk kebutuhan audit keamanan.',
                 'studi_kasus'  => 'Jaringan Hotspot Gedung Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411010'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Jaringan Komputer dan Keamanan Siber'),
-                'judul'        => '',
-                'sub_judul'    => 'Implementasi Captive Portal dengan Autentikasi RADIUS untuk Pengamanan Jaringan Hotspot Kampus',
+                'judul'        => 'Pengembangan Pemantauan Sesi dan Penggunaan Jaringan Hotspot Kampus',
                 'abstrak'      => 'Penelitian ini mengimplementasikan captive portal dengan autentikasi terpusat FreeRADIUS pada jaringan hotspot kampus, dilengkapi pembatasan bandwidth per pengguna serta pencatatan sesi untuk kebutuhan audit keamanan.',
                 'studi_kasus'  => 'Jaringan Hotspot Gedung Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
 
             // Kelompok D (Kartika & Lukman): TOPIK DOSEN (Multimedia dan Pengolahan Citra Digital)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411011'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Multimedia dan Pengolahan Citra Digital'),
-                'judul'        => '',
-                'sub_judul'    => 'Pengembangan Aplikasi Augmented Reality Pengenalan Komponen Perangkat Keras Komputer Berbasis Android',
+                'judul'        => 'Pengembangan Aplikasi Augmented Reality Pengenalan Komponen Perangkat Keras Komputer Berbasis Android',
                 'abstrak'      => 'Penelitian ini mengembangkan aplikasi augmented reality berbasis Android untuk menampilkan model tiga dimensi komponen perangkat keras komputer beserta informasi fungsinya sebagai media pembelajaran interaktif bagi mahasiswa semester awal.',
                 'studi_kasus'  => 'Mata Kuliah Pengantar Teknologi Informasi Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411012'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Multimedia dan Pengolahan Citra Digital'),
-                'judul'        => '',
-                'sub_judul'    => 'Pengembangan Aplikasi Augmented Reality Pengenalan Komponen Perangkat Keras Komputer Berbasis Android',
+                'judul'        => 'Pengembangan Model Tiga Dimensi Komponen Perangkat Keras untuk Pembelajaran Interaktif',
                 'abstrak'      => 'Penelitian ini mengembangkan aplikasi augmented reality berbasis Android untuk menampilkan model tiga dimensi komponen perangkat keras komputer beserta informasi fungsinya sebagai media pembelajaran interaktif bagi mahasiswa semester awal.',
                 'studi_kasus'  => 'Mata Kuliah Pengantar Teknologi Informasi Jurusan Teknik Informatika dan Komputer PNJ',
-                'status'       => 'draft',
+                'status'       => 'diajukan',
             ],
         ], false);
     }

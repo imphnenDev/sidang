@@ -1,6 +1,5 @@
 <?php
 
-// DEPLOY TRACK: periode dimulai sebelum jadwal sidang demo Alya dan Hendra.
 class AturanTahapSeederComponent extends Seeder
 {
     public function run()
@@ -49,7 +48,7 @@ class PeriodeAkademikSeederComponent extends Seeder
             [
                 'tahun_ajaran'    => '2026/2027',//id=1
                 'semester'        => 'genap',
-                'tanggal_mulai'   => '2026-12-05',
+                'tanggal_mulai'   => '2026-11-01',
                 'tanggal_selesai' => '2027-08-13',
                 'status'          => 'aktif',
             ],
@@ -123,7 +122,7 @@ class JadwalKegiatanSeederComponent extends Seeder
                 'nama' => 'Pendaftaran',
                 'deskripsi' => 'Periode pendaftaran dan pengajuan pembahasan.',
                 'jenis_kegiatan' => 'pendaftaran',
-                'tanggal_mulai'   => '2026-12-12 00:00:00',
+                'tanggal_mulai'   => '2026-11-02 00:00:00',
                 'tanggal_selesai' => '2026-12-31 23:59:59',
                 'status'          => 'aktif',
             ],
@@ -132,7 +131,7 @@ class JadwalKegiatanSeederComponent extends Seeder
                 'nama' => 'Pendaftaran Pembahasan',
                 'deskripsi' => 'Periode pengajuan pembahasan untuk pendaftaran.',
                 'jenis_kegiatan' => 'pendaftaran_pembahasan',
-                'tanggal_mulai'   => '2026-12-12 00:00:00',
+                'tanggal_mulai'   => '2026-11-02 00:00:00',
                 'tanggal_selesai' => '2026-12-31 23:59:59',
                 'status'          => 'aktif',
             ],            

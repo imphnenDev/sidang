@@ -14,14 +14,14 @@ class PendaftaranSeederComponent extends Seeder
         self::$pendaftaranIds = [];
 
         $daftarPendaftaran = [
-            'Kelompok Demo Pendaftaran 2026'   => '2026-12-12 09:00:00',
-            'Kelompok Demo Pendaftaran 2026 B' => '2026-12-15 09:00:00',
-            'Kelompok Demo Pendaftaran 2026 C' => '2026-12-18 09:00:00',
-            'Kelompok Demo Pendaftaran 2026 D' => '2026-12-31 09:00:00',
-            'Pendaftaran Individu Alya'        => '2026-12-20 09:00:00',
-            'Pendaftaran Individu Fajar'       => '2026-12-23 09:00:00',
-            'Pendaftaran Individu Gita'        => '2026-12-27 09:00:00',
-            'Pendaftaran Individu Hendra'      => '2026-12-29 09:00:00',
+            'Kelompok Demo Pendaftaran 2026'   => '2026-11-02 10:00:00',
+            'Kelompok Demo Pendaftaran 2026 B' => '2026-11-03 10:00:00',
+            'Kelompok Demo Pendaftaran 2026 C' => '2026-11-04 10:00:00',
+            'Kelompok Demo Pendaftaran 2026 D' => '2026-11-05 10:00:00',
+            'Pendaftaran Individu Alya'        => '2026-11-06 09:00:00',
+            'Pendaftaran Individu Fajar'       => '2026-11-07 09:00:00',
+            'Pendaftaran Individu Gita'        => '2026-11-08 09:00:00',
+            'Pendaftaran Individu Hendra'      => '2026-11-09 09:00:00',
         ];
 
         $kelompokPendaftaran = [
@@ -148,9 +148,23 @@ class PendaftaranPembahasanSeederComponent extends Seeder
         $upd = $this->db->prepare(
             "UPDATE pendaftaran SET status = 'diterima', catatan_admin = ? WHERE id = ?"
         );
+        $aktifkanPembahasan = $this->db->prepare(
+            "UPDATE pembahasan pb
+               JOIN pendaftaran_pembahasan pp ON pp.pembahasan_id = pb.id
+                SET pb.status = 'aktif'
+              WHERE pp.pendaftaran_id = ?"
+        );
+        $aktifkanKelompok = $this->db->prepare(
+            "UPDATE kelompok k
+               JOIN pendaftaran p ON p.kelompok_id = k.id
+                SET k.status = 'aktif'
+              WHERE p.id = ?"
+        );
         foreach ($pendaftaranDiterima as $namaPendaftaran) {
             $pendaftaranId = PendaftaranSeederComponent::idForApplication($namaPendaftaran);
             $upd->execute(['Pendaftaran diterima untuk pengajuan demo.', $pendaftaranId]);
+            $aktifkanPembahasan->execute([$pendaftaranId]);
+            $aktifkanKelompok->execute([$pendaftaranId]);
         }
     }
 }
@@ -162,31 +176,31 @@ class PendaftaranSidangSeederComponent extends Seeder
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026',
             'nim'           => '2507411002',
             'jenis_sidang'  => 'proposal',
-            'tanggal_pengajuan' => '2027-02-01 09:00:00',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
         ],
         [
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026 B',
             'nim'           => '2507411005',
             'jenis_sidang'  => 'proposal',
-            'tanggal_pengajuan' => '2027-02-04 09:00:00',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
         ],
         [
             'pendaftaran_key' => 'Pendaftaran Individu Alya',
             'nim'           => '2507411001',
             'jenis_sidang'  => 'proposal',
-            'tanggal_pengajuan' => '2027-02-01 09:00:00',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
         ],
         [
             'pendaftaran_key' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
             'jenis_sidang'  => 'proposal',
-            'tanggal_pengajuan' => '2027-02-02 09:00:00',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
         ],
         [
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010',
             'jenis_sidang'  => 'proposal',
-            'tanggal_pengajuan' => '2027-02-03 09:00:00',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
         ],
     ];
 
@@ -195,13 +209,20 @@ class PendaftaranSidangSeederComponent extends Seeder
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026',
             'nim'           => '2507411004',
             'jenis_sidang'  => 'proposal',
-            'tanggal_pengajuan' => '2027-02-05 09:00:00',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
         ],
         [
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026 B',
             'nim'           => '2507411003',
             'jenis_sidang'  => 'proposal',
-            'tanggal_pengajuan' => '2027-02-06 09:00:00',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
+        ],
+        [
+            'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026 C',
+            'nim'           => '2507411009',
+            'jenis_sidang'  => 'proposal',
+            'tanggal_pengajuan' => '2026-11-18 09:00:00',
+            'status'        => 'menunggu',
         ],
     ];
 
@@ -209,6 +230,7 @@ class PendaftaranSidangSeederComponent extends Seeder
     {
         // pendaftaran_sidang = induk dari sidang dan turunannya (diisi komponen berikutnya). Semuanya
         // dikosongkan lebih dulu, anak lebih dulu, karena memiliki FK ke pendaftaran_sidang.
+        $this->truncate('approval_berita_acara');
         $this->truncate('revisi');
         $this->truncate('riwayat_penilaian');
         $this->truncate('penilaian_skripsi_terkunci');
@@ -228,7 +250,7 @@ class PendaftaranSidangSeederComponent extends Seeder
                 'jenis_sidang'   => $data['jenis_sidang'],
                 'tanggal_pengajuan' => $data['tanggal_pengajuan'],
                 'percobaan_ke'   => 1,
-                'status'         => 'diajukan',
+                'status'         => $data['status'] ?? 'diajukan',
             ]], false);
         }
 
@@ -242,7 +264,7 @@ class PendaftaranSidangSeederComponent extends Seeder
                 'jenis_sidang'   => $data['jenis_sidang'],
                 'tanggal_pengajuan' => $data['tanggal_pengajuan'],
                 'percobaan_ke'   => 1,
-                'status'         => 'diterima',
+                'status'         => 'diajukan',
             ]], false);
         }
     }

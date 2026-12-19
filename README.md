@@ -284,6 +284,8 @@ $this->call([
 - Every seeder empties its own table first, so running `composer seed` again does not create duplicates — but rows typed in manually through the app are removed too.
 - Run `composer seed` (everything) rather than seeding a parent table alone, otherwise rows in child tables are left pointing at ids that no longer exist.
 - Triggers and constraints in your database also apply to seeded rows. If a rule rejects your data (e.g. a status that must start as `draft`), fix the data so it follows the rule.
+- The demo's completed logbooks and registrations are historical examples; they do not include actual evidence photos or accessible report links. Supply authorized demo files and links when testing those features.
+- To check seeded academic-flow consistency, use a separate migrated database named `sidang_seed_test_<suffix>`, seed it, then run `SIDANG_SEED_TEST=1 php tests/seed_data_consistency.php` with `DB_NAME` set to that database. Never seed the application's real database merely to run the check.
 - Data that is already inside your `.sql` dump (e.g. roles and permissions) does not need a seeder.
 - The scripts in `tools/` only run from the terminal. Opening them in the browser returns 403.
 

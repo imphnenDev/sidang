@@ -13,7 +13,7 @@ class JadwalBimbinganSeederComponent extends Seeder
         $dosenBudi  = $this->idOf('dosen', 'nip', '20390144503122022');
 
         // Proposal
-        $tanggalDosenBudi = ['2027-01-08', '2027-01-14', '2027-01-20'];
+        $tanggalDosenBudi = ['2026-11-11', '2026-11-13', '2026-11-16'];
         foreach ($tanggalDosenBudi as $tanggal) {
             $this->insert('jadwal_bimbingan', [[
                 'dosen_id'        => $dosenBudi,
@@ -26,7 +26,7 @@ class JadwalBimbinganSeederComponent extends Seeder
             ]], false);
         }
 
-        $tanggalDosenAndi = ['2027-01-08', '2027-01-14', '2027-01-20'];
+        $tanggalDosenAndi = ['2026-11-11', '2026-11-13', '2026-11-16'];
         foreach ($tanggalDosenAndi as $tanggal) {
             $this->insert('jadwal_bimbingan', [[
                 'dosen_id'        => $dosenAndi,
@@ -42,8 +42,8 @@ class JadwalBimbinganSeederComponent extends Seeder
         
         // Skripsi - Andi
         $tanggalSkripsi = [
-            '2027-02-09', '2027-02-23', '2027-03-09', '2027-03-23', '2027-04-06',
-            '2027-04-20', '2027-05-04', '2027-05-18', '2027-05-25', '2027-06-02',
+            '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05',
+            '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10',
         ];
         foreach ($tanggalSkripsi as $tanggal) {
             $this->insert('jadwal_bimbingan', [[
@@ -71,7 +71,7 @@ class BimbinganSeederComponent extends Seeder
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
             $jadwalId = $this->idWhere('jadwal_bimbingan', [
                 'dosen_id' => $dosenAndi,
-                'tanggal'  => '2027-01-08',
+                'tanggal'  => '2026-11-11',
             ]);
             $this->insert('bimbingan', [[
                 'jadwal_bimbingan_id' => $jadwalId,
@@ -85,7 +85,7 @@ class BimbinganSeederComponent extends Seeder
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
             $jadwalId = $this->idWhere('jadwal_bimbingan', [
                 'dosen_id' => $dosenAndi,
-                'tanggal'  => '2027-01-14',
+                'tanggal'  => '2026-11-13',
             ]);
             $this->insert('bimbingan', [[
                 'jadwal_bimbingan_id' => $jadwalId,
@@ -99,7 +99,7 @@ class BimbinganSeederComponent extends Seeder
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
             $jadwalId = $this->idWhere('jadwal_bimbingan', [
                 'dosen_id' => $dosenAndi,
-                'tanggal'  => '2027-01-20',
+                'tanggal'  => '2026-11-16',
             ]);
             $this->insert('bimbingan', [[
                 'jadwal_bimbingan_id' => $jadwalId,
@@ -112,7 +112,7 @@ class BimbinganSeederComponent extends Seeder
         //budi
         $indahId = $this->idOf('mahasiswa', 'nim', '2507411009');
         $jokoId = $this->idOf('mahasiswa', 'nim', '2507411010');
-        $tanggalDosenBudi = ['2027-01-08', '2027-01-14', '2027-01-20'];
+        $tanggalDosenBudi = ['2026-11-11', '2026-11-13', '2026-11-16'];
         
         foreach ($tanggalDosenBudi as $tanggal) {
             $jadwalId = $this->idWhere('jadwal_bimbingan', [
@@ -143,8 +143,8 @@ class BimbinganSeederComponent extends Seeder
         //skripsi
         $nimSkripsi = ['2507411001','2507411002','2507411008'];
         $tanggalSkripsi = [
-            '2027-02-09', '2027-02-23', '2027-03-09', '2027-03-23', '2027-04-06',
-            '2027-04-20', '2027-05-04', '2027-05-18', '2027-05-25', '2027-06-02',
+            '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05',
+            '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10',
         ];
 
         foreach ($nimSkripsi as $nim) {
@@ -170,22 +170,22 @@ class LogbookMahasiswaSeederComponent extends Seeder
     public function run()
     {
         $logProposal = [
-            '2027-01-08' => ['materi' => 'Latar Belakang',     'capaian' => 'Bab Satu'],
-            '2027-01-14' => ['materi' => 'Tinjauan Pustaka',   'capaian' => 'Bab Dua'],
-            '2027-01-20' => ['materi' => 'Metodologi Sistem',  'capaian' => 'Bab Tiga'],
+            '2026-11-11' => ['materi' => 'Latar Belakang',     'capaian' => 'Bab Satu'],
+            '2026-11-13' => ['materi' => 'Tinjauan Pustaka',   'capaian' => 'Bab Dua'],
+            '2026-11-16' => ['materi' => 'Metodologi Sistem',  'capaian' => 'Bab Tiga'],
         ];
 
         $logSkripsi = [
-            '2027-02-09' => ['materi' => 'Analisis Kebutuhan',  'capaian' => 'Dokumen Analisis'],
-            '2027-02-23' => ['materi' => 'Desain Sistem',       'capaian' => 'Diagram Sistem'],
-            '2027-03-09' => ['materi' => 'Struktur Database',   'capaian' => 'Skema Tabel'],
-            '2027-03-23' => ['materi' => 'Antarmuka Pengguna',  'capaian' => 'Desain UI'],
-            '2027-04-06' => ['materi' => 'Implementasi Modul',  'capaian' => 'Kode Modul'],
-            '2027-04-20' => ['materi' => 'Integrasi API',       'capaian' => 'Endpoint Siap'],
-            '2027-05-04' => ['materi' => 'Pengujian Sistem',    'capaian' => 'Hasil Uji'],
-            '2027-05-18' => ['materi' => 'Evaluasi Kinerja',    'capaian' => 'Laporan Evaluasi'],
-            '2027-05-25' => ['materi' => 'Revisi Naskah',       'capaian' => 'Naskah Rapi'],
-            '2027-06-02' => ['materi' => 'Finalisasi Laporan',  'capaian' => 'Siap Sidang'],
+            '2026-12-01' => ['materi' => 'Analisis Kebutuhan',  'capaian' => 'Dokumen Analisis'],
+            '2026-12-02' => ['materi' => 'Desain Sistem',       'capaian' => 'Diagram Sistem'],
+            '2026-12-03' => ['materi' => 'Struktur Database',   'capaian' => 'Skema Tabel'],
+            '2026-12-04' => ['materi' => 'Antarmuka Pengguna',  'capaian' => 'Desain UI'],
+            '2026-12-05' => ['materi' => 'Implementasi Modul',  'capaian' => 'Kode Modul'],
+            '2026-12-06' => ['materi' => 'Integrasi API',       'capaian' => 'Endpoint Siap'],
+            '2026-12-07' => ['materi' => 'Pengujian Sistem',    'capaian' => 'Hasil Uji'],
+            '2026-12-08' => ['materi' => 'Evaluasi Kinerja',    'capaian' => 'Laporan Evaluasi'],
+            '2026-12-09' => ['materi' => 'Revisi Naskah',       'capaian' => 'Naskah Rapi'],
+            '2026-12-10' => ['materi' => 'Finalisasi Laporan',  'capaian' => 'Siap Sidang'],
         ];
 
         $stmt = $this->db->query(
@@ -209,7 +209,8 @@ class LogbookMahasiswaSeederComponent extends Seeder
                 'capaian'           => $item['capaian'],
                 'status'            => 'disetujui',
                 'catatan_dosen'     => 'Disetujui pembimbing.',
-                'waktu_verifikasi'  => $row['tanggal'] . ' 15:00:00',
+                'waktu_pembuatan'   => $row['tanggal'] . ' 18:30:00',
+                'waktu_verifikasi'  => $row['tanggal'] . ' 19:00:00',
             ]], false);
         }
     }
@@ -248,6 +249,7 @@ class PersetujuanPembimbingSeederComponent extends Seeder
                 'dosen_id'     => $dosenAndi,
                 'status'       => 'disetujui',
                 'catatan'      => 'Disetujui untuk mengikuti sidang ' . $data['tahap'] . '.',
+                'waktu_keputusan' => $data['tahap'] === 'proposal' ? '2026-11-19 09:00:00' : '2026-12-12 09:00:00',
             ]], false);
         }    
 
@@ -267,6 +269,7 @@ class PersetujuanPembimbingSeederComponent extends Seeder
             'dosen_id'     => $dosenBudi,
             'status'       => 'disetujui',
             'catatan'      => 'Disetujui untuk mengikuti seminar proposal.',
+            'waktu_keputusan' => '2026-11-19 09:00:00',
         ]], false);
 
         $this->insert('persetujuan_pembimbing', [[

@@ -1,13 +1,12 @@
 <?php
 
-// DEPLOY TRACK: tanggal proposal demo Alya/Hendra dimundurkan agar lolos trigger kelayakan skripsi.
 class SidangSeederComponent extends Seeder
 {
     private $mahasiswa = [
         [
             'pendaftaran_key' => 'Pendaftaran Individu Alya',
             'nim'           => '2507411001',
-            'tanggal'       => '2026-12-05',
+            'tanggal'       => '2026-11-24',
             'jam_mulai'     => '09:00:00',
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Seminar TIK 1',
@@ -15,7 +14,7 @@ class SidangSeederComponent extends Seeder
         [
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026',
             'nim'           => '2507411002', // Bima
-            'tanggal'       => '2027-02-03',
+            'tanggal'       => '2026-11-25',
             'jam_mulai'     => '09:00:00',
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Seminar TIK 1',
@@ -23,7 +22,7 @@ class SidangSeederComponent extends Seeder
         [
             'pendaftaran_key' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
-            'tanggal'       => '2026-12-06',
+            'tanggal'       => '2026-11-26',
             'jam_mulai'     => '09:00:00',
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Seminar TIK 1',
@@ -31,7 +30,7 @@ class SidangSeederComponent extends Seeder
         [
             'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010', // Joko
-            'tanggal'       => '2027-02-05',
+            'tanggal'       => '2026-11-27',
             'jam_mulai'     => '09:00:00',
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Seminar TIK 1',
@@ -42,6 +41,7 @@ class SidangSeederComponent extends Seeder
     {
         // sidang = induk dari penguji, peserta, penilaian, dan revisi (diisi komponen berikutnya).
         // Dikosongkan lebih dulu, anak lebih dulu, karena memiliki FK ke sidang.
+        $this->truncate('approval_berita_acara');
         $this->truncate('revisi');
         $this->truncate('riwayat_penilaian');
         $this->truncate('penilaian_skripsi_terkunci');
@@ -79,9 +79,11 @@ class SidangSeederComponent extends Seeder
                 'jam_mulai'             => $data['jam_mulai'],
                 'jam_selesai'           => $data['jam_selesai'],
                 'lokasi'                => $data['lokasi'],
-                'status'                => 'diterima',
+                'status'                => 'terjadwal',
                 'mode_penjadwalan'      => 'manual',
             ]], false);
+            $this->db->prepare("UPDATE pendaftaran_sidang SET status = 'dijadwalkan' WHERE id = ?")
+                ->execute([$pendaftaranSidangId]);
         }
 
         $mahasiswaEkaId         = $this->idOf('mahasiswa', 'nim', '2507411005');
@@ -97,13 +99,15 @@ class SidangSeederComponent extends Seeder
                 'jenis_sidang'          => 'proposal',
                 'versi_kriteria_id'     => $versiProposalId,
                 'periode_akademik_id'   => $periodeId,
-                'tanggal'               => '2027-02-06',
-                'jam_mulai'             => '11:00:00', // setelah sidang Alya (09:00-10:30) agar penguji tidak bentrok
+                'tanggal'               => '2026-11-28',
+                'jam_mulai'             => '11:00:00',
                 'jam_selesai'           => '12:00:00',
                 'lokasi'                => "https://www.zoom.com/en/lp/my-notes?",
                 'status'                => 'terjadwal',
                 'mode_penjadwalan'      => 'manual',
             ]], false);
+        $this->db->prepare("UPDATE pendaftaran_sidang SET status = 'dijadwalkan' WHERE id = ?")
+            ->execute([$pendaftaranSidangEkaId]);
     }
 }
 
@@ -244,16 +248,6 @@ class PenilaianSidangSeederComponent extends Seeder
                 'Kebahasaan'                         => 4,
             ],
         ],
-        [
-            'nim'           => '2507411010',
-            'nilai'         => [
-                'Orientasi Permasalahan dan Pustaka' => 4,
-                'Pola / Penyelesaian Masalah'        => 3,
-                'Manfaat Hasil'                      => 4,
-                'Fisibilitas Sumber Daya'            => 3,
-                'Kebahasaan'                         => 4,
-            ],
-        ],
     ];
 
     public function run()
@@ -348,12 +342,6 @@ class RevisiSeederComponent extends Seeder
                 'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi', 'catatan' => 'Rinci diagram arsitektur dan alur kerja sistem pada Bab III.'],
             ],
         ],
-        [
-            'nim'           => '2507411010',
-            'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi', 'catatan' => 'Perkuat tinjauan pustaka dan jelaskan perbedaan penelitian ini dengan penelitian terdahulu.'],
-            ],
-        ],
     ];
 
     public function run()
@@ -361,6 +349,7 @@ class RevisiSeederComponent extends Seeder
         $cariPenguji = $this->db->prepare(
             'SELECT id FROM penguji_sidang WHERE sidang_id = ? AND peran_penguji = ? LIMIT 1'
         );
+        $cariTanggal = $this->db->prepare('SELECT tanggal FROM sidang WHERE id = ?');
 
         foreach ($this->mahasiswa as $data) {
             $mahasiswaId     = $this->idOf('mahasiswa', 'nim', $data['nim']);
@@ -372,6 +361,8 @@ class RevisiSeederComponent extends Seeder
                 'sidang_id'    => $sidangId,
                 'mahasiswa_id' => $mahasiswaId,
             ]);
+            $cariTanggal->execute([$sidangId]);
+            $tanggalSidang = new DateTimeImmutable((string) $cariTanggal->fetchColumn());
 
             foreach ($data['revisi'] as $peran => $revisi) {
                 $cariPenguji->execute([$sidangId, $peran]);
@@ -384,6 +375,8 @@ class RevisiSeederComponent extends Seeder
                     'catatan'           => $revisi['catatan'],
                     'tipe'              => $revisi['tipe'],
                     'status'            => 'diterima',
+                    'created_at'        => $tanggalSidang->format('Y-m-d') . ' 11:00:00',
+                    'updated_at'        => $tanggalSidang->modify('+1 day')->format('Y-m-d') . ' 09:00:00',
                 ]], false);
             }
         }
@@ -399,6 +392,9 @@ class FinalisasiSidangSeederComponent extends Seeder
         [
             'nim'           => '2507411008',
         ],
+        [
+            'nim'           => '2507411002',
+        ],
     ];
 
     public function run()
@@ -407,12 +403,13 @@ class FinalisasiSidangSeederComponent extends Seeder
         $cariKetua     = $this->db->prepare(
             "SELECT dosen_id FROM penguji_sidang WHERE sidang_id = ? AND peran_penguji = 'ketua_penguji' LIMIT 1"
         );
-        $setHasil      = $this->db->prepare("UPDATE peserta_sidang SET hasil = 'lulus' WHERE sidang_id = ? AND mahasiswa_id = ?");
+        $setHasil      = $this->db->prepare("UPDATE peserta_sidang SET hasil = 'lulus_revisi' WHERE sidang_id = ? AND mahasiswa_id = ?");
         $finalisasi    = $this->db->prepare(
-            'UPDATE sidang
+            "UPDATE sidang
                 SET waktu_finalisasi = DATE_ADD(tanggal, INTERVAL 1 DAY),
-                    difinalisasi_oleh_akun_id = ?
-              WHERE id = ?'
+                    difinalisasi_oleh_akun_id = ?,
+                    status = 'selesai'
+              WHERE id = ?"
         );
         
         foreach ($this->mahasiswa as $data) {
@@ -441,13 +438,19 @@ class PendaftaranSkripsiSeederComponent extends Seeder
             'pendaftaran_key' => 'Pendaftaran Individu Alya',
             'nim'           => '2507411001',
             'status'        => 'diajukan',
-            'tanggal_pengajuan' => '2027-04-01 09:00:00',
+            'tanggal_pengajuan' => '2026-12-11 09:00:00',
         ],
         [
             'pendaftaran_key' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
-            'status'        => 'diterima',
-            'tanggal_pengajuan' => '2027-04-02 09:00:00',
+            'status'        => 'diajukan',
+            'tanggal_pengajuan' => '2026-12-11 09:00:00',
+        ],
+        [
+            'pendaftaran_key' => 'Kelompok Demo Pendaftaran 2026',
+            'nim'           => '2507411002',
+            'status'        => 'menunggu',
+            'tanggal_pengajuan' => '2026-12-11 09:00:00',
         ],
     ];
 
@@ -478,7 +481,7 @@ class SidangSkripsiSeederComponent extends Seeder
         [
             'pendaftaran_key' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
-            'tanggal'       => '2027-06-17',
+            'tanggal'       => '2026-12-22',
             'jam_mulai'     => '09:00:00',
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Sidang Skripsi TIK',
@@ -521,8 +524,8 @@ class SidangSkripsiSeederComponent extends Seeder
             if (!$pendaftaranSidang) {
                 throw new RuntimeException("Pendaftaran sidang skripsi {$data['nim']} tidak ditemukan.");
             }
-            if ($pendaftaranSidang['status'] !== 'diterima') {
-                throw new RuntimeException("Pendaftaran sidang skripsi {$data['nim']} harus berstatus diterima.");
+            if ($pendaftaranSidang['status'] !== 'diajukan') {
+                throw new RuntimeException("Pendaftaran sidang skripsi {$data['nim']} harus berstatus diajukan.");
             }
             $pendaftaranSidangId = (int) $pendaftaranSidang['id'];
 
@@ -540,6 +543,8 @@ class SidangSkripsiSeederComponent extends Seeder
                 'mode_penjadwalan'      => 'manual',
             ]], false);
             $sidangId = (int) $this->db->lastInsertId();
+            $this->db->prepare("UPDATE pendaftaran_sidang SET status = 'dijadwalkan' WHERE id = ?")
+                ->execute([$pendaftaranSidangId]);
 
             foreach ($data['penguji'] as $peran => $nipPenguji) {
                 $this->insert('penguji_sidang', [[
@@ -553,7 +558,7 @@ class SidangSkripsiSeederComponent extends Seeder
             $this->insert('peserta_sidang', [[
                 'sidang_id'    => $sidangId,
                 'mahasiswa_id' => $mahasiswaId,
-                'status_kehadiran' => 'hadir',
+                'status_kehadiran' => 'belum_dikonfirmasi',
             ]], false);
         }
     }

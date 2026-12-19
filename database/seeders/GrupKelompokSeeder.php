@@ -15,25 +15,25 @@ class KelompokSeederComponent extends Seeder
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026',
-                'tanggal_pembentukan' => '2026-12-12',
+                'tanggal_pembentukan' => '2026-11-02',
                 'status'              => 'menunggu_anggota',
             ],
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 B',
-                'tanggal_pembentukan' => '2026-12-15',
+                'tanggal_pembentukan' => '2026-11-03',
                 'status'              => 'menunggu_anggota',
             ],
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 C',
-                'tanggal_pembentukan' => '2026-12-18',
+                'tanggal_pembentukan' => '2026-11-04',
                 'status'              => 'menunggu_anggota',
             ],
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 D',
-                'tanggal_pembentukan' => '2026-12-31',
+                'tanggal_pembentukan' => '2026-11-05',
                 'status'              => 'menunggu_anggota',
             ],
         ];
@@ -68,10 +68,10 @@ class AnggotaKelompokSeederComponent extends Seeder
             'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 D',
         ]);
         $waktuKonfirmasi = [
-            $kelompokId  => '2026-12-12 09:00:00',
-            $kelompokIdB => '2026-12-15 09:00:00',
-            $kelompokIdC => '2026-12-18 09:00:00',
-            $kelompokIdD => '2026-12-31 09:00:00',
+            $kelompokId  => '2026-11-02 10:00:00',
+            $kelompokIdB => '2026-11-03 10:00:00',
+            $kelompokIdC => '2026-11-04 10:00:00',
+            $kelompokIdD => '2026-11-05 10:00:00',
         ];
         $rows = [];
         foreach ([
@@ -94,6 +94,10 @@ class AnggotaKelompokSeederComponent extends Seeder
         }
 
         $this->insert('anggota_kelompok', $rows, false);
+        $lengkapi = $this->db->prepare("UPDATE kelompok SET status = 'lengkap' WHERE id = ?");
+        foreach ([$kelompokId, $kelompokIdB, $kelompokIdC, $kelompokIdD] as $id) {
+            $lengkapi->execute([$id]);
+        }
     }
 }
 
