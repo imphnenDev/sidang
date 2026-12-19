@@ -50,7 +50,7 @@ class BimbinganMahasiswaModel
                JOIN dosen d ON d.id = bm.dosen_id
                JOIN akun a ON a.id = d.akun_id
               WHERE bm.mahasiswa_id = :mahasiswa_id
-                AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                AND LOWER(TRIM(bm.status)) = 'aktif'
               ORDER BY bm.id DESC
               LIMIT 1"
         );
@@ -100,7 +100,7 @@ class BimbinganMahasiswaModel
                       FROM bimbingan_mahasiswa bm
                      WHERE bm.mahasiswa_id = :mahasiswa_supervisi
                        AND bm.dosen_id = j.dosen_id
-                       AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                       AND LOWER(TRIM(bm.status)) = 'aktif'
                 )
                 AND NOT EXISTS (
                     SELECT 1
@@ -413,7 +413,7 @@ class BimbinganMahasiswaModel
             "SELECT bm.dosen_id
                FROM bimbingan_mahasiswa bm
               WHERE bm.mahasiswa_id = :mahasiswa_id
-                AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                AND LOWER(TRIM(bm.status)) = 'aktif'
               ORDER BY bm.id DESC
               LIMIT 1"
         );
@@ -849,7 +849,7 @@ class BimbinganMahasiswaModel
                    JOIN bimbingan_mahasiswa bm
                      ON bm.mahasiswa_id = b.mahasiswa_id
                     AND bm.dosen_id = j.dosen_id
-                    AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                    AND LOWER(TRIM(bm.status)) = 'aktif'
                   WHERE l.id = :logbook_id
                     AND b.mahasiswa_id = :mahasiswa_id
                     AND b.tahap = :tahap
