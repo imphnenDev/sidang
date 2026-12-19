@@ -220,7 +220,7 @@ if (is_file($formFile)) {
                 <div class="d-flex align-items-center gap-3 flex-wrap">
                     <?php if ($canManageSkripsi && $advisor): ?>
                         <button type="button"
-                                class="btn btn-outline-primary px-3"
+                                class="btn btn-sidang px-3"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalTambahLogbook"
                                 data-manual-logbook="true">

@@ -56,13 +56,11 @@ require_once __DIR__ . '/../../layout/header.php';
             <h1 class="h4 fw-bold mb-0 text-dark">Dasbor Akademik Mahasiswa</h1>
         </div>
         <?php if (empty($dashboardNotice)): ?>
-            <button type="button"
-                    class="btn btn-primary mhs-btn-primary d-inline-flex align-items-center gap-2 px-3 py-2"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalTambahLogbook">
+            <a href="<?= $e(BASE_URL . '/' . $bimbinganRoute) ?>"
+               class="btn btn-primary mhs-btn-primary d-inline-flex align-items-center gap-2 px-3 py-2">
                 <i class="bi bi-plus-lg"></i>
                 <span>Tambah Log Book</span>
-            </button>
+            </a>
         <?php endif; ?>
     </div>
 
@@ -264,45 +262,6 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
 </div>
 
-<?php if (empty($dashboardNotice)): ?>
-<!-- Modal Tambah Log Book -->
-<div class="modal fade modal-form-komite" id="modalTambahLogbook" tabindex="-1" aria-labelledby="modalTambahLogbookLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-4">
-            <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold" id="modalTambahLogbookLabel">Tambah Log Book Bimbingan</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-            </div>
-            <form id="formTambahLogbook" action="<?= $e(BASE_URL . '/' . $bimbinganRoute) ?>" method="GET">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="logbookTahap" class="form-label small fw-semibold">Tahap Bimbingan</label>
-                        <select id="logbookTahap" class="form-select">
-                            <option value="<?= $e(BASE_URL . '/mahasiswa/bimbingan-proposal') ?>" <?= (!$canAccessSkripsi || $stats['tahap'] === 'proposal') ? 'selected' : '' ?>>Bimbingan Proposal</option>
-                            <?php if ($canAccessSkripsi): ?>
-                                <option value="<?= $e(BASE_URL . '/mahasiswa/bimbingan-skripsi') ?>" <?= $stats['tahap'] === 'skripsi' ? 'selected' : '' ?>>Bimbingan Skripsi</option>
-                            <?php endif; ?>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="logbookMateri" class="form-label small fw-semibold">Materi Pembahasan</label>
-                        <textarea id="logbookMateri" class="form-control" rows="3" placeholder="Tuliskan ringkasan materi atau progres yang dibahas..." required></textarea>
-                    </div>
-                    <div class="mb-2">
-                        <label for="logbookCapaian" class="form-label small fw-semibold">Target / Capaian Berikutnya</label>
-                        <input type="text" id="logbookCapaian" class="form-control" placeholder="Contoh: Revisi Bab 1 dan Bab 2">
-                    </div>
-                </div>
-                <div class="modal-footer border-top-0 pt-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary mhs-btn-primary">Lanjutkan ke Bimbingan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-<?php endif; ?>
-
 <script>
 (function () {
     var monthNames = [
@@ -323,14 +282,6 @@ require_once __DIR__ . '/../../layout/header.php';
             viewYear = parseInt(parts[0], 10);
             viewMonth = parseInt(parts[1], 10) - 1;
         }
-    }
-
-    var formLogbook = document.getElementById('formTambahLogbook');
-    var selectTahap = document.getElementById('logbookTahap');
-    if (formLogbook && selectTahap) {
-        selectTahap.addEventListener('change', function () {
-            formLogbook.action = selectTahap.value;
-        });
     }
 
     var daysEl = document.getElementById('mhsCalDays');
